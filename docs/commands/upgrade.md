@@ -21,6 +21,7 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--stage-label` | - | Kubernetes node label to apply after staging (`key=value`); can be repeated; requires `--stage` |
 | `--stage-annotation` | - | Kubernetes node annotation to apply after staging (`key=value`); can be repeated; requires `--stage` |
 | `--stage-taint` | - | Kubernetes node taint to apply after staging (`key=value:Effect`); can be repeated; requires `--stage` |
+| `--progress` | `AUTO` | Per-node progress rendering: `AUTO` uses the Talos console reporter when stderr is a terminal and upgrades run sequentially, `PLAIN` always logs via slog |
 | [`--nodes-filter`](../configuration.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
 ## Behavior
