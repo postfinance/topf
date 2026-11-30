@@ -5,6 +5,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"strings"
 
 	"github.com/postfinance/topf/internal/cmd/reset"
 	"github.com/urfave/cli/v3"
@@ -13,14 +15,31 @@ import (
 func newResetCmd() *cli.Command {
 	return &cli.Command{
 		Name:  "reset",
-		Usage: "reset talos node(s) to maintenance mode",
+		Usage: "reset talos node(s) by wiping system partitions and/or user disks",
 		Flags: []cli.Flag{
 			&cli.BoolFlag{
-				Name:        "full",
-				Value:       true,
-				Usage:       "if the entire disk should be wiped. if false, only STATE and EPHEMERAL are wiped from the install disk",
-				Sources:     cli.EnvVars("TOPF_FULL"),
-				DefaultText: defaultTextTrue,
+				Name:    "full",
+				Usage:   "REMOVED: use --system-labels-to-wipe instead",
+				Sources: cli.EnvVars("TOPF_FULL"),
+				Hidden:  true,
+				Action:  removedFullFlag,
+			},
+			&cli.StringFlag{
+				Name:      "wipe-mode",
+				Value:     "all",
+				Usage:     "disk reset mode: " + strings.Join(reset.WipeModes(), ", "),
+				Sources:   cli.EnvVars("TOPF_WIPE_MODE"),
+				Validator: func(s string) error { _, err := reset.ParseWipeMode(s); return err },
+			},
+			&cli.StringSliceFlag{
+				Name:    "system-labels-to-wipe",
+				Usage:   "if set, only wipe the system disk partitions with these labels (e.g. STATE,EPHEMERAL) and keep the others intact",
+				Sources: cli.EnvVars("TOPF_SYSTEM_LABELS_TO_WIPE"),
+			},
+			&cli.StringSliceFlag{
+				Name:    "user-disks-to-wipe",
+				Usage:   "if set, wipe the given user disk devices (e.g. /dev/sdb)",
+				Sources: cli.EnvVars("TOPF_USER_DISKS_TO_WIPE"),
 			},
 			&cli.BoolFlag{
 				Name:        "graceful",
@@ -42,13 +61,20 @@ func newResetCmd() *cli.Command {
 				DefaultText: defaultTextFalse,
 			},
 		},
-		Description: `This command resets a Talos node to its initial state, wiping the state and ephemeral system partitions and rebooting the node.`,
+		Description: `This command resets Talos node(s) by wiping system partitions and/or user disks, mirroring "talosctl reset".`,
 		Before:      noPositionalArgs,
 		Action: func(ctx context.Context, c *cli.Command) error {
 			t := MustGetRuntime(ctx)
 
+			mode, err := reset.ParseWipeMode(c.String("wipe-mode"))
+			if err != nil {
+				return err
+			}
+
 			opts := reset.Options{
-				Full:               c.Bool("full"),
+				WipeMode:           mode,
+				SystemLabelsToWipe: c.StringSlice("system-labels-to-wipe"),
+				UserDisksToWipe:    c.StringSlice("user-disks-to-wipe"),
 				Graceful:           c.Bool("graceful"),
 				Shutdown:           c.Bool("shutdown"),
 				WaitForMaintenance: c.Bool("wait-for-maintenance"),
@@ -57,4 +83,15 @@ func newResetCmd() *cli.Command {
 			return reset.Execute(ctx, t, opts)
 		},
 	}
+}
+
+// removedFullFlag rejects the removed --full flag (and TOPF_FULL). It is kept
+// so that the env var does not get silently ignored, which would fall back to
+// wiping all system partitions.
+func removedFullFlag(_ context.Context, _ *cli.Command, full bool) error {
+	if full {
+		return errors.New("--full (TOPF_FULL) has been removed: wiping all system partitions is the default, remove the flag")
+	}
+
+	return errors.New("--full (TOPF_FULL) has been removed: use --system-labels-to-wipe STATE,EPHEMERAL instead of --full=false")
 }
