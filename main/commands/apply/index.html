@@ -1203,6 +1203,16 @@
 <td>Allow applying to nodes that are not ready (have unmet conditions)</td>
 </tr>
 <tr>
+<td><code>--max-parallel</code></td>
+<td><code>1</code></td>
+<td>Number of worker nodes to apply to concurrently, as an integer (e.g. <code>5</code>) or a percentage of the total node count (e.g. <code>25%</code>); control-plane nodes are always applied to one at a time</td>
+</tr>
+<tr>
+<td><code>--colored</code></td>
+<td><code>auto</code></td>
+<td>Colorize the reported diff: <code>auto</code> (color when stdout is a terminal, honoring <code>NO_COLOR</code>), <code>always</code>, <code>never</code></td>
+</tr>
+<tr>
 <td><a href="../../configuration/#filtering-nodes"><code>--nodes-filter</code></a></td>
 <td>-</td>
 <td>Regex pattern to filter which nodes to operate on (global flag)</td>

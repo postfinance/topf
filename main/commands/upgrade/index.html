@@ -1223,6 +1223,11 @@
 <td>Kubernetes node taint to apply after staging (<code>key=value:Effect</code>); can be repeated; requires <code>--stage</code></td>
 </tr>
 <tr>
+<td><code>--progress</code></td>
+<td><code>AUTO</code></td>
+<td>Per-node progress rendering: <code>AUTO</code> uses the Talos console reporter when stderr is a terminal and upgrades run sequentially, <code>PLAIN</code> always logs via slog</td>
+</tr>
+<tr>
 <td><a href="../../configuration/#filtering-nodes"><code>--nodes-filter</code></a></td>
 <td>-</td>
 <td>Regex pattern to filter which nodes to operate on (global flag)</td>
