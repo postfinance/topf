@@ -514,6 +514,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Flags">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#removed-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed flags
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -989,6 +1006,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Flags">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#removed-flags" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed flags
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1023,7 +1057,7 @@
 
 
 <h1 id="reset-command">Reset Command</h1>
-<p>The <code>reset</code> command resets Talos node(s) to their initial state, wiping system partitions and rebooting.</p>
+<p>The <code>reset</code> command resets Talos node(s) by wiping system partitions and/or user disks, followed by a reboot (or shutdown). Its wipe flags mirror <code>talosctl reset</code>.</p>
 <p>Nodes already in maintenance mode are automatically skipped.</p>
 <h2 id="flags">Flags</h2>
 <p>All flags can also be set via environment variables using the <code>TOPF_</code> prefix and uppercasing the flag name (e.g. <code>--wait-for-maintenance</code> → <code>TOPF_WAIT_FOR_MAINTENANCE</code>).</p>
@@ -1037,9 +1071,19 @@
 </thead>
 <tbody>
 <tr>
-<td><code>--full</code></td>
-<td><code>true</code></td>
-<td>Wipe the entire disk. If <code>false</code>, only STATE and EPHEMERAL partitions are wiped</td>
+<td><code>--wipe-mode</code></td>
+<td><code>all</code></td>
+<td>Which disks to wipe: <code>all</code>, <code>system-disk</code> or <code>user-disks</code></td>
+</tr>
+<tr>
+<td><code>--system-labels-to-wipe</code></td>
+<td>-</td>
+<td>Only wipe the system partitions with these labels (e.g. <code>STATE,EPHEMERAL</code>) and keep the others intact. If unset, all system partitions are wiped</td>
+</tr>
+<tr>
+<td><code>--user-disks-to-wipe</code></td>
+<td>-</td>
+<td>User disk devices to wipe (e.g. <code>/dev/sdb</code>)</td>
 </tr>
 <tr>
 <td><code>--graceful</code></td>
@@ -1047,14 +1091,14 @@
 <td>Attempt to cordon/drain the node and leave etcd before resetting</td>
 </tr>
 <tr>
-<td><code>--shutdown</code></td>
-<td><code>false</code></td>
-<td>Shut down the machine after reset instead of rebooting</td>
+<td><code>--reboot</code></td>
+<td><code>true</code></td>
+<td>Reboot the machine after reset. If <code>false</code>, shut it down instead. The default will change to <code>false</code> in a future release (matching <code>talosctl</code>); set it explicitly to keep the current behavior</td>
 </tr>
 <tr>
 <td><code>--wait-for-maintenance</code></td>
 <td><code>false</code></td>
-<td>Wait for all reset nodes to reach maintenance mode before returning</td>
+<td>Wait for all reset nodes to reach maintenance mode before returning. Requires <code>--reboot</code></td>
 </tr>
 <tr>
 <td><a href="../../configuration/#filtering-nodes"><code>--nodes-filter</code></a></td>
@@ -1063,24 +1107,47 @@
 </tr>
 </tbody>
 </table>
+<h3 id="removed-flags">Removed flags</h3>
+<p>These flags (and their environment variables) have been removed and now fail with an error:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Replacement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--full</code></td>
+<td>Omit <code>--full</code> / <code>--full=true</code> (wiping all system partitions is the default). Replace <code>--full=false</code> with <code>--system-labels-to-wipe STATE,EPHEMERAL</code></td>
+</tr>
+<tr>
+<td><code>--shutdown</code></td>
+<td>Replace <code>--shutdown</code> with <code>--reboot=false</code> and <code>--shutdown=false</code> with <code>--reboot</code></td>
+</tr>
+</tbody>
+</table>
 <h2 id="example-usage">Example Usage</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Reset with full disk wipe (default)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Wipe all system partitions (default)</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>topf<span class="w"> </span>reset
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Reset only STATE and EPHEMERAL partitions</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>topf<span class="w"> </span>reset<span class="w"> </span>--full<span class="o">=</span><span class="nb">false</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># Only wipe STATE and EPHEMERAL</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>topf<span class="w"> </span>reset<span class="w"> </span>--system-labels-to-wipe<span class="w"> </span>STATE,EPHEMERAL
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># Graceful reset (drain workloads first)</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>topf<span class="w"> </span>reset<span class="w"> </span>--graceful
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="c1"># Additionally wipe user disks</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>topf<span class="w"> </span>reset<span class="w"> </span>--user-disks-to-wipe<span class="w"> </span>/dev/sdb,/dev/sdc
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># Reset and shut down instead of rebooting</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>topf<span class="w"> </span>reset<span class="w"> </span>--shutdown
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># Only wipe user disks, leave the system disk untouched</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>topf<span class="w"> </span>reset<span class="w"> </span>--wipe-mode<span class="w"> </span>user-disks<span class="w"> </span>--user-disks-to-wipe<span class="w"> </span>/dev/sdb
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Reset specific nodes</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>topf<span class="w"> </span>reset<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s2">"node[1-2]"</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># Reset and shut down instead of rebooting</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>topf<span class="w"> </span>reset<span class="w"> </span>--reboot<span class="o">=</span><span class="nb">false</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="c1"># Reset and wait for nodes to enter maintenance mode (useful for chaining with apply)</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>topf<span class="w"> </span>reset<span class="w"> </span>--wait-for-maintenance
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="c1"># Reset specific nodes</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>topf<span class="w"> </span>reset<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s2">"node[1-2]"</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="c1"># Reset and wait for nodes to enter maintenance mode (useful for chaining with apply)</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>topf<span class="w"> </span>reset<span class="w"> </span>--wait-for-maintenance
 </code></pre></div>
 
 
