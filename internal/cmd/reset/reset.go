@@ -5,10 +5,14 @@
 package reset
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/postfinance/topf/internal/interactive"
@@ -19,12 +23,43 @@ import (
 
 // Options contains the options for the reset execution
 type Options struct {
-	// Whether to perform a full wipe of the installation disk. If false, only
-	// STATE and EPHEMERAL partitions are wiped.
-	Full               bool
+	// WipeMode selects which disks are wiped (system disk, user disks or both).
+	WipeMode machine.ResetRequest_WipeMode
+	// SystemLabelsToWipe restricts the system disk wipe to the partitions with
+	// the given labels. If empty, all system partitions are wiped.
+	SystemLabelsToWipe []string
+	// UserDisksToWipe lists the user disk devices to wipe.
+	UserDisksToWipe    []string
 	Graceful           bool
-	Shutdown           bool
+	Reboot             bool
 	WaitForMaintenance bool
+}
+
+// wipeModes maps the --wipe-mode names to their API values, mirroring
+// talosctl reset --wipe-mode.
+//
+//nolint:gochecknoglobals // read-only lookup table
+var wipeModes = map[string]machine.ResetRequest_WipeMode{
+	"all":         machine.ResetRequest_ALL,
+	"system-disk": machine.ResetRequest_SYSTEM_DISK,
+	"user-disks":  machine.ResetRequest_USER_DISKS,
+}
+
+// WipeModes returns the valid wipe mode names, ordered by their API value.
+func WipeModes() []string {
+	return slices.SortedFunc(maps.Keys(wipeModes), func(a, b string) int {
+		return cmp.Compare(wipeModes[a], wipeModes[b])
+	})
+}
+
+// ParseWipeMode converts a wipe mode name (e.g. system-disk) into its API value.
+func ParseWipeMode(mode string) (machine.ResetRequest_WipeMode, error) {
+	v, ok := wipeModes[mode]
+	if !ok {
+		return 0, fmt.Errorf("invalid wipe mode %q, valid values: %s", mode, strings.Join(WipeModes(), ", "))
+	}
+
+	return v, nil
 }
 
 // Result contains the result of the reset operation
@@ -106,16 +141,6 @@ func resetNode(ctx context.Context, t topf.Topf, logger *slog.Logger, n *topf.No
 	}
 	defer nodeClient.Close()
 
-	partitions := []*machine.ResetPartitionSpec{
-		{Label: "STATE", Wipe: true},
-		{Label: "EPHEMERAL", Wipe: true},
-	}
-
-	// full wipe blindly wipes all partitions
-	if opts.Full {
-		partitions = nil
-	}
-
 	// ask for user confirmation
 	if t.Confirm() {
 		message := fmt.Sprintf("Do you want to reset %s ?", n.Node.Host)
@@ -127,9 +152,11 @@ func resetNode(ctx context.Context, t topf.Topf, logger *slog.Logger, n *topf.No
 	}
 
 	_, err = nodeClient.MachineClient.Reset(ctx, &machine.ResetRequest{
-		SystemPartitionsToWipe: partitions,
 		Graceful:               opts.Graceful,
-		Reboot:                 !opts.Shutdown,
+		Reboot:                 opts.Reboot,
+		Mode:                   opts.WipeMode,
+		SystemPartitionsToWipe: systemPartitionsToWipe(opts.SystemLabelsToWipe),
+		UserDisksToWipe:        opts.UserDisksToWipe,
 	})
 	if err != nil {
 		logger.Error("failed to initiate reset", "error", err)
@@ -140,6 +167,21 @@ func resetNode(ctx context.Context, t topf.Topf, logger *slog.Logger, n *topf.No
 	logger.Info("reset initiated")
 
 	return outcomeSuccess
+}
+
+// systemPartitionsToWipe builds the partition specs for the given labels. An
+// empty list means all system partitions are wiped.
+func systemPartitionsToWipe(labels []string) []*machine.ResetPartitionSpec {
+	if len(labels) == 0 {
+		return nil
+	}
+
+	specs := make([]*machine.ResetPartitionSpec, 0, len(labels))
+	for _, label := range labels {
+		specs = append(specs, &machine.ResetPartitionSpec{Label: label, Wipe: true})
+	}
+
+	return specs
 }
 
 // waitForMaintenance waits in parallel for all nodes to reach maintenance mode.
