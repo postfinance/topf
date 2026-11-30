@@ -23,6 +23,7 @@ func TestIntegration(t *testing.T) {
 		&BootstrapSuite{TopfSuite: TopfSuite{configPath: *configPath}},
 		&ConfigSuite{TopfSuite: TopfSuite{configPath: *configPath}},
 		&UpgradeSuite{TopfSuite: TopfSuite{configPath: *configPath}},
+		&ResetSuite{TopfSuite: TopfSuite{configPath: *configPath}},
 	}
 
 	for _, s := range suites {

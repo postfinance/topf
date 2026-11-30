@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   e2e:
-    name: e2e (3 control-plane, upgrade)
+    name: e2e (3 control-plane, upgrade, reset)
     # one e2e cluster at a time per ref: a superseded run is canceled
     concurrency:
       group: e2e-${{ github.ref }}
@@ -28,7 +28,7 @@ jobs:
     # pinned to match the talosctl-cluster-action's tested runners; needs
     # nested KVM for the qemu provider
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -99,12 +99,13 @@ jobs:
 
       # the integration suite covers the whole lifecycle in-process: dry-run
       # on unconfigured nodes, apply + bootstrap, dry-run convergence, a label
-      # patch reconciled to the Kubernetes nodes, and the rolling upgrade to
-      # the go.mod Talos version. The config path must be absolute: the test
-      # binary runs with CWD set to the package dir.
+      # patch reconciled to the Kubernetes nodes, the rolling upgrade to the
+      # go.mod Talos version, and a reset (STATE and EPHEMERAL only) back to
+      # maintenance mode on the upgraded version. The config path must be
+      # absolute: the test binary runs with CWD set to the package dir.
       - name: Run integration tests
-        timeout-minutes: 15
+        timeout-minutes: 25
         run: |
-          go test -tags integration -v -timeout 15m ./internal/integration \
+          go test -tags integration -v -timeout 25m ./internal/integration \
             --topf.config="$PWD/test/e2e/work/topf.yaml" \
             --expected.talos.version="$(go list -m -f '{{.Version}}' github.com/siderolabs/talos | sed 's/^v//')"

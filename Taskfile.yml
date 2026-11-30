@@ -103,7 +103,7 @@ tasks:
       - |
         TALOS_VERSION="$(go list -m github.com/siderolabs/talos | awk '{print $2}' | sed 's/^v//')"
         echo "Expected Talos version: ${TALOS_VERSION}"
-        go test -tags integration -v -timeout 15m ./internal/integration \
+        go test -tags integration -v -timeout 25m ./internal/integration \
           --topf.config="$PWD/test/e2e/work/topf.yaml" \
           --expected.talos.version="$TALOS_VERSION"
 
