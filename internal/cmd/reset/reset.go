@@ -31,7 +31,7 @@ type Options struct {
 	// UserDisksToWipe lists the user disk devices to wipe.
 	UserDisksToWipe    []string
 	Graceful           bool
-	Shutdown           bool
+	Reboot             bool
 	WaitForMaintenance bool
 }
 
@@ -153,7 +153,7 @@ func resetNode(ctx context.Context, t topf.Topf, logger *slog.Logger, n *topf.No
 
 	_, err = nodeClient.MachineClient.Reset(ctx, &machine.ResetRequest{
 		Graceful:               opts.Graceful,
-		Reboot:                 !opts.Shutdown,
+		Reboot:                 opts.Reboot,
 		Mode:                   opts.WipeMode,
 		SystemPartitionsToWipe: systemPartitionsToWipe(opts.SystemLabelsToWipe),
 		UserDisksToWipe:        opts.UserDisksToWipe,

@@ -98,3 +98,95 @@ func TestSystemLabelsCommaSeparated(t *testing.T) {
 		t.Fatalf("labels = %v", labels)
 	}
 }
+
+func TestShutdownFlagRemoved(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		env  string
+		want string
+	}{
+		{name: "shutdown", args: []string{"--shutdown"}, want: "use --reboot=false"},
+		{name: "shutdown false", args: []string{"--shutdown=false"}, want: "use --reboot instead"},
+		{name: "env true", env: "true", want: "use --reboot=false"},
+		{name: "env false", env: "false", want: "use --reboot instead"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.env != "" {
+				t.Setenv("TOPF_SHUTDOWN", tt.env)
+			}
+
+			cmd := &cli.Command{
+				Name:   "reset",
+				Flags:  newResetCmd().Flags,
+				Action: func(context.Context, *cli.Command) error { return nil },
+			}
+
+			err := cmd.Run(context.Background(), append([]string{"reset"}, tt.args...))
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Fatalf("err = %v, want containing %q", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestResolveReboot(t *testing.T) {
+	tests := []struct {
+		name    string
+		args    []string
+		env     map[string]string
+		isSet   bool
+		reboot  bool
+		wantErr bool
+	}{
+		{name: "default", isSet: false, reboot: true},
+		{name: "explicit true", args: []string{"--reboot"}, isSet: true, reboot: true},
+		{name: "explicit false", args: []string{"--reboot=false"}, isSet: true, reboot: false},
+		{name: "env false", env: map[string]string{"TOPF_REBOOT": "false"}, isSet: true, reboot: false},
+		{name: "default with wait", args: []string{"--wait-for-maintenance"}, isSet: false, reboot: true},
+		{name: "false with wait", args: []string{"--reboot=false", "--wait-for-maintenance"}, isSet: true, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for k, v := range tt.env {
+				t.Setenv(k, v)
+			}
+
+			var (
+				isSet  bool
+				reboot bool
+				err    error
+			)
+
+			cmd := &cli.Command{
+				Name:  "reset",
+				Flags: newResetCmd().Flags,
+				Action: func(_ context.Context, c *cli.Command) error {
+					isSet = c.IsSet("reboot")
+					reboot, err = resolveReboot(c)
+
+					return nil
+				},
+			}
+
+			if runErr := cmd.Run(context.Background(), append([]string{"reset"}, tt.args...)); runErr != nil {
+				t.Fatalf("run: %v", runErr)
+			}
+
+			if isSet != tt.isSet {
+				t.Fatalf("IsSet(reboot) = %v, want %v", isSet, tt.isSet)
+			}
+
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
+			}
+
+			if !tt.wantErr && reboot != tt.reboot {
+				t.Fatalf("reboot = %v, want %v", reboot, tt.reboot)
+			}
+		})
+	}
+}
