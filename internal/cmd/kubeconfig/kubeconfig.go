@@ -29,6 +29,9 @@ const DefaultUser = "topf"
 // full admin access.
 const DefaultGroup = "system:masters"
 
+// DefaultValidity is the default validity of the client certificate.
+const DefaultValidity = 12 * time.Hour
+
 // Generate creates a kubeconfig with a client certificate for the given user
 // and groups using the topf runtime
 func Generate(t topf.Topf, user string, groups []string, validity time.Duration) (*api.Config, error) {

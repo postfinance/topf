@@ -6,7 +6,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/postfinance/topf/internal/cmd/kubeconfig"
 	"github.com/urfave/cli/v3"
@@ -22,7 +21,7 @@ func newKubeconfigCmd() *cli.Command {
 			&cli.DurationFlag{
 				Name:  "validity",
 				Usage: "validity duration of the client certificate",
-				Value: 12 * time.Hour,
+				Value: kubeconfig.DefaultValidity,
 			},
 			&cli.StringFlag{
 				Name:  "user",
