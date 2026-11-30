@@ -1,21 +1,46 @@
-# To get started with Dependabot version updates, you'll need to specify which
-# package ecosystems to update and where the package manifests are located.
-# Please see the documentation for all configuration options:
+# Dependabot configuration
 # https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
 updates:
   - package-ecosystem: "gomod"
     directory: "/"
+    target-branch: main
+    schedule:
+      interval: "weekly"
+    cooldown:
+      default-days: 3
     labels:
       - "go"
       - "dependencies"
-    schedule:
-      interval: "weekly"
-    target-branch: main
     commit-message:
       prefix: "build(deps)"
+    groups:
+      # Groups are matched in order; a dependency joins the first group that matches.
+      k8s:
+        patterns:
+          - "k8s.io/*"
+      talos:
+        patterns:
+          - "github.com/siderolabs/*"
+      go-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: main
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    labels:
+      - "github_actions"
+      - "dependencies"
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns:
+          - "*"
