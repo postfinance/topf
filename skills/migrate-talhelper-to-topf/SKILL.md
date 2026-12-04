@@ -55,7 +55,7 @@ Do NOT use this skill for:
 | Patch format | Strategic merge + JSON patches (RFC 6902) | Strategic merge only (with `$patch: delete` support)     |
 | Secrets file | `talsecret.sops.yaml`                     | `secrets.yaml` (same format, just renamed)               |
 | Env secrets  | `talenv.sops.yaml` + envsubst             | SOPS-encrypted `data` fields in `topf.yaml`              |
-| Templating   | envsubst / talhelper variables            | Go templates (`.Data`, `.Node.Data`, sprig functions)    |
+| Templating   | envsubst / talhelper variables            | Go templates (`.Data`, `.Node.Data`, sprout functions)   |
 | Workflow     | `talhelper genconfig` then `talosctl apply-config` | `topf apply` (generates + applies in one step)  |
 
 ## Reference documentation
@@ -255,8 +255,9 @@ cluster:
       - {{ .Data.controlPlaneEndpoint }}
 ```
 
-The `.tpl` suffix triggers Go template rendering. Templates use the sprig function
-library and `missingkey=error` (a missing key is a hard error, not a blank).
+The `.tpl` suffix triggers Go template rendering. Templates use the
+[sprout](https://docs.atom.codes/sprout) function library and `missingkey=error`
+(a missing key is a hard error, not a blank).
 
 **Pattern B — secret values**: put them under `data:` in `topf.yaml` and encrypt
 the whole `topf.yaml` with SOPS (or use [vals](https://github.com/helmfile/vals)
