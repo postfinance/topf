@@ -111,8 +111,9 @@ entries and role blocks. They all map to patch files as shown above.
 | envsubst `${VAR}`            | `{{ .Data.VAR }}`             |
 | node-specific envsubst var   | `{{ .Node.Data.<key> }}`      |
 
-TOPF templates use the sprig function library and `missingkey=error`. A `.tpl`
-file suffix triggers template rendering; plain `.yaml` files are not templated.
+TOPF templates use the [sprout](https://docs.atom.codes/sprout) function library
+and `missingkey=error`. A `.tpl` file suffix triggers template rendering; plain
+`.yaml` files are not templated.
 
 ---
 

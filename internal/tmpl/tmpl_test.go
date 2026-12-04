@@ -56,7 +56,9 @@ func TestRender(t *testing.T) {
 		{name: "cluster field", src: "{{ .ClusterName }}", want: "test-cluster"},
 		{name: "cluster endpoint prints as URL", src: "{{ .ClusterEndpoint }}", want: "https://cp.example.com:6443"},
 		{name: "cluster schematic is the raw config value", src: "{{ .SchematicID }}", want: "@schematic.yaml"},
-		{name: "sprig pipeline", src: "{{ .Data.region | upper | trunc 2 }}", want: "EU"},
+		{name: "sprout pipeline", src: "{{ .Data.region | toUpper | trunc 2 }}", want: "EU"},
+		{name: "regexReplaceAll takes the value last", src: `{{ .Data.region | regexReplaceAll "-[0-9]+$" "" }}`, want: "eu-west"},
+		{name: "toYAML with nindent", src: "labels:{{ .Node.Data | toYAML | nindent 2 }}", want: "labels:\n  disk: /dev/vda"},
 		{name: "node config field", src: "{{ .Node.Factory }}", want: "factory.example.com"},
 		{name: "node data", src: "{{ .Node.Data.disk }}", want: "/dev/vda"},
 		{name: "node role comparison", src: `{{ if eq .Node.Role "worker" }}w{{ end }}`, want: "w"},
@@ -67,6 +69,7 @@ func TestRender(t *testing.T) {
 		{name: "missing data key", src: "{{ .Data.nope }}", wantErr: true},
 		{name: "unknown field", src: "{{ .PatchesDirr }}", wantErr: true},
 		{name: "unknown node field", src: "{{ .Node.Nope }}", wantErr: true},
+		{name: "function error", src: `{{ semverCompare ">= 1.14.0-0" "" }}`, wantErr: true},
 	}
 
 	for _, tt := range tests {

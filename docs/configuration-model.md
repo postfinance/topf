@@ -94,16 +94,18 @@ Runtime data is collected from live nodes by `apply`, `upgrade`, `reset`, and `r
 
 ### Template Functions
 
-In addition to the [built-in Go template functions](https://pkg.go.dev/text/template#hdr-Functions), the full [sprig](https://masterminds.github.io/sprig/) function library is available. This provides `env`, `default`, `b64enc`/`b64dec`, `toJson`, `indent`/`nindent`, `regexReplaceAll`, `trunc`, `trimAll`, and many more.
+In addition to the [built-in Go template functions](https://pkg.go.dev/text/template#hdr-Functions), the functions of sprout's [`all` registry group](https://docs.atom.codes/sprout/groups/all) are available, with the [`regex`](https://docs.atom.codes/sprout/registries/regex) registry in place of `regexp`.
 
 A few commonly used functions:
 
 | Function | Description |
 | ---------- | ------------- |
-| `env "VAR"` | Returns the value of the environment variable `VAR`, or an empty string if unset |
-| `default "x" .Val` | Returns `.Val`, falling back to `"x"` if `.Val` is empty |
-| `b64enc` / `b64dec` | Base64 encode / decode |
-| `semverCompare "<constraint>" <version>` | [Semver constraint comparison](https://masterminds.github.io/sprig/semver.html); use a prerelease floor like `">= 1.14.0-0"` to also match RCs |
+| `env "VAR"` | Value of the environment variable `VAR`, or an empty string if unset |
+| `default "x" .Val` | `.Val`, or `"x"` if `.Val` is empty |
+| `toYAML`, `toJSON` | Serialize a value |
+| `indent N`, `nindent N` | Indent every line by `N` spaces; `nindent` adds a leading newline |
+| `base64Encode`, `base64Decode` | Base64 encode / decode |
+| `semverCompare "<constraint>" <version>` | [Semver constraint comparison](https://docs.atom.codes/sprout/registries/semver); use a prerelease floor like `">= 1.14.0-0"` to also match RCs |
 
 ### Examples
 
@@ -114,6 +116,14 @@ machine:
   kubelet:
     extraArgs:
       provider-id: {{ .Node.Data.uuid }}
+```
+
+Render a map from `data:` as node labels:
+
+```yaml
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels: {{ get "labels" .Node.Data | default dict | toYAML | nindent 2 }}
 ```
 
 Add all control-plane hosts as certificate SANs:
