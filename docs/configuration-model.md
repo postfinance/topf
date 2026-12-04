@@ -94,7 +94,7 @@ Runtime data is collected from live nodes by `apply`, `upgrade`, `reset`, and `r
 
 ### Template Functions
 
-In addition to the [built-in Go template functions](https://pkg.go.dev/text/template#hdr-Functions), the full [sprig](https://masterminds.github.io/sprig/) function library is available. This provides `env`, `default`, `b64enc`/`b64dec`, `toYaml`, `indent`/`nindent`, `regexReplaceAll`, `trunc`, `trimAll`, and many more.
+In addition to the [built-in Go template functions](https://pkg.go.dev/text/template#hdr-Functions), the full [sprig](https://masterminds.github.io/sprig/) function library is available. This provides `env`, `default`, `b64enc`/`b64dec`, `toJson`, `indent`/`nindent`, `regexReplaceAll`, `trunc`, `trimAll`, and many more.
 
 A few commonly used functions:
 
