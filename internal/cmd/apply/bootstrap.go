@@ -13,7 +13,8 @@ import (
 	"github.com/postfinance/topf/pkg/config"
 	"github.com/siderolabs/go-retry/retry"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
-	"github.com/siderolabs/talos/pkg/machinery/client"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // bootstrap initiates the ETCD bootstrap process and waits for nodes to stabilize
@@ -53,7 +54,7 @@ func bootstrap(ctx context.Context, logger *slog.Logger, nodes []*topf.Node) err
 	return nil
 }
 
-// tryBootstrap attempts a single bootstrap operation.
+// tryBootstrap sends a single bootstrap request.
 // Returns (true, nil) if already bootstrapped, (false, nil) if bootstrap succeeded,
 // or a retryable error if bootstrap should be retried.
 func tryBootstrap(ctx context.Context, logger *slog.Logger, node *topf.Node) (alreadyBootstrapped bool, err error) {
@@ -63,57 +64,14 @@ func tryBootstrap(ctx context.Context, logger *slog.Logger, node *topf.Node) (al
 	}
 	defer nodeClient.Close()
 
-	etcdState, err := getEtcdState(ctx, nodeClient)
-	if err != nil {
-		return false, err
-	}
-
-	logger.Debug("etcd service state", "state", etcdState)
-
-	switch etcdState {
-	case "Preparing", "Waiting":
-		logger.Info("etcd is not yet running, attempting bootstrap", "state", etcdState)
-
-		if _, err = nodeClient.MachineClient.Bootstrap(ctx, &machine.BootstrapRequest{}); err != nil {
-			return false, retry.ExpectedError(err)
-		}
-
-		return false, nil
-
-	case "Running":
-		if memberCount := getEtcdMemberCount(ctx, nodeClient); memberCount > 0 {
-			logger.Info("etcd already bootstrapped", "member_count", memberCount)
+	if _, err = nodeClient.MachineClient.Bootstrap(ctx, &machine.BootstrapRequest{}); err != nil {
+		if status.Code(err) == codes.AlreadyExists {
+			logger.Info("etcd already bootstrapped")
 			return true, nil
 		}
+
+		return false, retry.ExpectedError(err)
 	}
 
-	return false, retry.ExpectedErrorf("etcd not ready for bootstrap, state: %s", etcdState)
-}
-
-func getEtcdState(ctx context.Context, c *client.Client) (string, error) {
-	etcdSvc, err := c.ServiceInfo(ctx, "etcd")
-	if err != nil {
-		return "", retry.ExpectedErrorf("couldn't get etcd service info: %w", err)
-	}
-
-	if len(etcdSvc) > 0 && etcdSvc[0].Service != nil {
-		return etcdSvc[0].Service.GetState(), nil
-	}
-
-	return "", nil
-}
-
-func getEtcdMemberCount(ctx context.Context, c *client.Client) int {
-	resp, err := c.MachineClient.EtcdMemberList(ctx, &machine.EtcdMemberListRequest{})
-	if err != nil {
-		return 0
-	}
-
-	for _, msg := range resp.GetMessages() {
-		if count := len(msg.GetMembers()); count > 0 {
-			return count
-		}
-	}
-
-	return 0
+	return false, nil
 }
