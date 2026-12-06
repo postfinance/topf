@@ -1262,7 +1262,7 @@
 </table>
 <p>Runtime data is collected from live nodes by <code>apply</code>, <code>upgrade</code>, <code>reset</code>, and <code>render --online</code>. When rendering offline (<code>render</code> without <code>--online</code>), all runtime fields are empty.</p>
 <h3 id="template-functions">Template Functions</h3>
-<p>In addition to the <a href="https://pkg.go.dev/text/template#hdr-Functions">built-in Go template functions</a>, the full <a href="https://masterminds.github.io/sprig/">sprig</a> function library is available. This provides <code>env</code>, <code>default</code>, <code>b64enc</code>/<code>b64dec</code>, <code>toJson</code>, <code>indent</code>/<code>nindent</code>, <code>regexReplaceAll</code>, <code>trunc</code>, <code>trimAll</code>, and many more.</p>
+<p>In addition to the <a href="https://pkg.go.dev/text/template#hdr-Functions">built-in Go template functions</a>, the functions of sprout's <a href="https://docs.atom.codes/sprout/groups/all"><code>all</code> registry group</a> are available, with the <a href="https://docs.atom.codes/sprout/registries/regex"><code>regex</code></a> registry in place of <code>regexp</code>.</p>
 <p>A few commonly used functions:</p>
 <table>
 <thead>
@@ -1274,19 +1274,27 @@
 <tbody>
 <tr>
 <td><code>env "VAR"</code></td>
-<td>Returns the value of the environment variable <code>VAR</code>, or an empty string if unset</td>
+<td>Value of the environment variable <code>VAR</code>, or an empty string if unset</td>
 </tr>
 <tr>
 <td><code>default "x" .Val</code></td>
-<td>Returns <code>.Val</code>, falling back to <code>"x"</code> if <code>.Val</code> is empty</td>
+<td><code>.Val</code>, or <code>"x"</code> if <code>.Val</code> is empty</td>
 </tr>
 <tr>
-<td><code>b64enc</code> / <code>b64dec</code></td>
+<td><code>toYAML</code>, <code>toJSON</code></td>
+<td>Serialize a value</td>
+</tr>
+<tr>
+<td><code>indent N</code>, <code>nindent N</code></td>
+<td>Indent every line by <code>N</code> spaces; <code>nindent</code> adds a leading newline</td>
+</tr>
+<tr>
+<td><code>base64Encode</code>, <code>base64Decode</code></td>
 <td>Base64 encode / decode</td>
 </tr>
 <tr>
 <td><code>semverCompare "&lt;constraint&gt;" &lt;version&gt;</code></td>
-<td><a href="https://masterminds.github.io/sprig/semver.html">Semver constraint comparison</a>; use a prerelease floor like <code>"&gt;= 1.14.0-0"</code> to also match RCs</td>
+<td><a href="https://docs.atom.codes/sprout/registries/semver">Semver constraint comparison</a>; use a prerelease floor like <code>"&gt;= 1.14.0-0"</code> to also match RCs</td>
 </tr>
 </tbody>
 </table>
@@ -1297,37 +1305,42 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">extraArgs</span><span class="p">:</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">provider-id</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Node.Data.uuid</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 </code></pre></div>
-<p>Add all control-plane hosts as certificate SANs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">machine</span><span class="p">:</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">certSANs</span><span class="p">:</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="p p-Indicator">{{</span><span class="nv">- range .Nodes</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="p p-Indicator">{{</span><span class="nv">- if eq .Role "control-plane"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Host</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<p>Render a map from <code>data:</code> as node labels:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KubeNodeConfig</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">get "labels" .Node.Data | default dict | toYAML | nindent 2</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 </code></pre></div>
-<p>Use the <code>env</code> function in a multi-document template to conditionally configure a registry mirror:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if env "REGISTRY_MIRROR" -</span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RegistryMirrorConfig</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="nt">endpoints</span><span class="p">:</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">env "REGISTRY_MIRROR"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<p>Add all control-plane hosts as certificate SANs:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">machine</span><span class="p">:</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">certSANs</span><span class="p">:</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p p-Indicator">{{</span><span class="nv">- range .Nodes</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p p-Indicator">{{</span><span class="nv">- if eq .Role "control-plane"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Host</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 </code></pre></div>
-<p>Branch on the node's <strong>running</strong> Talos version — useful for mixed-version clusters during the Talos 1.13 → 1.14 transition, where the install disk is configured via <code>UnattendedInstallConfig</code> on &gt;= 1.14 and via the deprecated <code>.machine.install</code> on older nodes:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if semverCompare "&gt;= 1.14.0-0" .Node.RuntimeData.TalosVersion -</span><span class="p p-Indicator">}}</span>
+<p>Use the <code>env</code> function in a multi-document template to conditionally configure a registry mirror:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if env "REGISTRY_MIRROR" -</span><span class="p p-Indicator">}}</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nt">provisioning</span><span class="p">:</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">diskSelector</span><span class="p">:</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">else -</span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nt">machine</span><span class="p">:</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="nt">install</span><span class="p">:</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="nt">disk</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/dev/vda</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end -</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RegistryMirrorConfig</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nt">endpoints</span><span class="p">:</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">env "REGISTRY_MIRROR"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+</code></pre></div>
+<p>Branch on the node's <strong>running</strong> Talos version — useful for mixed-version clusters during the Talos 1.13 → 1.14 transition, where the install disk is configured via <code>UnattendedInstallConfig</code> on &gt;= 1.14 and via the deprecated <code>.machine.install</code> on older nodes:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if semverCompare "&gt;= 1.14.0-0" .Node.RuntimeData.TalosVersion -</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nt">provisioning</span><span class="p">:</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nt">diskSelector</span><span class="p">:</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">else -</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="nt">machine</span><span class="p">:</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="nt">install</span><span class="p">:</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="nt">disk</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/dev/vda</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end -</span><span class="p p-Indicator">}}</span>
 </code></pre></div>
 <blockquote>
 <p><strong>Note:</strong> <code>UnattendedInstallConfig</code> and <code>.machine.install</code> are mutually exclusive — Talos &gt;= 1.14 rejects a config containing both, and <code>.machine.install</code> is deprecated. Branching templates like the one above are the recommended way to express the install disk while a cluster straddles versions.</p>
