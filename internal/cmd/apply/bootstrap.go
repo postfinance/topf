@@ -17,7 +17,8 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// bootstrap initiates the ETCD bootstrap process and waits for nodes to stabilize
+// bootstrap sends the etcd bootstrap request to the first control plane node.
+// It does not wait for etcd or the nodes to become ready.
 func bootstrap(ctx context.Context, logger *slog.Logger, nodes []*topf.Node) error {
 	if len(nodes) == 0 || nodes[0].Node.Role != config.RoleControlPlane {
 		logger.Warn("bootstrap requires at least 1 control plane node, not sending bootstrap request")
@@ -48,7 +49,7 @@ func bootstrap(ctx context.Context, logger *slog.Logger, nodes []*topf.Node) err
 	}
 
 	if !alreadyBootstrapped {
-		logger.Info("etcd bootstrap completed successfully")
+		logger.Info("etcd bootstrap request accepted")
 	}
 
 	return nil
