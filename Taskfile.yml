@@ -6,7 +6,7 @@ vars:
     sh: "sed -nE 's/^schematic: ([0-9a-f]+).*/\\1/p' test/e2e/cluster.yaml"
   E2E_BOOT_VERSION:
     sh: "sed -nE 's/.*talos-version: (v[^[:space:]]+).*/\\1/p' test/e2e/cluster.yaml"
-  E2E_ISO: "{{.ROOT_DIR}}/.cache/e2e/metal-amd64-{{.E2E_SCHEMATIC}}-{{.E2E_BOOT_VERSION}}.iso"
+  E2E_ISO: "{{.ROOT_DIR}}/.cache/e2e/metal-{{ARCH}}-{{.E2E_SCHEMATIC}}-{{.E2E_BOOT_VERSION}}.iso"
 
 tasks:
   default:
@@ -45,22 +45,28 @@ tasks:
       - test -f {{.E2E_ISO}}
     cmds:
       - mkdir -p {{dir .E2E_ISO}}
-      - curl -fsSL --retry 3 -o {{.E2E_ISO}}.tmp https://factory.talos.dev/image/{{.E2E_SCHEMATIC}}/{{.E2E_BOOT_VERSION}}/metal-amd64.iso
+      - curl -fsSL --retry 3 -o {{.E2E_ISO}}.tmp https://factory.talos.dev/image/{{.E2E_SCHEMATIC}}/{{.E2E_BOOT_VERSION}}/metal-{{ARCH}}.iso
       - mv {{.E2E_ISO}}.tmp {{.E2E_ISO}}
 
   e2e:cluster:
-    desc: Create a local QEMU Talos cluster in maintenance mode for e2e tests
+    desc: Create a local QEMU Talos cluster in maintenance mode for e2e tests (Linux with KVM, or macOS)
     preconditions:
-      - sh: test -e /dev/kvm
+      - sh: '[ "{{OS}}" != linux ] || test -e /dev/kvm'
         msg: "/dev/kvm not found: KVM support is required"
       - sh: command -v talosctl >/dev/null
         msg: "talosctl not found in PATH"
-      - sh: command -v qemu-system-x86_64 >/dev/null
-        msg: "qemu-system-x86_64 not found in PATH"
+      - sh: command -v {{.QEMU}} >/dev/null
+        msg: "{{.QEMU}} not found in PATH"
     deps: [e2e:iso]
     vars:
       NAME: topf-e2e
-      CIDR: 10.5.0.0/24
+      QEMU: qemu-system-{{if eq ARCH "arm64"}}aarch64{{else}}x86_64{{end}}
+      # macOS: talosctl's vmnet keepalive requests the whole subnet while the
+      # node VMs request only up to the last node; vmnet rejects the mismatch
+      # ("cannot create vmnet interface: general failure"). A /29 with one
+      # filler worker (not in topf.yaml) makes both ranges end at .6.
+      CIDR: '10.5.0.0/{{if eq OS "darwin"}}29{{else}}24{{end}}'
+      WORKERS: '{{if eq OS "darwin"}}1{{else}}0{{end}}'
       # sudo's secure_path may not include talosctl (e.g. mise shims)
       TALOSCTL:
         sh: command -v talosctl
@@ -79,8 +85,11 @@ tasks:
         cd "$tmp"
         sudo -E {{.TALOSCTL}} cluster create dev \
           --name {{.NAME}} \
+          --arch {{ARCH}} \
           --controlplanes 3 \
-          --workers 0 \
+          --workers {{.WORKERS}} \
+          --cpus-workers 1 \
+          --memory-workers 1GiB \
           --cidr {{.CIDR}} \
           --talos-version {{.E2E_BOOT_VERSION}} \
           --iso-path {{.E2E_ISO}} \
@@ -89,11 +98,11 @@ tasks:
           --wait=false \
           --disk-preallocate=false \
           --with-cluster-discovery=false
-      # wait until all nodes answer on the maintenance API port (/dev/tcp needs bash)
+      # wait until all nodes answer on the maintenance API port
       - |
         for ip in {{.CP1_IP}} {{.CP2_IP}} {{.CP3_IP}}; do
           for i in $(seq 1 60); do
-            if timeout 3 bash -c "echo > /dev/tcp/$ip/50000" 2>/dev/null; then
+            if nc -z {{if eq OS "darwin"}}-G{{else}}-w{{end}} 3 "$ip" 50000 2>/dev/null; then
               echo "node $ip is up"
               continue 2
             fi
@@ -103,7 +112,6 @@ tasks:
           echo "node $ip did not come up within 10 minutes"; exit 1
         done
         echo "All nodes are up in maintenance mode. Run 'task e2e' next."
-
 
   e2e:
     desc: "Run the e2e tests (requires 'task e2e:cluster' first); select tests with e.g. task e2e -- -run '^TestUpgrade$'"

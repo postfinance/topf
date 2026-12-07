@@ -32,8 +32,8 @@ so your editor and plain `go build`/`go test` invocations include the
 tagged files without having to remember `-tags integration` on every command.
 VS Code picks the tag up from `.vscode/settings.json`.
 
-Against a local QEMU cluster (requires `/dev/kvm`, `talosctl` and
-`qemu-system-x86_64`; the cluster boots in maintenance mode):
+Against a local QEMU cluster (requires `talosctl` and QEMU, plus `/dev/kvm` on
+Linux; macOS works too; the cluster boots in maintenance mode):
 
 ```sh
 task e2e:cluster                  # create the cluster
