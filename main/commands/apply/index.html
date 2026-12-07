@@ -1144,7 +1144,7 @@
 <li>Apply configuration</li>
 </ul>
 </li>
-<li>If config applied AND not <code>--skip-post-apply-checks</code>: Stabilize (wait <code>--stabilization-duration</code>, default 30s, for node to be ready)</li>
+<li>If config applied AND not <code>--skip-post-apply-checks</code>: Stabilize (wait for static pods to roll out, then <code>--stabilization-duration</code>, default 5s, for node to stay ready)</li>
 </ul>
 </li>
 <li>
@@ -1194,7 +1194,7 @@
 </tr>
 <tr>
 <td><code>--stabilization-duration</code></td>
-<td><code>30s</code></td>
+<td><code>5s</code></td>
 <td>How long a node must stay ready after applying before it is considered stable</td>
 </tr>
 <tr>
@@ -1264,7 +1264,11 @@
 <li><strong>Machine stage</strong>: Only process nodes in Running, Maintenance, or Booting stages</li>
 </ul>
 <h2 id="post-apply-stabilization">Post-apply Stabilization</h2>
-<p>After applying configuration to a node, the command waits for the node to stay ready for <code>--stabilization-duration</code> (default: 30 seconds) with:</p>
+<p>After applying configuration to a node, the command waits until its static
+pods (e.g. the control-plane components) run their updated manifests: kubelet
+restarts a changed static pod only on its next poll, tens of seconds after the
+apply, while the node still reports ready. Then the node must stay ready for
+<code>--stabilization-duration</code> (default: 5 seconds) with:</p>
 <ul>
 <li>Report as ready</li>
 <li>Have no unmet conditions</li>

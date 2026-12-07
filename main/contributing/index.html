@@ -1102,7 +1102,8 @@
 checks, diffs, safety prompts, and a declarative config model on top.
 TOPF aims to remain minimal. We don't re-implement features for which TOPF
 brings no value over <code>talosctl</code> (e.g. <code>talosctl upgrade-k8s</code>); discuss any new
-feature in an issue before starting to implement it.</p>
+feature in an issue before starting to implement it. Flags mirror their
+<code>talosctl</code> counterparts (name, meaning, defaults) as closely as possible.</p>
 <h2 id="development">Development</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>task<span class="w"> </span>lint<span class="w">    </span><span class="c1"># go vet + golangci-lint (strict)</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>task<span class="w"> </span><span class="nb">test</span><span class="w">    </span><span class="c1"># go test -v -race ./...</span>
@@ -1115,19 +1116,32 @@ them, export:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GOFLAGS</span><span class="o">=</span><span class="s2">"-tags=integration"</span>
 </code></pre></div>
 <p>so your editor and plain <code>go build</code>/<code>go test</code> invocations include the
-tagged files without having to remember <code>-tags integration</code> on every command.</p>
-<p>Against a local QEMU cluster (requires <code>/dev/kvm</code>, <code>talosctl</code> and
-<code>qemu-system-x86_64</code>; the cluster boots in maintenance mode and the suite
-drives the full lifecycle, so re-run <code>task e2e:cluster</code> for a fresh cluster
-before each full suite run):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>task<span class="w"> </span>e2e:cluster<span class="w">   </span><span class="c1"># create the cluster + render test/e2e/work/topf.yaml</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>task<span class="w"> </span>e2e<span class="w">           </span><span class="c1"># run the suite</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>task<span class="w"> </span>e2e:destroy<span class="w">   </span><span class="c1"># tear the cluster down</span>
+tagged files without having to remember <code>-tags integration</code> on every command.
+VS Code picks the tag up from <code>.vscode/settings.json</code>.</p>
+<p>Against a local QEMU cluster (requires <code>talosctl</code> and QEMU, plus <code>/dev/kvm</code> on
+Linux; macOS works too; the cluster boots in maintenance mode):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>task<span class="w"> </span>e2e:cluster<span class="w">                  </span><span class="c1"># create the cluster</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>task<span class="w"> </span>e2e<span class="w">                          </span><span class="c1"># run all tests</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>task<span class="w"> </span>e2e<span class="w"> </span>--<span class="w"> </span>-run<span class="w"> </span><span class="s1">'^TestUpgrade$'</span><span class="w">  </span><span class="c1"># run a single test</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>task<span class="w"> </span>e2e:destroy<span class="w">                  </span><span class="c1"># tear the cluster down</span>
 </code></pre></div>
-<p>CI runs the same suite against an equivalent cluster provisioned by
-<a href="https://github.com/home-operations/talosctl-cluster-action">talosctl-cluster-action</a>
-(see <code>.github/workflows/e2e.yml</code>); <code>task e2e:cluster</code> issues the same
-<code>talosctl cluster create dev</code> invocation the action does.</p>
+<p>The tests need no flags: they read <code>test/e2e/topf.yaml</code> (fixed node IPs) and
+<code>test/e2e/cluster.yaml</code>, so plain <code>go test -tags integration
+./internal/integration -run '^TestUpgrade$'</code> or your editor's test runner work
+too.</p>
+<p>All tests share the one cluster and two Talos versions: the current one
+(go.mod) and the latest patch of the previous minor, which the nodes boot from
+the ISO (<code>test/e2e/cluster.yaml</code>). The minor upgrade between them is tested;
+everything else runs on the current version. Each test declares the state it
+needs (stage and version, e.g. running on the previous minor) and first drives
+the cluster there through topf itself (install, upgrade, or a wipe back to the
+ISO boot), reverting config left over by earlier tests. So any test can run
+alone, and the cluster can be reused across runs. The test order keeps a full
+run cheap: read-only tests first, then config changes, then lifecycle steps.
+Put new read-only tests with the others: they cost only their own runtime.</p>
+<p>CI creates the cluster with the same <code>task e2e:cluster</code> (see
+<code>.github/workflows/e2e.yml</code>) and caches the boot ISO, which
+<code>test/e2e/cluster.yaml</code> defines.</p>
 <h2 id="pull-requests">Pull requests</h2>
 <p>Pull requests against this repo must allow maintainers to push to your branch.
 On GitHub this is the "Allow edits by maintainers" option, which is only
