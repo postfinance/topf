@@ -21,9 +21,12 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/client"
 	"github.com/siderolabs/talos/pkg/machinery/config/configpatcher"
 	configresource "github.com/siderolabs/talos/pkg/machinery/resources/config"
+	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/stretchr/testify/require"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	k8sruntime "k8s.io/apimachinery/pkg/runtime"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/tools/clientcmd"
 )
@@ -204,4 +207,42 @@ func etcdMembers(t *testing.T, rt topf.Topf) int {
 	require.NotEmpty(t, resp.GetMessages())
 
 	return len(resp.GetMessages()[0].GetMembers())
+}
+
+// staticPodStatus returns the status of the static pod name on host, as
+// kubelet reports it to Talos.
+func staticPodStatus(t *testing.T, rt topf.Topf, host, name string) *corev1.PodStatus {
+	t.Helper()
+
+	c := nodeClient(t, rt, host)
+
+	nodename, err := safe.StateGetByID[*k8s.Nodename](t.Context(), c.COSI, k8s.NodenameID)
+	require.NoError(t, err)
+
+	st, err := safe.StateGetByID[*k8s.StaticPodStatus](t.Context(), c.COSI, "kube-system/"+name+"-"+nodename.TypedSpec().Nodename)
+	require.NoError(t, err)
+
+	var status corev1.PodStatus
+	require.NoError(t, k8sruntime.DefaultUnstructuredConverter.FromUnstructured(st.TypedSpec().PodStatus, &status))
+
+	return &status
+}
+
+func containerIDs(s *corev1.PodStatus) []string {
+	var ids []string
+	for _, c := range s.ContainerStatuses {
+		ids = append(ids, c.ContainerID)
+	}
+
+	return ids
+}
+
+func podReady(s *corev1.PodStatus) bool {
+	for _, c := range s.Conditions {
+		if c.Type == corev1.PodReady {
+			return c.Status == corev1.ConditionTrue
+		}
+	}
+
+	return false
 }

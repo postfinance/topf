@@ -128,6 +128,29 @@ func TestNodesFilter(t *testing.T) {
 	require.Equal(t, "301", sysctl(t, rt, "controlplane-2", "kernel.keys.gc_delay"))
 }
 
+// TestStaticPodRollout changes a static pod's manifest on one node: apply
+// must return only after kubelet restarted the pod with it. kubelet picks up
+// the change tens of seconds later, while the node still reports ready.
+func TestStaticPodRollout(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	const host = "controlplane-3"
+
+	rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+host+"$", Patch{Path: "all/50-scheduler.yaml", Content: `apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+    v: "2"
+`})
+
+	before := staticPodStatus(t, rt, host, "kube-scheduler")
+	applyClean(t, rt)
+	after := staticPodStatus(t, rt, host, "kube-scheduler")
+
+	require.NotEqual(t, containerIDs(before), containerIDs(after), "apply returned before kubelet restarted kube-scheduler")
+	require.True(t, podReady(after), "kube-scheduler not ready after apply")
+}
+
 // TestLabelPatch applies a new patch and asserts its label reaches the
 // Kubernetes nodes.
 func TestLabelPatch(t *testing.T) {
