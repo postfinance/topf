@@ -47,8 +47,13 @@ func staticPodsPending(ctx context.Context, st state.State) (string, error) {
 			return "", fmt.Errorf("couldn't decode static pod %s: %w", pod.Metadata().ID(), err)
 		}
 
+		namespace := manifest.Namespace
+		if namespace == "" {
+			namespace = corev1.NamespaceDefault // kubelet's default
+		}
+
 		// kubelet names a static pod <name>-<nodename>
-		id := fmt.Sprintf("%s/%s-%s", manifest.Namespace, manifest.Name, nodename.TypedSpec().Nodename)
+		id := fmt.Sprintf("%s/%s-%s", namespace, manifest.Name, nodename.TypedSpec().Nodename)
 
 		status, err := safe.StateGetByID[*k8s.StaticPodStatus](ctx, st, id)
 		if state.IsNotFoundError(err) {
@@ -77,6 +82,10 @@ func staticPodsPending(ctx context.Context, st state.State) (string, error) {
 // staticPodPending returns why a static pod whose manifest was last updated
 // at updated doesn't run it yet, or "" if it does.
 func staticPodPending(updated time.Time, status *corev1.PodStatus) string {
+	if status.Phase == corev1.PodSucceeded {
+		return "" // ran to completion, like Talos' own readiness check
+	}
+
 	ready := false
 
 	for _, c := range status.Conditions {
