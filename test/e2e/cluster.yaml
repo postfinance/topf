@@ -1,19 +1,6 @@
-apiVersion: v1alpha1
-kind: TalosCluster
-metadata:
-  name: topf-e2e # short name: appears twice in the QEMU monitor socket path (107 char limit)
-spec:
-  controlplanes:
-    count: 3
-  workers:
-    count: 0
-  network:
-    cidr: 10.5.0.0/24
-  qemu:
-    # The previous minor: the latest patch of the Talos minor before topf's
-    # go.mod dependency, so the e2e tests cover the minor upgrade. Bump it
-    # together with a Talos minor bump in go.mod.
-    talos-version: v1.13.13
-    # Maintenance preset: boot unconfigured Talos nodes and let topf drive
-    # its real install/bootstrap flow, the same way a user would on bare metal.
-    presets: [iso, maintenance]
+# The ISO the e2e nodes boot from: the latest patch of the minor before
+# topf's go.mod dependency, so the tests cover the minor upgrade. Bump it
+# together with a Talos minor bump in go.mod. Read by Taskfile.yml and
+# internal/integration; CI caches the ISO keyed on this file.
+talos-version: v1.13.13
+schematic: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba

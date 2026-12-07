@@ -12,3 +12,4 @@ CHANGES.md
 venv/mkdocs
 site/
 output/
+.cache/

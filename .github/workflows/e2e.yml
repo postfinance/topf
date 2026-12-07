@@ -20,13 +20,12 @@ permissions:
 
 jobs:
   e2e:
-    name: e2e (3 control-plane, upgrade, reset)
+    name: e2e
     # one e2e cluster at a time per ref: a superseded run is canceled
     concurrency:
       group: e2e-${{ github.ref }}
       cancel-in-progress: true
-    # pinned to match the talosctl-cluster-action's tested runners; needs
-    # nested KVM for the qemu provider
+    # needs nested KVM for the QEMU VMs
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -38,8 +37,7 @@ jobs:
         with:
           go-version: stable
 
-      # talosctl-cluster-action requires talosctl v1.14+; pin to the same
-      # version as the talos dependency in go.mod so it tracks bumps.
+      # same version as the talos dependency in go.mod, so it tracks bumps
       - name: Install talosctl
         run: |
           TALOSCTL_VERSION="v$(go list -m -f '{{.Version}}' github.com/siderolabs/talos | sed 's/^v//')"
@@ -65,28 +63,23 @@ jobs:
           sudo mkswap /mnt/e2e-swapfile
           sudo swapon /mnt/e2e-swapfile
 
-      # Boots 3 control-plane VMs from the ISO of the previous Talos minor in
-      # maintenance mode (no config applied); topf drives the real
-      # install/bootstrap flow from there.
-      - uses: home-operations/talosctl-cluster-action@fb6a31bf5de43218acc80d2e23958a16eee7380c # v0.2.2
-        id: cluster
+      # the boot ISO: test/e2e/cluster.yaml holds its version and schematic
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          config: test/e2e/cluster.yaml
-          cache: true
+          path: .cache/e2e
+          key: e2e-iso-${{ hashFiles('test/e2e/cluster.yaml') }}
+
+      # Boots 3 control-plane VMs from the ISO of the previous Talos minor in
+      # maintenance mode, the same way as locally; topf drives the install.
+      - name: Create cluster
+        run: |
+          go install github.com/go-task/task/v3/cmd/task@v3.55.0
+          task e2e:cluster
 
       - name: Build topf
         run: |
           go build -ldflags "-X main.version=dev" -o bin/topf ./cmd/topf
           echo "$PWD/bin" >> "$GITHUB_PATH"
-
-      # test/e2e/topf.yaml hardcodes the node IPs: fail clearly if the
-      # action assigned different ones
-      - name: Check node IPs
-        env:
-          CP_IPS: ${{ steps.cluster.outputs.controlplane-ips }}
-        run: |
-          [ "$CP_IPS" = "10.5.0.2,10.5.0.3,10.5.0.4" ] || {
-            echo "control-plane IPs $CP_IPS do not match test/e2e/topf.yaml"; exit 1; }
 
       # the integration suite covers the whole lifecycle in-process: bootstrap
       # of the previous Talos minor (the ISO), the minor upgrade to the go.mod

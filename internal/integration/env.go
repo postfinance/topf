@@ -103,17 +103,13 @@ func isoVersion(t *testing.T) string {
 	require.NoError(t, err, "failed to read cluster config")
 
 	var cluster struct {
-		Spec struct {
-			QEMU struct {
-				TalosVersion string `yaml:"talos-version"`
-			} `yaml:"qemu"`
-		} `yaml:"spec"`
+		TalosVersion string `yaml:"talos-version"`
 	}
 
 	require.NoError(t, yaml.Unmarshal(content, &cluster), "failed to parse cluster config")
-	require.NotEmpty(t, cluster.Spec.QEMU.TalosVersion, "no spec.qemu.talos-version in %s", clusterPath)
+	require.NotEmpty(t, cluster.TalosVersion, "no talos-version in %s", clusterPath)
 
-	return normalizeVersion(cluster.Spec.QEMU.TalosVersion)
+	return normalizeVersion(cluster.TalosVersion)
 }
 
 func minor(v string) string {

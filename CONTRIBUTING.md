@@ -58,10 +58,9 @@ alone, and the cluster can be reused across runs. The test order keeps a full
 run cheap: read-only tests first, then config changes, then lifecycle steps.
 Put new read-only tests with the others: they cost only their own runtime.
 
-CI runs the same suite against an equivalent cluster provisioned by
-[talosctl-cluster-action](https://github.com/home-operations/talosctl-cluster-action)
-(see `.github/workflows/e2e.yml`); `task e2e:cluster` issues the same
-`talosctl cluster create dev` invocation the action does.
+CI creates the cluster with the same `task e2e:cluster` (see
+`.github/workflows/e2e.yml`) and caches the boot ISO, which
+`test/e2e/cluster.yaml` defines.
 
 ## Pull requests
 

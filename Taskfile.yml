@@ -1,5 +1,13 @@
 version: "3"
 
+vars:
+  # e2e boot image, see test/e2e/cluster.yaml
+  E2E_SCHEMATIC:
+    sh: "sed -nE 's/^schematic: ([0-9a-f]+).*/\\1/p' test/e2e/cluster.yaml"
+  E2E_BOOT_VERSION:
+    sh: "sed -nE 's/.*talos-version: (v[^[:space:]]+).*/\\1/p' test/e2e/cluster.yaml"
+  E2E_ISO: "{{.ROOT_DIR}}/.cache/e2e/metal-amd64-{{.E2E_SCHEMATIC}}-{{.E2E_BOOT_VERSION}}.iso"
+
 tasks:
   default:
     desc: build
@@ -31,6 +39,15 @@ tasks:
     cmds:
       - go test -v -race ./...
 
+  e2e:iso:
+    desc: Download the e2e boot ISO to .cache/e2e (kept across runs, cached in CI)
+    status:
+      - test -f {{.E2E_ISO}}
+    cmds:
+      - mkdir -p {{dir .E2E_ISO}}
+      - curl -fsSL --retry 3 -o {{.E2E_ISO}}.tmp https://factory.talos.dev/image/{{.E2E_SCHEMATIC}}/{{.E2E_BOOT_VERSION}}/metal-amd64.iso
+      - mv {{.E2E_ISO}}.tmp {{.E2E_ISO}}
+
   e2e:cluster:
     desc: Create a local QEMU Talos cluster in maintenance mode for e2e tests
     preconditions:
@@ -40,35 +57,38 @@ tasks:
         msg: "talosctl not found in PATH"
       - sh: command -v qemu-system-x86_64 >/dev/null
         msg: "qemu-system-x86_64 not found in PATH"
+    deps: [e2e:iso]
     vars:
       NAME: topf-e2e
       CIDR: 10.5.0.0/24
-      SCHEMATIC: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-      # must match spec.qemu.talos-version in test/e2e/cluster.yaml
-      BOOT_VERSION:
-        sh: "grep -oP 'talos-version: \\Kv\\S+' test/e2e/cluster.yaml"
       # sudo's secure_path may not include talosctl (e.g. mise shims)
       TALOSCTL:
         sh: command -v talosctl
-      # must match the node IPs in test/e2e/topf.yaml
+      # talosctl assigns .2-.4 of CIDR; must match the node IPs in test/e2e/topf.yaml
       CP1_IP: 10.5.0.2
       CP2_IP: 10.5.0.3
       CP3_IP: 10.5.0.4
     cmds:
       # a leftover cluster on the same CIDR would corrupt the new one
       - sudo -E {{.TALOSCTL}} cluster destroy --name {{.NAME}} 2>/dev/null || true
-      - sudo -E {{.TALOSCTL}} cluster create dev
-        --name {{.NAME}}
-        --controlplanes 3
-        --workers 0
-        --cidr {{.CIDR}}
-        --talos-version {{.BOOT_VERSION}}
-        --iso-path https://factory.talos.dev/image/{{.SCHEMATIC}}/{{.BOOT_VERSION}}/metal-amd64.iso
-        --install-image factory.talos.dev/metal-installer/{{.SCHEMATIC}}:{{.BOOT_VERSION}}
-        --skip-injecting-config
-        --wait=false
-        --disk-preallocate=false
-        --with-cluster-discovery=false
+      # --skip-injecting-config writes controlplane.yaml and worker.yaml to the
+      # CWD: run it in a throwaway dir
+      - |
+        tmp="$(mktemp -d)"
+        trap 'sudo rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        sudo -E {{.TALOSCTL}} cluster create dev \
+          --name {{.NAME}} \
+          --controlplanes 3 \
+          --workers 0 \
+          --cidr {{.CIDR}} \
+          --talos-version {{.E2E_BOOT_VERSION}} \
+          --iso-path {{.E2E_ISO}} \
+          --install-image factory.talos.dev/metal-installer/{{.E2E_SCHEMATIC}}:{{.E2E_BOOT_VERSION}} \
+          --skip-injecting-config \
+          --wait=false \
+          --disk-preallocate=false \
+          --with-cluster-discovery=false
       # wait until all nodes answer on the maintenance API port (/dev/tcp needs bash)
       - |
         for ip in {{.CP1_IP}} {{.CP2_IP}} {{.CP3_IP}}; do
@@ -83,6 +103,7 @@ tasks:
           echo "node $ip did not come up within 10 minutes"; exit 1
         done
         echo "All nodes are up in maintenance mode. Run 'task e2e' next."
+
 
   e2e:
     desc: "Run the e2e tests (requires 'task e2e:cluster' first); select tests with e.g. task e2e -- -run '^TestUpgrade$'"
