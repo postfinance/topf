@@ -1,0 +1,11 @@
+{
+  // include the e2e tests in internal/integration (see CONTRIBUTING.md)
+  "go.buildTags": "integration",
+  "gopls": {
+    "build.buildFlags": ["-tags=integration"]
+  },
+  // e2e tests drive a real cluster: a full run takes ~15 minutes
+  "go.testTimeout": "30m",
+  // stream test output (setup steps, topf logs) instead of printing it at the end
+  "go.testFlags": ["-v"]
+}

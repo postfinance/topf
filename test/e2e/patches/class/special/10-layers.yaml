@@ -1,0 +1,4 @@
+# TestPatchLayers: class layer
+machine:
+  sysctls:
+    kernel.keys.maxbytes: "200003"

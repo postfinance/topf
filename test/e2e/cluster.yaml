@@ -10,9 +10,10 @@ spec:
   network:
     cidr: 10.5.0.0/24
   qemu:
-    # Boot an older patch than topf's go.mod dependency so `topf upgrade`
-    # has real work to do. Only bump on Talos minor changes.
-    talos-version: v1.14.0
+    # The previous minor: the latest patch of the Talos minor before topf's
+    # go.mod dependency, so the e2e tests cover the minor upgrade. Bump it
+    # together with a Talos minor bump in go.mod.
+    talos-version: v1.13.13
     # Maintenance preset: boot unconfigured Talos nodes and let topf drive
     # its real install/bootstrap flow, the same way a user would on bare metal.
     presets: [iso, maintenance]
