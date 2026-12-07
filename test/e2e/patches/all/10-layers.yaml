@@ -1,0 +1,6 @@
+# TestPatchLayers: one sysctl per patch layer. machine.sysctls works on both
+# Talos minors, so no semverCompare is needed.
+machine:
+  sysctls:
+    fs.inotify.max_user_watches: "100001"
+    kernel.keys.maxkeys: "2001" # overridden in node/controlplane-1

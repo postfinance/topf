@@ -1,0 +1,26 @@
+# topf config for the e2e tests. The node IPs are fixed: talosctl assigns
+# .2-.4 of the CIDR in test/e2e/cluster.yaml to the control planes. The tests
+# never modify this file: each test renders its own copy with the Talos
+# version it needs. secrets.yaml is generated next to it on first use.
+#
+# kubernetesVersion is the newest the previous Talos minor supports (topf's
+# default follows the go.mod minor, which may be too new for it): bump it
+# together with test/e2e/cluster.yaml.
+clusterName: topf-e2e
+clusterEndpoint: https://10.5.0.2:6443
+kubernetesVersion: v1.36.7
+patchesDir: patches
+
+nodes:
+  - host: controlplane-1
+    ip: 10.5.0.2
+    role: control-plane
+    classes: [special]
+  - host: controlplane-2
+    ip: 10.5.0.3
+    role: control-plane
+    data:
+      backlog: "1005"
+  - host: controlplane-3
+    ip: 10.5.0.4
+    role: control-plane

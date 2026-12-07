@@ -1,0 +1,204 @@
+// Copyright 2026 PostFinance AG
+// SPDX-License-Identifier: MIT
+
+//go:build integration
+
+package integration
+
+// Each test first brings the cluster into the state it needs, so any one can
+// run alone:
+//
+//	task e2e -- -run '^TestUpgrade$'
+//
+// Tests run in source order, which keeps a full run cheap: read-only tests,
+// then config changes (the next Ensure reverts them), then lifecycle steps.
+// Never use t.Parallel: all tests share one cluster.
+
+import (
+	"testing"
+
+	"github.com/postfinance/topf/internal/cmd/apply"
+	"github.com/postfinance/topf/internal/cmd/reset"
+	"github.com/postfinance/topf/internal/cmd/upgrade"
+	"github.com/postfinance/topf/internal/topf"
+	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/stretchr/testify/require"
+)
+
+// TestBootstrapPrevious installs the previous minor on fresh ISO-booted nodes.
+func TestBootstrapPrevious(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Maintenance, env.PreviousVersion})
+
+	bootstrap(t, env, env.PreviousVersion)
+}
+
+// TestUpgrade upgrades from the previous to the current minor, then applies
+// the config as a user would: the patches now render the current minor's
+// documents.
+func TestUpgrade(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.PreviousVersion})
+
+	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
+	assertState(t, env, State{Running, env.CurrentVersion}, "not on the current version")
+
+	applyClean(t, env.Runtime(t, env.CurrentVersion))
+}
+
+// TestUpgradeIdempotent asserts an upgrade to the running version is a no-op.
+func TestUpgradeIdempotent(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	rt := env.Runtime(t, env.CurrentVersion)
+	err := upgrade.Execute(t.Context(), rt, upgrade.Options{DryRun: true})
+	require.NoError(t, err, "dry-run must plan no upgrade")
+
+	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
+	assertState(t, env, State{Running, env.CurrentVersion}, "upgrade changed the version")
+}
+
+// TestDryRunClean asserts a dry-run after an apply reports no changes.
+func TestDryRunClean(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	applyClean(t, env.Runtime(t, env.CurrentVersion))
+}
+
+// TestPatchLayers asserts each patch layer reaches exactly its nodes. Each
+// layer sets a sysctl in the base patches (*/10-layers.yaml, all/11-*.tpl).
+func TestPatchLayers(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	rt := env.Runtime(t, env.CurrentVersion)
+
+	for _, tc := range []struct{ key, cp1, cp2, cp3 string }{
+		{"fs.inotify.max_user_watches", "100001", "100001", "100001"},  // all
+		{"fs.inotify.max_queued_events", "100002", "100002", "100002"}, // control-plane
+		{"kernel.keys.maxbytes", "200003", "", ""},                     // class special
+		{"kernel.keys.maxkeys", "2004", "2001", "2001"},                // node overrides all
+		{"net.core.netdev_max_backlog", "", "1005", ""},                // template, node data
+	} {
+		for host, want := range map[string]string{"controlplane-1": tc.cp1, "controlplane-2": tc.cp2, "controlplane-3": tc.cp3} {
+			require.Equalf(t, want, sysctl(t, rt, host, tc.key), "%s on %s", tc.key, host)
+		}
+	}
+}
+
+// TestDriftReverted patches a node behind topf's back: a dry-run must detect
+// it and apply must revert it.
+func TestDriftReverted(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	rt := env.Runtime(t, env.CurrentVersion)
+	patchNodeConfig(t, rt, "controlplane-2", `machine:
+  sysctls:
+    net.core.somaxconn: "4097"
+`)
+
+	err := apply.Execute(t.Context(), rt, apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
+	require.ErrorIs(t, err, topf.ErrDryRunChangesDetected, "dry-run must detect the drift")
+
+	applyClean(t, rt)
+}
+
+// TestNodesFilter applies a patch to one node only; the others stay untouched.
+func TestNodesFilter(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	patch := Patch{Path: "all/50-filter.yaml", Content: `machine:
+  sysctls:
+    kernel.keys.gc_delay: "301"
+`}
+
+	applyClean(t, env.FilteredRuntime(t, env.CurrentVersion, "^controlplane-2$", patch))
+
+	for _, host := range []string{"controlplane-1", "controlplane-3"} {
+		rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+host+"$", patch)
+		err := apply.Execute(t.Context(), rt, apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
+		require.ErrorIsf(t, err, topf.ErrDryRunChangesDetected, "%s must not have been patched", host)
+	}
+
+	rt := env.Runtime(t, env.CurrentVersion, patch)
+	require.Equal(t, "301", sysctl(t, rt, "controlplane-2", "kernel.keys.gc_delay"))
+}
+
+// TestStaticPodRollout changes a static pod's manifest on one node: apply
+// must return only after kubelet restarted the pod with it. kubelet picks up
+// the change tens of seconds later, while the node still reports ready.
+func TestStaticPodRollout(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	const host = "controlplane-3"
+
+	rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+host+"$", Patch{Path: "all/50-scheduler.yaml", Content: `apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+    v: "2"
+`})
+
+	before := staticPodStatus(t, rt, host, "kube-scheduler")
+	applyClean(t, rt)
+	after := staticPodStatus(t, rt, host, "kube-scheduler")
+
+	require.NotEqual(t, containerIDs(before), containerIDs(after), "apply returned before kubelet restarted kube-scheduler")
+	require.True(t, podReady(after), "kube-scheduler not ready after apply")
+}
+
+// TestLabelPatch applies a new patch and asserts its label reaches the
+// Kubernetes nodes.
+func TestLabelPatch(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	rt := env.Runtime(t, env.CurrentVersion, Patch{
+		Path: "all/01-e2e-label.yaml",
+		Content: `---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+    topf.e2e: works
+`,
+	})
+
+	err := apply.Execute(t.Context(), rt, apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
+	require.ErrorIs(t, err, topf.ErrDryRunChangesDetected, "dry-run must detect the label patch")
+
+	applyClean(t, rt)
+	waitForNodeLabel(t, rt, "topf.e2e", "works", env.Nodes)
+}
+
+// TestNodeRejoin replaces a control plane: a graceful reset removes it from
+// etcd and it boots the installed version into maintenance; an apply makes it
+// rejoin.
+func TestNodeRejoin(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	const host = "controlplane-3"
+
+	rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+host+"$")
+	err := reset.Execute(t.Context(), rt, reset.Options{
+		WipeMode:           machine.ResetRequest_ALL,
+		SystemLabelsToWipe: []string{"STATE", "EPHEMERAL"},
+		Graceful:           true,
+		Reboot:             true,
+		WaitForMaintenance: true,
+	})
+	require.NoError(t, err, "reset failed")
+
+	nodes, err := rt.FilteredNodes(t.Context())
+	require.NoError(t, err)
+	require.Len(t, nodes, 1)
+	require.Equal(t, State{Maintenance, env.CurrentVersion}, stateOf(nodes[0]), "did not boot the installed version from disk")
+	require.Equal(t, env.Nodes-1, etcdMembers(t, env.Runtime(t, env.CurrentVersion)), "%s did not leave etcd", host)
+
+	require.NoError(t, env.Install(t.Context(), t, env.CurrentVersion), "rejoin failed")
+	require.Equal(t, env.Nodes, etcdMembers(t, env.Runtime(t, env.CurrentVersion)), "%s did not rejoin etcd", host)
+}

@@ -1,0 +1,4 @@
+# TestPatchLayers: role layer
+machine:
+  sysctls:
+    fs.inotify.max_queued_events: "100002"

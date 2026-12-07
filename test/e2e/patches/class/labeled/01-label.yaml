@@ -1,5 +1,0 @@
----
-apiVersion: v1alpha1
-kind: KubeNodeConfig
-labels:
-    topf.e2e/class: labeled

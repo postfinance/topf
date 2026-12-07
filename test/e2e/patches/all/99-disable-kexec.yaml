@@ -1,0 +1,6 @@
+# kexec on arm64 VMs corrupts guest memory after the install/upgrade reboot
+# (siderolabs/talos#12393). talosctl disables it for configs it generates, but
+# topf generates ours. Harmless on amd64: reboots are full reboots.
+machine:
+    sysctls:
+        kernel.kexec_load_disabled: "1"

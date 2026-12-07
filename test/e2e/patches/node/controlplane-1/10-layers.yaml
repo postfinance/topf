@@ -1,0 +1,4 @@
+# TestPatchLayers: node layer, overrides all/10-layers.yaml
+machine:
+  sysctls:
+    kernel.keys.maxkeys: "2004"

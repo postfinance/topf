@@ -1,5 +1,13 @@
 version: "3"
 
+vars:
+  # e2e boot image, see test/e2e/cluster.yaml
+  E2E_SCHEMATIC:
+    sh: "sed -nE 's/^schematic: ([0-9a-f]+).*/\\1/p' test/e2e/cluster.yaml"
+  E2E_BOOT_VERSION:
+    sh: "sed -nE 's/.*talos-version: (v[^[:space:]]+).*/\\1/p' test/e2e/cluster.yaml"
+  E2E_ISO: "{{.ROOT_DIR}}/.cache/e2e/metal-{{ARCH}}-{{.E2E_SCHEMATIC}}-{{.E2E_BOOT_VERSION}}.iso"
+
 tasks:
   default:
     desc: build
@@ -31,56 +39,70 @@ tasks:
     cmds:
       - go test -v -race ./...
 
+  e2e:iso:
+    desc: Download the e2e boot ISO to .cache/e2e (kept across runs, cached in CI)
+    status:
+      - test -f {{.E2E_ISO}}
+    cmds:
+      - mkdir -p {{dir .E2E_ISO}}
+      - curl -fsSL --retry 3 -o {{.E2E_ISO}}.tmp https://factory.talos.dev/image/{{.E2E_SCHEMATIC}}/{{.E2E_BOOT_VERSION}}/metal-{{ARCH}}.iso
+      - mv {{.E2E_ISO}}.tmp {{.E2E_ISO}}
+
   e2e:cluster:
-    desc: Create a local QEMU Talos cluster in maintenance mode for e2e tests
+    desc: Create a local QEMU Talos cluster in maintenance mode for e2e tests (Linux with KVM, or macOS)
     preconditions:
-      - sh: test -e /dev/kvm
+      - sh: '[ "{{OS}}" != linux ] || test -e /dev/kvm'
         msg: "/dev/kvm not found: KVM support is required"
       - sh: command -v talosctl >/dev/null
         msg: "talosctl not found in PATH"
-      - sh: command -v qemu-system-x86_64 >/dev/null
-        msg: "qemu-system-x86_64 not found in PATH"
+      - sh: command -v {{.QEMU}} >/dev/null
+        msg: "{{.QEMU}} not found in PATH"
+    deps: [e2e:iso]
     vars:
       NAME: topf-e2e
-      CIDR: 10.5.0.0/24
-      SCHEMATIC: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-      # must match spec.qemu.talos-version in test/e2e/cluster.yaml
-      BOOT_VERSION:
-        sh: "grep -oP 'talos-version: \\Kv\\S+' test/e2e/cluster.yaml"
+      QEMU: qemu-system-{{if eq ARCH "arm64"}}aarch64{{else}}x86_64{{end}}
+      # macOS: talosctl's vmnet keepalive requests the whole subnet while the
+      # node VMs request only up to the last node; vmnet rejects the mismatch
+      # ("cannot create vmnet interface: general failure"). A /29 with one
+      # filler worker (not in topf.yaml) makes both ranges end at .6.
+      CIDR: '10.5.0.0/{{if eq OS "darwin"}}29{{else}}24{{end}}'
+      WORKERS: '{{if eq OS "darwin"}}1{{else}}0{{end}}'
       # sudo's secure_path may not include talosctl (e.g. mise shims)
       TALOSCTL:
         sh: command -v talosctl
+      # talosctl assigns .2-.4 of CIDR; must match the node IPs in test/e2e/topf.yaml
       CP1_IP: 10.5.0.2
       CP2_IP: 10.5.0.3
       CP3_IP: 10.5.0.4
     cmds:
       # a leftover cluster on the same CIDR would corrupt the new one
       - sudo -E {{.TALOSCTL}} cluster destroy --name {{.NAME}} 2>/dev/null || true
-      - sudo -E {{.TALOSCTL}} cluster create dev
-        --name {{.NAME}}
-        --controlplanes 3
-        --workers 0
-        --cidr {{.CIDR}}
-        --talos-version {{.BOOT_VERSION}}
-        --iso-path https://factory.talos.dev/image/{{.SCHEMATIC}}/{{.BOOT_VERSION}}/metal-amd64.iso
-        --install-image factory.talos.dev/metal-installer/{{.SCHEMATIC}}:{{.BOOT_VERSION}}
-        --skip-injecting-config
-        --wait=false
-        --disk-preallocate=false
-        --with-cluster-discovery=false
-      - mkdir -p test/e2e/work
-      - rm -rf test/e2e/work/patches && cp -r test/e2e/patches test/e2e/work/patches
+      # --skip-injecting-config writes controlplane.yaml and worker.yaml to the
+      # CWD: run it in a throwaway dir
       - |
-        export NAME="{{.NAME}}" BOOT_VERSION="{{.BOOT_VERSION}}" \
-          CP1_IP={{.CP1_IP}} CP2_IP={{.CP2_IP}} CP3_IP={{.CP3_IP}}
-        envsubst < test/e2e/topf.yaml.tpl > test/e2e/work/topf.yaml
-        echo "Rendered test/e2e/work/topf.yaml:"
-        cat test/e2e/work/topf.yaml
-      # wait until all nodes answer on the maintenance API port (/dev/tcp needs bash)
+        tmp="$(mktemp -d)"
+        trap 'sudo rm -rf "$tmp"' EXIT
+        cd "$tmp"
+        sudo -E {{.TALOSCTL}} cluster create dev \
+          --name {{.NAME}} \
+          --arch {{ARCH}} \
+          --controlplanes 3 \
+          --workers {{.WORKERS}} \
+          --cpus-workers 1 \
+          --memory-workers 1GiB \
+          --cidr {{.CIDR}} \
+          --talos-version {{.E2E_BOOT_VERSION}} \
+          --iso-path {{.E2E_ISO}} \
+          --install-image factory.talos.dev/metal-installer/{{.E2E_SCHEMATIC}}:{{.E2E_BOOT_VERSION}} \
+          --skip-injecting-config \
+          --wait=false \
+          --disk-preallocate=false \
+          --with-cluster-discovery=false
+      # wait until all nodes answer on the maintenance API port
       - |
         for ip in {{.CP1_IP}} {{.CP2_IP}} {{.CP3_IP}}; do
           for i in $(seq 1 60); do
-            if timeout 3 bash -c "echo > /dev/tcp/$ip/50000" 2>/dev/null; then
+            if nc -z {{if eq OS "darwin"}}-G{{else}}-w{{end}} 3 "$ip" 50000 2>/dev/null; then
               echo "node $ip is up"
               continue 2
             fi
@@ -92,20 +114,9 @@ tasks:
         echo "All nodes are up in maintenance mode. Run 'task e2e' next."
 
   e2e:
-    desc: Run the e2e integration suite (requires 'task e2e:cluster' first)
-    sources:
-      - internal/integration/**/*.go
-      - test/e2e/work/topf.yaml
+    desc: "Run the e2e tests (requires 'task e2e:cluster' first); select tests with e.g. task e2e -- -run '^TestUpgrade$'"
     cmds:
-      # awk instead of go list -f (template syntax collides with Task's
-      # interpolation); absolute config path since the test binary's CWD
-      # is the package dir
-      - |
-        TALOS_VERSION="$(go list -m github.com/siderolabs/talos | awk '{print $2}' | sed 's/^v//')"
-        echo "Expected Talos version: ${TALOS_VERSION}"
-        go test -tags integration -v -timeout 25m ./internal/integration \
-          --topf.config="$PWD/test/e2e/work/topf.yaml" \
-          --expected.talos.version="$TALOS_VERSION"
+      - go test -tags integration -v -count=1 -timeout 40m ./internal/integration {{.CLI_ARGS}}
 
   e2e:destroy:
     desc: Destroy the local e2e cluster
