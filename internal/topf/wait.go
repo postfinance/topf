@@ -54,8 +54,32 @@ func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilization
 			return retry.ExpectedErrorf("machine not ready (%v)", reasons)
 		}
 
-		// we're healthy but we wait for another 30 seconds, to see if nothing bad happens
+		// ready doesn't cover static pods that kubelet hasn't restarted with
+		// their updated manifests yet: checked until the end of the window
+		staticPodsRolledOut := func() error {
+			pending, err := staticPodsPending(ctx, nodeClient.COSI)
+			if err != nil {
+				return retry.ExpectedError(err)
+			}
+
+			if pending != "" {
+				p.Running("static pods rolling out: " + pending)
+
+				return retry.ExpectedErrorf("static pods rolling out (%s)", pending)
+			}
+
+			return nil
+		}
+
+		if err := staticPodsRolledOut(); err != nil {
+			return err
+		}
+
+		// healthy and rolled out: stay so for the stabilization duration
 		stabilizationDeadline := time.After(stabilizationDuration)
+		staticPodsTicker := time.NewTicker(2 * time.Second)
+
+		defer staticPodsTicker.Stop()
 
 		p.Running("machine ready, waiting for stabilization...")
 
@@ -64,6 +88,10 @@ func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilization
 			case <-stabilizationDeadline:
 				// nothing bad happened
 				return nil
+			case <-staticPodsTicker.C:
+				if err := staticPodsRolledOut(); err != nil {
+					return err
+				}
 			case e := <-eventChannel:
 				if e.Error != nil {
 					return retry.ExpectedErrorf("error event received: %w", e.Error)

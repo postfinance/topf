@@ -64,7 +64,7 @@ func newApplyCmd() *cli.Command {
 			&cli.DurationFlag{
 				Name:    "stabilization-duration",
 				Usage:   "how long a node must stay ready after applying before it is considered stable",
-				Value:   time.Second * 30,
+				Value:   time.Second * 5,
 				Sources: cli.EnvVars("TOPF_STABILIZATION_DURATION"),
 			},
 			&cli.StringFlag{
