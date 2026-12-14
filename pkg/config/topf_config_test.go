@@ -57,6 +57,12 @@ func TestParse(t *testing.T) {
 		}
 	})
 
+	t.Run("invalid talosEndpoints is an error", func(t *testing.T) {
+		if _, err := Parse([]byte(testConfig+"talosEndpoints: [talos.example.com, 'https://talos.example.com']\n"), "/base"); err == nil {
+			t.Fatal("expected error for invalid talosEndpoints")
+		}
+	})
+
 	t.Run("deprecated configDir is an error", func(t *testing.T) {
 		_, err := Parse([]byte(testConfig+"configDir: _config\n"), "/base")
 		if err == nil || !strings.Contains(err.Error(), "patchesDir") {

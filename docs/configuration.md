@@ -19,6 +19,10 @@ schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 # platform: metal
 # secureboot: false
 
+# Optional: Talos API endpoints routing to the nodes, e.g. a load balancer
+# talosEndpoints:
+#   - talos.example.com
+
 # Optional: Directory containing patches (default: same directory as topf.yaml)
 # patchesDir: .
 
@@ -44,6 +48,7 @@ nodes:
       uuid: "550e8400-e29b-41d4-a716-446655440000"
   - host: node2
     ip: 172.20.10.3
+    endpoint: 127.0.0.1:50002  # per-node Talos API endpoint override
     role: worker
   - host: cloud-node1
     ip: 10.0.1.5
@@ -58,6 +63,7 @@ nodes:
 | `clusterName`       | Yes      | -       | Name of the Kubernetes cluster                                                           |
 | `clusterEndpoint`   | Yes      | -       | Kubernetes API endpoint URL                                                              |
 | `kubernetesVersion` | Yes      | -       | Kubernetes version to install                                                            |
+| `talosEndpoints`    | No       | -       | Talos API endpoints (`host[:port]`) routing to the nodes, see [Talos API endpoints](#talos-api-endpoints) |
 | `talosVersion`      | No       | bundled Talos version | Talos version used to generate the installer image. Can be overridden per node |
 | `schematicId`       | No       | default (no extensions) | Talos image factory schematic ID. Can be a hash string or an `@`-prefixed path to a schematic file (see [Schematic reference resolution](#schematic-reference-resolution)). Can be overridden per node |
 | `factory`           | No       | `factory.talos.dev` | Talos image factory address. Can be overridden per node |
@@ -76,8 +82,9 @@ Each entry in the `nodes` list has the following fields:
 
 | Field          | Required | Description                                                                                                     |
 | -------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
-| `host`         | Yes      | Name of the node. Can be a FQDN or short name. Used for display, logging, and certificate validation            |
-| `ip`           | No       | IP address used to connect to the node directly instead of resolving `host` via DNS                             |
+| `host`         | Yes      | Name of the node. Can be a FQDN or short name. Used for display, logging, `--nodes-filter`, `node/<host>` patches, and as address if `ip` is not set |
+| `ip`           | No       | IP address of the node, used as its address instead of resolving `host` via DNS                                  |
+| `endpoint`     | No       | Talos API endpoint (`host[:port]`) of the node, see [Talos API endpoints](#talos-api-endpoints). Overrides `talosEndpoints`. Defaults to `ip`, then `host` |
 | `role`         | Yes      | Role of the node: `control-plane` or `worker`                                                                   |
 | `classes`      | No       | List of classes; patches from `class/<class>/` are applied after role patches (see [merge order](configuration-model.md#merge-order)) |
 | `talosVersion` | No       | Overrides the cluster-level `talosVersion` for this node                                                         |
@@ -86,6 +93,15 @@ Each entry in the `nodes` list has the following fields:
 | `platform`     | No       | Overrides the cluster-level `platform` for this node                                                             |
 | `secureboot`   | No       | Overrides the cluster-level `secureboot` for this node                                                          |
 | `data`         | No       | Arbitrary key-value data for use in [patch templates](configuration-model.md#templating) via `.Node.Data.<key>` |
+
+## Talos API Endpoints
+
+Topf connects to a node's `endpoint`. If `talosEndpoints` is set, it connects to those instead for nodes without an `endpoint` (like `talosctl --endpoints`), and falls back to the node's address (`ip`, then `host`) if the node isn't reachable through them. For running nodes, whenever topf doesn't connect to the node's address directly, the endpoint routes each request there (like `talosctl --nodes`).
+
+- Nodes in maintenance mode can't be reached through other nodes: their `endpoint` must reach the node itself.
+- Routed requests go to the node's `ip` (or `host`): it must be an address of the node itself, reachable from the other nodes.
+- The endpoint's host must be in the Talos API certificate (`machine.certSANs`). Node IPs, hostnames and `127.0.0.1` are included by default.
+- The port defaults to `50000`.
 
 ## Schematic Reference Resolution
 
