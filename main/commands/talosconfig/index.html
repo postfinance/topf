@@ -1030,17 +1030,8 @@
 <li>Uses a client certificate valid for <strong>1 year</strong> (configurable via <code>--validity</code>)</li>
 <li>Grants the <code>os:admin</code> role (configurable via <code>--roles</code>)</li>
 <li>Is signed by the cluster's Talos CA</li>
-</ul>
-<p>The generated talosconfig is configured differently based on cluster size:</p>
-<p><strong>Single-node cluster:</strong></p>
-<ul>
-<li>Endpoints: the single node</li>
-<li>Nodes: the single node</li>
-</ul>
-<p><strong>Multi-node cluster:</strong></p>
-<ul>
-<li>Endpoints: all control-plane nodes</li>
-<li>Nodes: all nodes (control-plane and workers)</li>
+<li>Uses <code>talosEndpoints</code> as endpoints, or the <a href="../../configuration/#talos-api-endpoints">endpoints</a> of all control-plane nodes if not set</li>
+<li>Lists all nodes by <code>ip</code>, or <code>host</code> if not set</li>
 </ul>
 <h2 id="example-usage">Example Usage</h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Output talosconfig to stdout</span>
