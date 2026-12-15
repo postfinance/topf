@@ -13,10 +13,12 @@
 package integration
 
 import (
+	"errors"
 	"log/slog"
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,8 +31,12 @@ import (
 
 // Paths relative to the package dir, the test binary's working directory.
 const (
-	configPath  = "../../test/e2e/topf.yaml"
-	clusterPath = "../../test/e2e/cluster.yaml"
+	configPath = "../../test/e2e/topf.yaml"
+	// localConfigPath (gitignored) optionally adapts the base config to a local cluster
+	// its top-level keys replace those of the base config, its
+	// nodes are merged into the base nodes by host.
+	localConfigPath = "../../test/e2e/topf.local.yaml"
+	clusterPath     = "../../test/e2e/cluster.yaml"
 )
 
 // Env is the shared test environment: the base config and the two Talos
@@ -67,11 +73,16 @@ func newEnv(t *testing.T) *Env {
 	content, err := os.ReadFile(path)
 	require.NoError(t, err, "failed to read base config")
 
-	cfg, err := config.Parse(content, filepath.Dir(path))
-	require.NoError(t, err, "failed to parse base config")
-
 	var base map[string]any
 	require.NoError(t, yaml.Unmarshal(content, &base))
+
+	applyLocalConfig(t, base)
+
+	content, err = yaml.Marshal(base)
+	require.NoError(t, err)
+
+	cfg, err := config.Parse(content, filepath.Dir(path))
+	require.NoError(t, err, "failed to parse base config")
 
 	env := &Env{
 		PreviousVersion: isoVersion(t),
@@ -93,6 +104,42 @@ func (e *Env) checkVersions(t *testing.T) {
 
 	require.NotEqualf(t, minor(e.PreviousVersion), minor(e.CurrentVersion),
 		"previous and current version must be different minors, got %s and %s", e.PreviousVersion, e.CurrentVersion)
+}
+
+// applyLocalConfig merges the optional local config into base.
+func applyLocalConfig(t *testing.T, base map[string]any) {
+	t.Helper()
+
+	content, err := os.ReadFile(localConfigPath)
+	if errors.Is(err, os.ErrNotExist) {
+		return
+	}
+
+	require.NoError(t, err, "failed to read local config")
+
+	var local map[string]any
+	require.NoError(t, yaml.Unmarshal(content, &local), "failed to parse %s", localConfigPath)
+
+	t.Logf("using local config %s", localConfigPath)
+
+	localNodes, _ := local["nodes"].([]any)
+	delete(local, "nodes")
+	maps.Copy(base, local)
+
+	baseNodes, _ := base["nodes"].([]any)
+
+	for _, n := range localNodes {
+		ln, _ := n.(map[string]any)
+
+		i := slices.IndexFunc(baseNodes, func(b any) bool {
+			bn, _ := b.(map[string]any)
+			return bn["host"] == ln["host"]
+		})
+		require.NotEqualf(t, -1, i, "%s: node %v not in the base config", localConfigPath, ln["host"])
+
+		bn, _ := baseNodes[i].(map[string]any)
+		maps.Copy(bn, ln)
+	}
 }
 
 // isoVersion reads the Talos version the nodes boot from the ISO.

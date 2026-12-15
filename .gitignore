@@ -13,3 +13,4 @@ venv/mkdocs
 site/
 output/
 .cache/
+test/e2e/topf.local.yaml
