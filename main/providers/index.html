@@ -834,6 +834,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#healthcheck-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Healthcheck Provider
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Healthcheck Provider">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#binary-contract_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Binary Contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuration_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-longhorn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: Longhorn
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-cases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1168,6 +1218,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#healthcheck-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Healthcheck Provider
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Healthcheck Provider">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#binary-contract_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Binary Contract
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#configuration_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#example-longhorn" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: Longhorn
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#use-cases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1199,7 +1299,7 @@
 
 
 <h1 id="dynamic-providers">Dynamic Providers</h1>
-<p>TOPF supports external provider binaries to dynamically supply nodes and secrets instead of relying solely on static configuration.</p>
+<p>TOPF supports external provider binaries to dynamically supply nodes and secrets instead of relying solely on static configuration, and to check health between nodes.</p>
 <h2 id="nodes-provider">Nodes Provider</h2>
 <p>By default, nodes are defined statically in <code>topf.yaml</code>. When <code>nodesProvider</code> is set, TOPF executes the binary to fetch additional nodes which are <strong>merged</strong> with the static ones.</p>
 <h3 id="binary-contract">Binary Contract</h3>
@@ -1265,6 +1365,51 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># topf.yaml</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">secretsProvider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/secrets-provider</span>
 </code></pre></div>
+<h2 id="healthcheck-provider">Healthcheck Provider</h2>
+<p><code>topf apply</code> and <code>topf upgrade</code> wait for each changed node to become stable, but that says nothing about the workloads, e.g. whether your storage has finished rebuilding its replicas. When <code>healthcheckProvider</code> is set, TOPF runs the binary after each changed node and only continues with the next one if it succeeds.</p>
+<h3 id="binary-contract_2">Binary Contract</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>&lt;binary&gt;<span class="w"> </span>healthcheck<span class="w"> </span>&lt;clusterName&gt;<span class="w"> </span>&lt;nodeName&gt;
+</code></pre></div>
+<ul>
+<li><code>&lt;nodeName&gt;</code> is the <code>host</code> of the node that was just changed</li>
+<li>Exit code <code>0</code> continues with the next node, non-zero stops the run</li>
+<li>Retries and timeouts are up to the binary, TOPF waits until it exits</li>
+<li><strong>stderr</strong> is passed through to the user, stdout is ignored</li>
+</ul>
+<p>It runs once the node is stable and, for <code>topf upgrade</code>, uncordoned. It doesn't run for unchanged nodes, with <code>--dry-run</code>, <code>--stage</code>, <code>--skip-post-apply-checks</code> or <code>--skip-healthcheck-provider</code>, or when applying to a new cluster (all nodes in maintenance mode).</p>
+<p>If the health check failed, make sure the cluster is healthy before running TOPF again.</p>
+<p>With <code>--max-parallel</code> greater than 1, other workers may be changing while the check runs. Keep the default of 1 if your check has to protect storage replicas.</p>
+<h3 id="configuration_2">Configuration</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="c1"># topf.yaml</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">healthcheckProvider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./longhorn.sh</span>
+</code></pre></div>
+<h3 id="example-longhorn">Example: Longhorn</h3>
+<p>Waits up to 30 minutes until all Longhorn volumes in use are healthy. Requires <code>kubectl</code> and <code>jq</code>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="ch">#!/usr/bin/env bash</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># called as: longhorn.sh healthcheck &lt;clusterName&gt; &lt;nodeName&gt;</span>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="k">)</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="nb">export</span><span class="w"> </span>KUBECONFIG
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nb">trap</span><span class="w"> </span><span class="s1">'rm -f "$KUBECONFIG"'</span><span class="w"> </span>EXIT
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>topf<span class="w"> </span>kubeconfig<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KUBECONFIG</span><span class="s2">"</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="c1"># detached volumes are unused and always report "unknown"</span>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>healthy<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="w">  </span>kubectl<span class="w"> </span>get<span class="w"> </span>volumes.longhorn.io<span class="w"> </span>-A<span class="w"> </span>-o<span class="w"> </span>json<span class="w"> </span>--request-timeout<span class="o">=</span>10s<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-e<span class="w"> </span><span class="s1">'</span>
+<a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="s1">    [.items[] | select(.status.state != "detached" and .status.robustness != "healthy")]</span>
+<a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="s1">    | length == 0'</span><span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="o">}</span>
+<a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>
+<a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="nv">deadline</span><span class="o">=</span><span class="k">$((</span><span class="nv">SECONDS</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="si">${</span><span class="nv">TIMEOUT</span><span class="k">:-</span><span class="nv">1800</span><span class="si">}</span><span class="k">))</span>
+<a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="k">until</span><span class="w"> </span>healthy<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">((</span>SECONDS<span class="w"> </span>&gt;<span class="o">=</span><span class="w"> </span>deadline<span class="o">))</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Longhorn volumes still not healthy"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span>
+<a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="w">    </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="w">  </span><span class="k">fi</span>
+<a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a><span class="w">  </span>sleep<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">INTERVAL</span><span class="k">:-</span><span class="nv">15</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a><span class="k">done</span>
+</code></pre></div>
 <h2 id="use-cases">Use Cases</h2>
 <p>The provider interface is intentionally simple (a binary with arguments and stdin/stdout) so it can be implemented in any language or as a wrapper around existing tools.</p>
 <p><strong>Nodes provider ideas:</strong></p>
@@ -1272,6 +1417,12 @@
 <li>Query a cloud API (AWS, GCP, Azure) to discover instances by tag</li>
 <li>Read Terraform state to extract node IPs and metadata</li>
 <li>Query a CMDB or inventory system</li>
+</ul>
+<p><strong>Healthcheck provider ideas:</strong></p>
+<ul>
+<li>Wait for Longhorn or Rook/Ceph to finish rebuilding</li>
+<li>Query Prometheus for firing alerts</li>
+<li>Probe an application endpoint</li>
 </ul>
 <p><strong>Secrets provider ideas:</strong></p>
 <ul>

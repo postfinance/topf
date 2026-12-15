@@ -1144,7 +1144,7 @@
 <li>Apply configuration</li>
 </ul>
 </li>
-<li>If config applied AND not <code>--skip-post-apply-checks</code>: Stabilize (wait for static pods to roll out, then <code>--stabilization-duration</code>, default 5s, for node to stay ready)</li>
+<li>If config applied AND not <code>--skip-post-apply-checks</code>: Stabilize (wait for static pods to roll out, then <code>--stabilization-duration</code>, default 5s, for node to stay ready), then run the <a href="../../providers/#healthcheck-provider">healthcheck provider</a> if configured</li>
 </ul>
 </li>
 <li>
@@ -1190,7 +1190,12 @@
 <tr>
 <td><code>--skip-post-apply-checks</code></td>
 <td><code>false</code></td>
-<td>Skip the post-apply stabilization check after applying configs</td>
+<td>Skip the post-apply stabilization check and the healthcheck provider after applying configs</td>
+</tr>
+<tr>
+<td><code>--skip-healthcheck-provider</code></td>
+<td><code>false</code></td>
+<td>Skip the configured <a href="../../providers/#healthcheck-provider">healthcheck provider</a></td>
 </tr>
 <tr>
 <td><code>--stabilization-duration</code></td>
