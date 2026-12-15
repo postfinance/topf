@@ -28,7 +28,7 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 ## Behavior
 
 1. **Pre-flight checks**: Ensures all nodes are reachable, in a processable stage (`running` or `booting`; a node in `maintenance` needs its config applied first — see `topf apply`), and ready (readiness check skipped with `--allow-not-ready`)
-1. **Version comparison**: Extracts schematic and version from the installer image and only upgrades nodes where either differs from the current state
+1. **Version comparison**: Extracts schematic and version from the installer image and only upgrades nodes where either differs from the current state (see [custom images](#custom-images) for images without a schematic)
 1. **Per-node confirmation**: Before each upgrade (unless `--confirm=false`, see [global flags](../configuration.md#global-flags))
 1. **API selection**: Per node, if the running Talos version is >= 1.13.0, the modern flow (a) is used; otherwise the legacy flow (b) is used
 
@@ -89,6 +89,16 @@ machine:
   install:
     image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.12.0
 ```
+
+### Custom images
+
+Images that are not built by the image factory work as well, e.g. `ghcr.io/acme/talos-installer:v1.14.0` with a custom kernel or your own extensions. Their tag must be the Talos version. As they have no schematic ID, only the version is compared: a rebuilt image with the same Talos version is not installed by `topf upgrade`. Install it with `talosctl` instead:
+
+```bash
+talosctl upgrade -n <node> --image ghcr.io/acme/talos-installer:v1.14.0
+```
+
+An image can be pinned by digest in addition to the tag (`...:v1.14.0@sha256:...`). The digest is not used to decide whether a node needs an upgrade.
 
 ### Per-node override
 

@@ -506,7 +506,8 @@ directly. Ignore this field.
 
 In TOPF the installer image comes from `factory` + `schematicId` + `talosVersion`.
 If the user pinned a specific `talosImageURL`, translate to the matching
-`factory`/`schematicId`/`talosVersion` triple, or flag it.
+`factory`/`schematicId`/`talosVersion` triple. If the image factory can't build
+the image, set it with an installer image patch instead.
 
 ### `machineSpec`
 
