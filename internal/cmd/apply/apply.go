@@ -29,6 +29,8 @@ type Options struct {
 	SkipProblematicNodes bool
 	// Skip post-apply stabilization and health checks
 	SkipPostApplyChecks bool
+	// Skip the configured healthcheck provider
+	SkipHealthcheckProvider bool
 	// Allow applying to nodes that are not ready (have unmet conditions)
 	AllowNotReady bool
 	// StabilizationDuration is how long a node must stay ready after
@@ -205,9 +207,15 @@ func applyNode(ctx context.Context, node *topf.Node, opts Options, logger *slog.
 		return nil
 	}
 
-	if err = node.Stabilize(ctx, progress.New(logger, nil, node.Node.Host), opts.StabilizationDuration); err != nil {
+	p := progress.New(logger, nil, node.Node.Host)
+
+	if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
 		return fmt.Errorf("node didn't stabilize: %w", err)
 	}
 
-	return nil
+	if opts.SkipHealthcheckProvider {
+		return nil
+	}
+
+	return node.Healthcheck(p)
 }

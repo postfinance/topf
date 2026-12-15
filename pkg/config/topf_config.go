@@ -42,6 +42,10 @@ type TopfConfig struct {
 	// NodesProvider can be optionally set to the path of a binary which will provide additional nodes
 	NodesProvider string `yaml:"nodesProvider,omitempty"`
 
+	// HealthcheckProvider can be optionally set to the path of a binary which is run
+	// after each changed node. The next node is only processed if it exits with 0.
+	HealthcheckProvider string `yaml:"healthcheckProvider,omitempty"`
+
 	// PatchesDir is the directory containing patches and node-specific configurations.
 	// Defaults to the directory containing the config file.
 	PatchesDir string `yaml:"patchesDir,omitempty"`

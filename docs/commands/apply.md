@@ -23,7 +23,7 @@ The `apply` command is the primary way to apply configuration changes to a runni
      - Show diff (if `--confirm` enabled, see [global flags](../configuration.md#global-flags))
      - Ask for confirmation (if `--confirm` enabled)
      - Apply configuration
-   - If config applied AND not `--skip-post-apply-checks`: Stabilize (wait for static pods to roll out, then `--stabilization-duration`, default 5s, for node to stay ready)
+   - If config applied AND not `--skip-post-apply-checks`: Stabilize (wait for static pods to roll out, then `--stabilization-duration`, default 5s, for node to stay ready), then run the [healthcheck provider](../providers.md#healthcheck-provider) if configured
 
 1. **Bootstrap** (if `--auto-bootstrap` enabled):
    - Select first control plane node
@@ -40,7 +40,8 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--mode`                   | `auto`  | Apply mode: `auto`, `reboot`, `no-reboot`, `staged`, `try`        |
 | `--auto-bootstrap`         | `false` | Automatically bootstrap ETCD after applying configurations         |
 | `--skip-problematic-nodes` | `false` | Continue with healthy nodes if some fail pre-flight checks         |
-| `--skip-post-apply-checks` | `false` | Skip the post-apply stabilization check after applying configs   |
+| `--skip-post-apply-checks` | `false` | Skip the post-apply stabilization check and the healthcheck provider after applying configs |
+| `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
 | `--stabilization-duration` | `5s` | How long a node must stay ready after applying before it is considered stable |
 | `--allow-not-ready`        | `false` | Allow applying to nodes that are not ready (have unmet conditions) |
 | `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`); control-plane nodes are always applied to one at a time |

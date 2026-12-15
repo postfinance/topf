@@ -67,6 +67,12 @@ func newApplyCmd() *cli.Command {
 				Value:   time.Second * 5,
 				Sources: cli.EnvVars("TOPF_STABILIZATION_DURATION"),
 			},
+			&cli.BoolFlag{
+				Name:        "skip-healthcheck-provider",
+				Usage:       "don't run the configured healthcheckProvider after each changed node",
+				Sources:     cli.EnvVars("TOPF_SKIP_HEALTHCHECK_PROVIDER"),
+				DefaultText: defaultTextFalse,
+			},
 			&cli.StringFlag{
 				Name:    "mode",
 				Value:   "auto",
@@ -106,15 +112,16 @@ func newApplyCmd() *cli.Command {
 			}
 
 			err = apply.Execute(ctx, t, apply.Options{
-				DryRun:                c.Bool("dry-run"),
-				AutoBootstrap:         c.Bool("auto-bootstrap"),
-				SkipProblematicNodes:  c.Bool("skip-problematic-nodes"),
-				SkipPostApplyChecks:   c.Bool("skip-post-apply-checks"),
-				StabilizationDuration: c.Duration("stabilization-duration"),
-				AllowNotReady:         c.Bool("allow-not-ready"),
-				Mode:                  mode,
-				Colored:               colored,
-				MaxParallel:           maxParallel,
+				DryRun:                  c.Bool("dry-run"),
+				AutoBootstrap:           c.Bool("auto-bootstrap"),
+				SkipProblematicNodes:    c.Bool("skip-problematic-nodes"),
+				SkipPostApplyChecks:     c.Bool("skip-post-apply-checks"),
+				StabilizationDuration:   c.Duration("stabilization-duration"),
+				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),
+				AllowNotReady:           c.Bool("allow-not-ready"),
+				Mode:                    mode,
+				Colored:                 colored,
+				MaxParallel:             maxParallel,
 			})
 			if errors.Is(err, topf.ErrDryRunChangesDetected) {
 				return cli.Exit(err.Error(), 2)

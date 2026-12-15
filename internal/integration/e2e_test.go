@@ -17,6 +17,8 @@ package integration
 import (
 	"fmt"
 	"net"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/cosi-project/runtime/pkg/safe"
@@ -39,12 +41,20 @@ func TestBootstrapPrevious(t *testing.T) {
 
 // TestUpgrade upgrades from the previous to the current minor, then applies
 // the config as a user would: the patches now render the current minor's
-// documents.
+// documents. The healthcheck provider must run once after each node.
 func TestUpgrade(t *testing.T) {
 	env := newEnv(t)
 	env.Ensure(t, State{Running, env.PreviousVersion})
 
+	setKubeconfig(t, env.Runtime(t, env.PreviousVersion))
+	calls := setHealthcheckProvider(t, env, healthcheckPath)
+
 	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
+	require.Equal(t, []string{
+		"healthcheck topf-e2e controlplane-1",
+		"healthcheck topf-e2e controlplane-2",
+		"healthcheck topf-e2e controlplane-3",
+	}, calls(), "healthcheck provider calls")
 	assertState(t, env, State{Running, env.CurrentVersion}, "not on the current version")
 
 	applyClean(t, env.Runtime(t, env.CurrentVersion))
@@ -130,6 +140,36 @@ func TestNodesFilter(t *testing.T) {
 
 	rt := env.Runtime(t, env.CurrentVersion, patch)
 	require.Equal(t, "301", sysctl(t, rt, "controlplane-2", "kernel.keys.gc_delay"))
+}
+
+// TestHealthcheckProviderFailure applies a patch to all nodes with a failing
+// healthcheck provider: apply must stop after the first node.
+func TestHealthcheckProviderFailure(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	script := filepath.Join(t.TempDir(), "fail.sh")
+	require.NoError(t, os.WriteFile(script, []byte("#!/bin/sh\necho \"$*\" >> \"$HEALTHCHECK_LOG\"\nexit 1\n"), 0o700))
+
+	calls := setHealthcheckProvider(t, env, script)
+
+	const key = "kernel.keys.root_maxkeys"
+
+	rt := env.Runtime(t, env.CurrentVersion, Patch{Path: "all/50-healthcheck.yaml", Content: `machine:
+  sysctls:
+    kernel.keys.root_maxkeys: "1000001"
+`})
+
+	err := apply.Execute(t.Context(), rt, apply.Options{
+		StabilizationDuration: stabilization,
+		Mode:                  machine.ApplyConfigurationRequest_AUTO,
+	})
+	require.ErrorContains(t, err, "healthcheck after changing node controlplane-1")
+	require.Equal(t, []string{"healthcheck topf-e2e controlplane-1"}, calls(), "healthcheck provider calls")
+
+	for host, want := range map[string]string{"controlplane-1": "1000001", "controlplane-2": "", "controlplane-3": ""} {
+		require.Equalf(t, want, sysctl(t, rt, host, key), "%s on %s", key, host)
+	}
 }
 
 // TestTalosEndpoints reaches the nodes through controlplane-1 as

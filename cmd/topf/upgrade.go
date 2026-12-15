@@ -72,6 +72,12 @@ func newUpgradeCmd() *cli.Command {
 				Sources: cli.EnvVars("TOPF_STABILIZATION_DURATION"),
 			},
 			&cli.BoolFlag{
+				Name:        "skip-healthcheck-provider",
+				Usage:       "don't run the configured healthcheckProvider after each changed node",
+				Sources:     cli.EnvVars("TOPF_SKIP_HEALTHCHECK_PROVIDER"),
+				DefaultText: defaultTextFalse,
+			},
+			&cli.BoolFlag{
 				Name:        "force",
 				Usage:       "skip etcd health checks during upgrade; only applies to nodes running Talos < 1.13 (legacy MachineService.Upgrade RPC); has no effect on Talos >= 1.13, where the LifecycleService.Upgrade RPC validates etcd health server-side",
 				Sources:     cli.EnvVars("TOPF_FORCE"),
@@ -131,20 +137,21 @@ func newUpgradeCmd() *cli.Command {
 			}
 
 			err = upgrade.Execute(ctx, t, upgrade.Options{
-				DryRun:                c.Bool("dry-run"),
-				RebootMode:            rebootMode,
-				Force:                 c.Bool("force"),
-				AllowNotReady:         c.Bool("allow-not-ready"),
-				Drain:                 c.Bool("drain"),
-				DrainTimeout:          c.Duration("drain-timeout"),
-				StabilizationDuration: c.Duration("stabilization-duration"),
-				DeleteIfEvictionFails: c.Bool("delete-if-eviction-fails"),
-				Stage:                 c.Bool("stage"),
-				StageLabels:           c.StringSlice("stage-label"),
-				StageAnnotations:      c.StringSlice("stage-annotation"),
-				StageTaints:           c.StringSlice("stage-taint"),
-				MaxParallel:           maxParallel,
-				ReporterMode:          reporterMode,
+				DryRun:                  c.Bool("dry-run"),
+				RebootMode:              rebootMode,
+				Force:                   c.Bool("force"),
+				AllowNotReady:           c.Bool("allow-not-ready"),
+				Drain:                   c.Bool("drain"),
+				DrainTimeout:            c.Duration("drain-timeout"),
+				StabilizationDuration:   c.Duration("stabilization-duration"),
+				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),
+				DeleteIfEvictionFails:   c.Bool("delete-if-eviction-fails"),
+				Stage:                   c.Bool("stage"),
+				StageLabels:             c.StringSlice("stage-label"),
+				StageAnnotations:        c.StringSlice("stage-annotation"),
+				StageTaints:             c.StringSlice("stage-taint"),
+				MaxParallel:             maxParallel,
+				ReporterMode:            reporterMode,
 			})
 			if errors.Is(err, topf.ErrDryRunChangesDetected) {
 				return cli.Exit(err.Error(), 2)
