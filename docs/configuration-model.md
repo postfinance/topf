@@ -168,3 +168,33 @@ machine:
 ```
 
 > **Note:** `UnattendedInstallConfig` and `.machine.install` are mutually exclusive — Talos >= 1.14 rejects a config containing both, and `.machine.install` is deprecated. Branching templates like the one above are the recommended way to express the install disk while a cluster straddles versions.
+
+#### etcd settings on Talos 1.15
+
+For Talos >= 1.15, the generated control-plane config contains `EtcdCAConfig` and `EtcdMemberConfig` documents. They are mutually exclusive with `cluster.etcd`, so a patch that sets `cluster.etcd` results in an invalid config:
+
+```text
+etcd config is already set in v1alpha1 config (.cluster.etcd)
+```
+
+Move the settings to `EtcdMemberConfig`. Talos 1.14 rejects that document next to its generated `cluster.etcd`, so branch on the version while upgrading from 1.14 to 1.15. For example, `control-plane/10-etcd.yaml.tpl`:
+
+```yaml
+{{ if semverCompare ">= 1.15.0-0" .Node.RuntimeData.TalosVersion -}}
+apiVersion: v1alpha1
+kind: EtcdMemberConfig
+advertisedSubnets:
+  - 10.0.0.0/24
+extraArgs:
+  quota-backend-bytes: "8589934592"
+{{ else -}}
+cluster:
+  etcd:
+    advertisedSubnets:
+      - 10.0.0.0/24
+    extraArgs:
+      quota-backend-bytes: "8589934592"
+{{ end -}}
+```
+
+Once all nodes run Talos 1.15, only the `EtcdMemberConfig` document is needed.

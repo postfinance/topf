@@ -69,6 +69,10 @@ This generates `factory.talos.dev/metal-installer/<schematicId>:v<talosVersion>`
 > `machine.install.image`. Override patches must use the matching form for
 > the node's version.
 
+> **Talos >= 1.15**: `cluster.etcd` patches must be converted to an
+> `EtcdMemberConfig` document, see
+> [etcd settings on Talos 1.15](../configuration-model.md#etcd-settings-on-talos-115).
+
 ### Manual installer image patch
 
 Alternatively, manage the installer image explicitly via a patch. The target image for each node comes from the installer image field in the assembled node configuration (i.e. the last patch takes precedence). For Talos >= 1.14 the patch looks like:

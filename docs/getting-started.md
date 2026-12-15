@@ -2,11 +2,9 @@
 
 ## Supported Versions
 
-| TOPF Version  | Talos Version |
-| ------------- | ------------- |
-| v0.x (latest) | v1.13.x       |
+TOPF is built against the Talos v1.15 machinery libraries. Installing Talos v1.14 and v1.15, and upgrading from v1.14 to v1.15, is covered by end-to-end tests.
 
-TOPF is built against the Talos v1.13 machinery libraries.
+Upgrade Talos one minor version at a time. If your patches contain `cluster.etcd`, see [etcd settings on Talos 1.15](configuration-model.md#etcd-settings-on-talos-115) before upgrading.
 
 ## Installation
 
