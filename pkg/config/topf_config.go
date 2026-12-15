@@ -22,6 +22,11 @@ type TopfConfig struct {
 	TalosVersion      string   `yaml:"talosVersion,omitempty"`
 	SchematicID       string   `yaml:"schematicId,omitempty"`
 
+	// TalosEndpoints optionally lists Talos API endpoints (host[:port]) that
+	// route requests to the nodes without an endpoint of their own, e.g. a
+	// load balancer in front of the control planes
+	TalosEndpoints []string `yaml:"talosEndpoints,omitempty"`
+
 	// Factory is the Talos image factory address (default: factory.talos.dev)
 	Factory string `yaml:"factory,omitempty"`
 	// Platform is the Talos platform identifier (default: metal)
@@ -71,6 +76,12 @@ func Parse(content []byte, baseDir string) (*TopfConfig, error) {
 
 	if cfg.ConfigDir != "" {
 		return nil, errors.New("deprecated field 'configDir' found: use 'patchesDir' instead")
+	}
+
+	for _, e := range cfg.TalosEndpoints {
+		if err := validateTalosEndpoint(e); err != nil {
+			return nil, fmt.Errorf("'talosEndpoints': %w", err)
+		}
 	}
 
 	cfg.PatchesDir = resolvePath(baseDir, cfg.PatchesDir, ".")

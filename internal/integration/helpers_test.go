@@ -7,6 +7,9 @@ package integration
 
 import (
 	"context"
+	"io"
+	"net"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -245,4 +248,43 @@ func podReady(s *corev1.PodStatus) bool {
 	}
 
 	return false
+}
+
+// forward forwards connections from a local port to target, until t ends. It
+// returns the local address and the number of connections.
+func forward(t *testing.T, target string) (string, *atomic.Int64) {
+	t.Helper()
+
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ln.Close() })
+
+	var count atomic.Int64
+
+	go func() {
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+
+			count.Add(1)
+
+			go func() {
+				defer conn.Close()
+
+				upstream, err := net.Dial("tcp", target)
+				if err != nil {
+					return
+				}
+				defer upstream.Close()
+
+				go io.Copy(upstream, conn)
+
+				io.Copy(conn, upstream)
+			}()
+		}
+	}()
+
+	return ln.Addr().String(), &count
 }

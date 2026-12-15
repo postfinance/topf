@@ -15,13 +15,17 @@ package integration
 // Never use t.Parallel: all tests share one cluster.
 
 import (
+	"fmt"
+	"net"
 	"testing"
 
+	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/postfinance/topf/internal/cmd/apply"
 	"github.com/postfinance/topf/internal/cmd/reset"
 	"github.com/postfinance/topf/internal/cmd/upgrade"
 	"github.com/postfinance/topf/internal/topf"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/stretchr/testify/require"
 )
 
@@ -126,6 +130,97 @@ func TestNodesFilter(t *testing.T) {
 
 	rt := env.Runtime(t, env.CurrentVersion, patch)
 	require.Equal(t, "301", sysctl(t, rt, "controlplane-2", "kernel.keys.gc_delay"))
+}
+
+// TestTalosEndpoints reaches the nodes through controlplane-1 as
+// talosEndpoints, except controlplane-3, whose own endpoint takes precedence.
+// Both are local forwards counting their connections. A patch for
+// controlplane-2 must reach exactly that node, through unary and streaming
+// requests. If the talosEndpoints fail, as for nodes in maintenance mode, the
+// client falls back to the node's address.
+func TestTalosEndpoints(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	nodes := map[string]map[string]any{}
+
+	baseNodes, ok := env.base["nodes"].([]any)
+	require.True(t, ok)
+
+	for _, n := range baseNodes {
+		node, ok := n.(map[string]any)
+		require.True(t, ok)
+
+		nodes[fmt.Sprint(node["host"])] = node
+	}
+
+	talosEndpoint, viaTalosEndpoint := forward(t, net.JoinHostPort(fmt.Sprint(nodes["controlplane-1"]["ip"]), "50000"))
+	ownEndpoint, viaOwnEndpoint := forward(t, net.JoinHostPort(fmt.Sprint(nodes["controlplane-3"]["ip"]), "50000"))
+
+	env.base["talosEndpoints"] = []any{talosEndpoint}
+	nodes["controlplane-3"]["endpoint"] = ownEndpoint
+
+	const key = "kernel.keys.root_maxbytes"
+
+	patch := Patch{Path: "node/controlplane-2/50-routed.yaml", Content: `machine:
+  sysctls:
+    kernel.keys.root_maxbytes: "25000001"
+`}
+
+	applyClean(t, env.Runtime(t, env.CurrentVersion, patch))
+
+	// one node at a time, to see which forward each one uses
+	for _, tc := range []struct {
+		host, want  string
+		ownEndpoint bool
+	}{
+		{"controlplane-1", "", false},
+		{"controlplane-2", "25000001", false},
+		{"controlplane-3", "", true},
+	} {
+		viaTalos, viaOwn := viaTalosEndpoint.Load(), viaOwnEndpoint.Load()
+
+		rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+tc.host+"$", patch)
+		c := nodeClient(t, rt, tc.host)
+
+		// the client silently falls back to the node's address if routing fails
+		wantEndpoint := talosEndpoint
+		if tc.ownEndpoint {
+			wantEndpoint = ownEndpoint
+		}
+
+		require.Equalf(t, []string{wantEndpoint}, c.GetEndpoints(), "endpoint of %s", tc.host)
+
+		// unary request (COSI get)
+		require.Equalf(t, tc.want, sysctl(t, rt, tc.host, key), "%s on %s", key, tc.host)
+
+		// streaming request (COSI list): must be routed like the unary one
+		params, err := safe.StateListAll[*runtime.KernelParamStatus](t.Context(), c.COSI)
+		require.NoErrorf(t, err, "streaming request to %s failed", tc.host)
+
+		var streamed string
+		if p, ok := params.Find(func(p *runtime.KernelParamStatus) bool { return p.Metadata().ID() == "proc.sys."+key }); ok {
+			streamed = p.TypedSpec().Current
+		}
+
+		require.Equalf(t, tc.want, streamed, "%s on %s, streamed", key, tc.host)
+
+		require.Equalf(t, !tc.ownEndpoint, viaTalosEndpoint.Load() > viaTalos, "%s through talosEndpoints", tc.host)
+		require.Equalf(t, tc.ownEndpoint, viaOwnEndpoint.Load() > viaOwn, "%s through its own endpoint", tc.host)
+	}
+
+	// unreachable talosEndpoints: the client falls back to the node's address
+	closed, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	require.NoError(t, closed.Close())
+
+	env.base["talosEndpoints"] = []any{closed.Addr().String()}
+
+	const host = "controlplane-2"
+
+	rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+host+"$", patch)
+	require.Equal(t, []string{fmt.Sprint(nodes[host]["ip"])}, nodeClient(t, rt, host).GetEndpoints(), "no fallback to the node's address")
+	require.Equal(t, "25000001", sysctl(t, rt, host, key))
 }
 
 // TestStaticPodRollout changes a static pod's manifest on one node: apply

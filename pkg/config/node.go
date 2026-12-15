@@ -4,7 +4,9 @@
 package config
 
 import (
+	"cmp"
 	"errors"
+	"fmt"
 	"net/netip"
 	"slices"
 
@@ -15,11 +17,14 @@ import (
 type Node struct {
 	// Host is the name of the node. Can be FQDN or short name
 	Host string `yaml:"host"`
-	// IP is optional and used to connect to nodes directly instead of using DNS to resolve "host"
-	IP      *netip.Addr    `yaml:"ip,omitempty"`
-	Role    NodeRole       `yaml:"role"`
-	Classes []string       `yaml:"classes,omitempty"`
-	Data    map[string]any `yaml:"data,omitempty"`
+	// IP is optional and used to address the node instead of resolving "host"
+	IP *netip.Addr `yaml:"ip,omitempty"`
+	// APIEndpoint optionally overrides the host[:port] of the node's Talos API.
+	// It takes precedence over the cluster-level TalosEndpoints.
+	APIEndpoint string         `yaml:"endpoint,omitempty"`
+	Role        NodeRole       `yaml:"role"`
+	Classes     []string       `yaml:"classes,omitempty"`
+	Data        map[string]any `yaml:"data,omitempty"`
 
 	// TalosVersion overrides the cluster-level Talos version for this node
 	TalosVersion string `yaml:"talosVersion,omitempty"`
@@ -33,14 +38,20 @@ type Node struct {
 	SecureBoot bool `yaml:"secureboot,omitempty"`
 }
 
-// Endpoint returns the IP address if set, otherwise returns the Host.
-// Use this for connections; use Host for display/logging and certificate validation.
-func (n *Node) Endpoint() string {
+// Address returns the address the cluster knows the node by (talosctl
+// --nodes): the IP if set, otherwise the Host.
+func (n *Node) Address() string {
 	if n.IP != nil {
 		return n.IP.String()
 	}
 
 	return n.Host
+}
+
+// Endpoint returns the node's own Talos API endpoint (talosctl --endpoints):
+// the APIEndpoint if set, otherwise the Address.
+func (n *Node) Endpoint() string {
+	return cmp.Or(n.APIEndpoint, n.Address())
 }
 
 // UnmarshalYAML implements yaml.Unmarshaler and performs additional validation
@@ -61,6 +72,12 @@ func (n *Node) UnmarshalYAML(yamlNode *yaml.Node) error {
 
 	if slices.Contains(n.Classes, "") {
 		return errors.New("node 'classes' can't contain an empty class")
+	}
+
+	if n.APIEndpoint != "" {
+		if err := validateTalosEndpoint(n.APIEndpoint); err != nil {
+			return fmt.Errorf("node 'endpoint': %w", err)
+		}
 	}
 
 	return nil

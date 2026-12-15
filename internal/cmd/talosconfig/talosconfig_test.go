@@ -7,6 +7,8 @@ import (
 	stdx509 "crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
+	"net/netip"
+	"slices"
 	"testing"
 	"time"
 
@@ -106,6 +108,51 @@ func TestGenerateInvalidInput(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			if _, err := Generate(&fakeTopf{}, tc.roles, tc.validity); err == nil {
 				t.Error("Generate() expected error, got nil")
+			}
+		})
+	}
+}
+
+func TestGenerateEndpointsAndNodes(t *testing.T) {
+	ip := netip.MustParseAddr("10.0.0.1")
+	nodes := []config.Node{
+		{Host: "cp1", IP: &ip, APIEndpoint: "127.0.0.1:50001", Role: config.RoleControlPlane},
+		{Host: "cp2", Role: config.RoleControlPlane},
+		{Host: "w1", APIEndpoint: "127.0.0.1:50003", Role: config.RoleWorker},
+	}
+
+	tests := map[string]struct {
+		talosEndpoints []string
+		wantEndpoints  []string
+	}{
+		"control-plane endpoints": {nil, []string{"127.0.0.1:50001", "cp2"}},
+		"talosEndpoints":          {[]string{"talos.example.com"}, []string{"talos.example.com"}},
+	}
+
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			f := newFakeTopf(t)
+			f.cfg.Nodes = nodes
+			f.cfg.TalosEndpoints = tc.talosEndpoints
+
+			raw, err := Generate(f, []string{"os:admin"}, time.Hour)
+			if err != nil {
+				t.Fatalf("Generate() error = %v", err)
+			}
+
+			cfg, err := clientconfig.FromBytes(raw)
+			if err != nil {
+				t.Fatalf("failed to parse talosconfig: %v", err)
+			}
+
+			ctx := cfg.Contexts["test"]
+
+			if !slices.Equal(ctx.Endpoints, tc.wantEndpoints) {
+				t.Errorf("endpoints = %v, want %v", ctx.Endpoints, tc.wantEndpoints)
+			}
+
+			if want := []string{"10.0.0.1", "cp2", "w1"}; !slices.Equal(ctx.Nodes, want) {
+				t.Errorf("nodes = %v, want %v", ctx.Nodes, want)
 			}
 		})
 	}

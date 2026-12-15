@@ -7,6 +7,7 @@ package talosconfig
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,41 +53,22 @@ func Generate(t topf.Topf, roles []string, validity time.Duration) ([]byte, erro
 
 	clusterName := t.Config().ClusterName
 	talosCfg := clientconfig.NewConfig(clusterName, nil, secretsBundle.Certs.OS.Crt, clientCert)
-	setEndpointsAndNodes(talosCfg.Contexts[clusterName], t.Config().Nodes)
+	setEndpointsAndNodes(talosCfg.Contexts[clusterName], t.Config())
 
 	return talosCfg.Bytes()
 }
 
-func setEndpointsAndNodes(talosCtx *clientconfig.Context, nodes []config.Node) {
-	// For single-node clusters, add the single node as both endpoint and node
-	if len(nodes) == 1 {
-		endpoint := nodes[0].Endpoint()
-		talosCtx.Endpoints = []string{endpoint}
-		talosCtx.Nodes = []string{endpoint}
+// setEndpointsAndNodes sets the endpoints to the talosEndpoints, or else to
+// the control-plane endpoints, and the nodes to all node addresses.
+func setEndpointsAndNodes(talosCtx *clientconfig.Context, cfg *config.TopfConfig) {
+	talosCtx.Endpoints = slices.Clone(cfg.TalosEndpoints)
+	talosCtx.Nodes = nil
 
-		return
-	}
+	for _, node := range cfg.Nodes {
+		talosCtx.Nodes = append(talosCtx.Nodes, node.Address())
 
-	// For multi-node clusters:
-	// - endpoints: all control-plane nodes
-	// - nodes: all nodes
-	var (
-		endpoints []string
-		allNodes  []string
-	)
-
-	for _, node := range nodes {
-		allNodes = append(allNodes, node.Endpoint())
-		if node.Role == config.RoleControlPlane {
-			endpoints = append(endpoints, node.Endpoint())
+		if len(cfg.TalosEndpoints) == 0 && node.Role == config.RoleControlPlane {
+			talosCtx.Endpoints = append(talosCtx.Endpoints, node.Endpoint())
 		}
-	}
-
-	if len(endpoints) > 0 {
-		talosCtx.Endpoints = endpoints
-	}
-
-	if len(allNodes) > 0 {
-		talosCtx.Nodes = allNodes
 	}
 }
