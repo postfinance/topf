@@ -1110,38 +1110,27 @@ feature in an issue before starting to implement it. Flags mirror their
 </code></pre></div>
 <p>Requires Go 1.26+, <a href="https://taskfile.dev/">Task</a>, and <code>sops</code>/<code>age</code>/<code>vals</code> for secrets tests.</p>
 <h3 id="integration-tests">Integration tests</h3>
-<p>The integration tests in <code>internal/integration</code> are gated behind the
-<code>integration</code> build tag and run against a live Talos cluster. When developing
-them, export:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">GOFLAGS</span><span class="o">=</span><span class="s2">"-tags=integration"</span>
+<p><code>internal/integration</code> runs against a live Talos cluster, behind the
+<code>integration</code> build tag (set in <code>.vscode/settings.json</code>; in GoLand under
+Settings → Go → Build Tags; elsewhere <code>export GOFLAGS=-tags=integration</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>task<span class="w"> </span>e2e:cluster<span class="w">                  </span><span class="c1"># local QEMU cluster (talosctl, QEMU, /dev/kvm on Linux)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>task<span class="w"> </span>e2e<span class="w">                          </span><span class="c1"># all tests</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>task<span class="w"> </span>e2e<span class="w"> </span>--<span class="w"> </span>-run<span class="w"> </span><span class="s1">'^TestUpgrade$'</span><span class="w">  </span><span class="c1"># single test</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>task<span class="w"> </span>e2e:destroy
 </code></pre></div>
-<p>so your editor and plain <code>go build</code>/<code>go test</code> invocations include the
-tagged files without having to remember <code>-tags integration</code> on every command.
-VS Code picks the tag up from <code>.vscode/settings.json</code>.</p>
-<p>Against a local QEMU cluster (requires <code>talosctl</code> and QEMU, plus <code>/dev/kvm</code> on
-Linux; macOS works too; the cluster boots in maintenance mode):</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>task<span class="w"> </span>e2e:cluster<span class="w">                  </span><span class="c1"># create the cluster</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>task<span class="w"> </span>e2e<span class="w">                          </span><span class="c1"># run all tests</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>task<span class="w"> </span>e2e<span class="w"> </span>--<span class="w"> </span>-run<span class="w"> </span><span class="s1">'^TestUpgrade$'</span><span class="w">  </span><span class="c1"># run a single test</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>task<span class="w"> </span>e2e:destroy<span class="w">                  </span><span class="c1"># tear the cluster down</span>
-</code></pre></div>
-<p>The tests need no flags: they read <code>test/e2e/topf.yaml</code> (fixed node IPs) and
-<code>test/e2e/cluster.yaml</code>, so plain <code>go test -tags integration
-./internal/integration -run '^TestUpgrade$'</code> or your editor's test runner work
-too.</p>
-<p>All tests share the one cluster and two Talos versions: the current one
-(go.mod) and the latest patch of the previous minor, which the nodes boot from
-the ISO (<code>test/e2e/cluster.yaml</code>). The minor upgrade between them is tested;
-everything else runs on the current version. Each test declares the state it
-needs (stage and version, e.g. running on the previous minor) and first drives
-the cluster there through topf itself (install, upgrade, or a wipe back to the
-ISO boot), reverting config left over by earlier tests. So any test can run
-alone, and the cluster can be reused across runs. The test order keeps a full
-run cheap: read-only tests first, then config changes, then lifecycle steps.
-Put new read-only tests with the others: they cost only their own runtime.</p>
-<p>CI creates the cluster with the same <code>task e2e:cluster</code> (see
-<code>.github/workflows/e2e.yml</code>) and caches the boot ISO, which
-<code>test/e2e/cluster.yaml</code> defines.</p>
+<p>For another cluster, boot three nodes from the ISO in <code>test/e2e/cluster.yaml</code>
+and put what differs from <code>test/e2e/topf.yaml</code> (IPs, <code>clusterEndpoint</code>,
+<code>platform</code>, …) in the gitignored <code>test/e2e/topf.local.yaml</code>. Top-level keys
+replace the base ones; nodes are merged by <code>host</code>.</p>
+<p>All tests share the cluster and two Talos versions: the current one (go.mod)
+and the previous minor, which the nodes boot from the ISO. Each test declares
+the state it needs (e.g. running on the previous minor) and first brings the
+cluster there through topf itself (install, upgrade, or wipe), reverting
+config left over by earlier tests. So any test can run alone, and the cluster
+can be reused across runs. Tests run in source order to keep a full run cheap:
+read-only tests first, then config changes, then lifecycle steps.</p>
+<p>CI creates the cluster with the same <code>task e2e:cluster</code>
+(<code>.github/workflows/e2e.yml</code>) and caches the ISO.</p>
 <h2 id="pull-requests">Pull requests</h2>
 <p>Pull requests against this repo must allow maintainers to push to your branch.
 On GitHub this is the "Allow edits by maintainers" option, which is only
@@ -1152,8 +1141,8 @@ feat/my-feature).</p>
 <li>Conventional commits (<code>feat:</code>, <code>fix:</code>, <code>docs:</code>, …); changelog is generated from them.</li>
 <li>
 <p>Every <code>.go</code> file starts with:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="c1">// Copyright 2026 PostFinance AG</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="c1">// SPDX-License-Identifier: MIT</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="c1">// Copyright 2026 PostFinance AG</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="c1">// SPDX-License-Identifier: MIT</span>
 </code></pre></div>
 </li>
 </ul>
