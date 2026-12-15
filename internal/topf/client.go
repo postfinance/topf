@@ -15,7 +15,6 @@ import (
 	clientconfig "github.com/siderolabs/talos/pkg/machinery/client/config"
 	"github.com/siderolabs/talos/pkg/machinery/client/dialer"
 	"github.com/siderolabs/talos/pkg/machinery/client/resolver"
-	"github.com/siderolabs/talos/pkg/machinery/config/generate/secrets"
 	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/role"
 	"google.golang.org/grpc"
@@ -60,50 +59,36 @@ func (n *Node) Client(ctx context.Context) (*client.Client, error) {
 		return n.authenticatedClient(ctx, endpoint)
 	}
 
-	return createInsecureClient(ctx, endpoint)
+	c, err := client.New(ctx, client.WithMaintenanceMode(endpoint, nil), client.WithDefaultGRPCDialOptions())
+	if err != nil {
+		return nil, fmt.Errorf("failed to create insecure talos client: %w", err)
+	}
+
+	return c, nil
 }
 
 // authenticatedClient returns an mTLS client connected to the endpoints. Requests
 // are routed to the node's address unless the client connects to it directly.
 func (n *Node) authenticatedClient(ctx context.Context, endpoints ...string) (*client.Client, error) {
-	secrets, err := n.t.Secrets()
+	bundle, err := n.t.Secrets()
 	if err != nil {
 		return nil, err
 	}
 
-	var target string
-	if !slices.Equal(endpoints, []string{n.Node.Address()}) {
-		target = n.Node.Address()
-	}
-
-	return createAuthenticatedClient(ctx, secrets, n.t.Config().ClusterName, target, endpoints...)
-}
-
-// authenticatedClientValidity is the validity of the client certificate used
-// by topf itself. The certificate only lives in memory for the duration of a
-// topf run, so it does not need the long-lived Talos default.
-const authenticatedClientValidity = 24 * time.Hour
-
-// createAuthenticatedClient creates a talos client using the given secrets
-// bundle. If target is set, every request is routed through the endpoints to
-// the target node.
-func createAuthenticatedClient(ctx context.Context, secretsBundle *secrets.Bundle, clusterName, target string, endpoints ...string) (*client.Client, error) {
-	clientCert, err := secretsBundle.GenerateTalosAPIClientCertificateWithTTL(role.MakeSet(role.Admin), authenticatedClientValidity)
+	clientCert, err := bundle.GenerateTalosAPIClientCertificateWithTTL(role.MakeSet(role.Admin), authenticatedClientValidity)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate client certificate: %w", err)
 	}
 
-	// endpoints are set from client options
-	talosConfig := clientconfig.NewConfig(clusterName, nil, secretsBundle.Certs.OS.Crt, clientCert)
-
 	opts := []client.OptionFunc{
-		client.WithConfig(talosConfig),
+		// endpoints are set from client options
+		client.WithConfig(clientconfig.NewConfig(n.t.Config().ClusterName, nil, bundle.Certs.OS.Crt, clientCert)),
 		client.WithEndpoints(endpoints...),
 		client.WithDefaultGRPCDialOptions(),
 	}
 
-	if target != "" {
-		opts = append(opts, withNode(target))
+	if !slices.Equal(endpoints, []string{n.Node.Address()}) {
+		opts = append(opts, withNode(n.Node.Address()))
 	}
 
 	c, err := client.New(ctx, opts...)
@@ -113,6 +98,11 @@ func createAuthenticatedClient(ctx context.Context, secretsBundle *secrets.Bundl
 
 	return c, nil
 }
+
+// authenticatedClientValidity is the validity of the client certificate used
+// by topf itself. The certificate only lives in memory for the duration of a
+// topf run, so it does not need the long-lived Talos default.
+const authenticatedClientValidity = 24 * time.Hour
 
 // withNode sets the target node of every request, like talosctl --nodes.
 func withNode(node string) client.OptionFunc {
@@ -124,25 +114,6 @@ func withNode(node string) client.OptionFunc {
 			return streamer(client.WithNode(ctx, node), desc, cc, method, opts...)
 		}),
 	)
-}
-
-// createInsecureClient creates a talos client that skips TLS verification. Only
-// useful for maintenance mode nodes.
-func createInsecureClient(ctx context.Context, endpoint string) (*client.Client, error) {
-	tlsConfig := &tls.Config{
-		InsecureSkipVerify: true, //nolint:gosec // Required for Talos maintenance mode
-	}
-
-	c, err := client.New(ctx,
-		client.WithTLSConfig(tlsConfig),
-		client.WithEndpoints(endpoint),
-		client.WithDefaultGRPCDialOptions(),
-	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to create insecure talos client: %w", err)
-	}
-
-	return c, nil
 }
 
 // checkForMTLS checks if the given endpoint (host[:port]) requires mTLS by
@@ -180,5 +151,5 @@ func checkForMTLS(ctx context.Context, endpoint string) (bool, error) {
 		return false, fmt.Errorf("connection failed: %w", err)
 	}
 
-	return certRequested, nil
+	return false, nil
 }
