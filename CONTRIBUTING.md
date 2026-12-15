@@ -36,10 +36,6 @@ and put what differs from `test/e2e/topf.yaml` (IPs, `clusterEndpoint`,
 `platform`, …) in the gitignored `test/e2e/topf.local.yaml`. Top-level keys
 replace the base ones; nodes are merged by `host`.
 
-Each test first brings the shared cluster into the state it needs, so any
-test runs alone. Order them cheapest first: read-only, config changes,
-lifecycle.
-
 All tests share the cluster and two Talos versions: the current one (go.mod)
 and the previous minor, which the nodes boot from the ISO. Each test declares
 the state it needs (e.g. running on the previous minor) and first brings the
