@@ -123,7 +123,7 @@ healthcheckProvider: ./longhorn.sh
 
 ### Example: Longhorn
 
-Waits up to 30 minutes until all attached Longhorn volumes are healthy. Requires `kubectl` and `jq`.
+Waits up to 30 minutes until all Longhorn volumes in use are healthy. Requires `kubectl` and `jq`.
 
 ```bash
 #!/usr/bin/env bash
@@ -135,9 +135,10 @@ export KUBECONFIG
 trap 'rm -f "$KUBECONFIG"' EXIT
 topf kubeconfig > "$KUBECONFIG"
 
+# detached volumes are unused and always report "unknown"
 healthy() {
   kubectl get volumes.longhorn.io -A -o json --request-timeout=10s | jq -e '
-    [.items[] | select(.status.state == "attached" and .status.robustness != "healthy")]
+    [.items[] | select(.status.state != "detached" and .status.robustness != "healthy")]
     | length == 0' > /dev/null
 }
 
