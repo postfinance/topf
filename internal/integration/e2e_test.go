@@ -235,7 +235,7 @@ func TestTalosEndpoints(t *testing.T) {
 		require.Equalf(t, tc.want, sysctl(t, rt, tc.host, key), "%s on %s", key, tc.host)
 
 		// streaming request (COSI list): must be routed like the unary one
-		params, err := safe.StateListAll[*runtime.KernelParamStatus](t.Context(), c.COSI)
+		params, err := safe.StateListAll[*runtime.KernelParamStatus](t.Context(), c.State())
 		require.NoErrorf(t, err, "streaming request to %s failed", tc.host)
 
 		var streamed string

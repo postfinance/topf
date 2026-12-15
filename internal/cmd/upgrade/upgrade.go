@@ -21,11 +21,13 @@ import (
 	"github.com/postfinance/topf/internal/nodepool"
 	"github.com/postfinance/topf/internal/progress"
 	"github.com/postfinance/topf/internal/topf"
+	"github.com/siderolabs/go-kubernetes/kubernetes/nodedrain"
 	taloskubeclient "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/kubeclient"
 	talosnodedrain "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/nodedrain"
 	"github.com/siderolabs/talos/pkg/machinery/api/common"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/client"
+	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/siderolabs/talos/pkg/reporter"
 	corev1 "k8s.io/api/core/v1"
@@ -455,7 +457,7 @@ func upgradeNodeLegacy(ctx context.Context, node *topf.Node, opts Options, p pro
 
 	p.Info("issuing legacy upgrade", "installer", installerImage, "force", opts.Force)
 
-	_, err = nodeClient.MachineClient.Upgrade(ctx, &machine.UpgradeRequest{
+	_, err = nodeClient.MachineService().Upgrade(ctx, &machine.UpgradeRequest{
 		Image:      installerImage,
 		Preserve:   true, // talos default since v1.8+
 		Force:      opts.Force,
@@ -546,22 +548,12 @@ func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName strin
 	return nil
 }
 
+// cordonNode sets the annotation that talosnodedrain.Uncordon requires, so that
+// a node cordoned by someone else stays cordoned.
 func cordonNode(ctx context.Context, clientset kubernetes.Interface, nodeName string, p progress.Progress) error {
-	node, err := clientset.CoreV1().Nodes().Get(ctx, nodeName, metav1.GetOptions{})
-	if err != nil {
-		return fmt.Errorf("getting node %q: %w", nodeName, err)
-	}
-
-	drainer := &drain.Helper{
-		Ctx:    ctx,
-		Client: clientset,
-		Out:    io.Discard,
-		ErrOut: io.Discard,
-	}
-
 	p.Running("cordoning kubernetes node")
 
-	if err := drain.RunCordonOrUncordon(drainer, node, true); err != nil {
+	if err := nodedrain.Cordon(ctx, clientset, nodeName, constants.AnnotationClientCordonedKey); err != nil {
 		return fmt.Errorf("cordoning node %q: %w", nodeName, err)
 	}
 
@@ -657,7 +649,7 @@ func systemContainerdInstance() *common.ContainerdInstance {
 }
 
 func pullInstallerImage(ctx context.Context, c *client.Client, containerdInstance *common.ContainerdInstance, imageRef string, p progress.Progress) error {
-	stream, err := c.ImageClient.Pull(ctx, &machine.ImageServicePullRequest{
+	stream, err := c.ImageService().Pull(ctx, &machine.ImageServicePullRequest{
 		Containerd: containerdInstance,
 		ImageRef:   imageRef,
 	})
@@ -692,7 +684,7 @@ func pullInstallerImage(ctx context.Context, c *client.Client, containerdInstanc
 }
 
 func runUpgrade(ctx context.Context, c *client.Client, containerdInstance *common.ContainerdInstance, imageRef string, p progress.Progress) error {
-	stream, err := c.LifecycleClient.Upgrade(ctx, &machine.LifecycleServiceUpgradeRequest{
+	stream, err := c.LifecycleService().Upgrade(ctx, &machine.LifecycleServiceUpgradeRequest{
 		Containerd: containerdInstance,
 		Source: &machine.InstallArtifactsSource{
 			ImageName: imageRef,

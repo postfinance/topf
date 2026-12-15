@@ -22,12 +22,12 @@ func collectCurrentConfigSecrets(cfg talosconfig.Config) []string {
 			secrets = append(secrets, encodingVariations([]byte(t.Secret()))...)
 		}
 
-		if etcd := cluster.Etcd(); etcd != nil && etcd.CA() != nil {
-			secrets = append(secrets, encodingVariations(etcd.CA().Key)...)
-		}
-
 		secrets = append(secrets, encodingVariations([]byte(cluster.AESCBCEncryptionSecret()))...)
 		secrets = append(secrets, encodingVariations([]byte(cluster.SecretboxEncryptionSecret()))...)
+	}
+
+	if ca := cfg.EtcdCAConfig(); ca != nil && ca.IssuingCA() != nil {
+		secrets = append(secrets, encodingVariations(ca.IssuingCA().Key)...)
 	}
 
 	if ca := cfg.K8sAPIServerCAConfig(); ca != nil && ca.IssuingCA() != nil {

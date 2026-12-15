@@ -201,7 +201,7 @@ func sysctl(t *testing.T, rt topf.Topf, host, key string) string {
 
 	c := nodeClient(t, rt, host)
 
-	st, err := safe.StateGetByID[*runtime.KernelParamStatus](t.Context(), c.COSI, "proc.sys."+key)
+	st, err := safe.StateGetByID[*runtime.KernelParamStatus](t.Context(), c.State(), "proc.sys."+key)
 	if state.IsNotFoundError(err) {
 		return ""
 	}
@@ -218,7 +218,7 @@ func patchNodeConfig(t *testing.T, rt topf.Topf, host, patch string) {
 
 	c := nodeClient(t, rt, host)
 
-	mc, err := safe.StateGet[*configresource.MachineConfig](t.Context(), c.COSI,
+	mc, err := safe.StateGet[*configresource.MachineConfig](t.Context(), c.State(),
 		resource.NewMetadata(configresource.NamespaceName, configresource.MachineConfigType, configresource.ActiveID, resource.VersionUndefined))
 	require.NoError(t, err)
 
@@ -253,10 +253,10 @@ func staticPodStatus(t *testing.T, rt topf.Topf, host, name string) *corev1.PodS
 
 	c := nodeClient(t, rt, host)
 
-	nodename, err := safe.StateGetByID[*k8s.Nodename](t.Context(), c.COSI, k8s.NodenameID)
+	nodename, err := safe.StateGetByID[*k8s.Nodename](t.Context(), c.State(), k8s.NodenameID)
 	require.NoError(t, err)
 
-	st, err := safe.StateGetByID[*k8s.StaticPodStatus](t.Context(), c.COSI, "kube-system/"+name+"-"+nodename.TypedSpec().Nodename)
+	st, err := safe.StateGetByID[*k8s.StaticPodStatus](t.Context(), c.State(), "kube-system/"+name+"-"+nodename.TypedSpec().Nodename)
 	require.NoError(t, err)
 
 	var status corev1.PodStatus

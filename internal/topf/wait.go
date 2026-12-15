@@ -36,7 +36,7 @@ func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilization
 			return retry.ExpectedErrorf("couldn't watch events: %w", err)
 		}
 
-		machineStatus, err := safe.ReaderGetByID[*runtime.MachineStatus](ctx, nodeClient.COSI, runtime.MachineStatusID)
+		machineStatus, err := safe.ReaderGetByID[*runtime.MachineStatus](ctx, nodeClient.State(), runtime.MachineStatusID)
 		if err != nil {
 			return retry.ExpectedErrorf("couldn't get machine status: %s", err)
 		}
@@ -57,7 +57,7 @@ func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilization
 		// ready doesn't cover static pods that kubelet hasn't restarted with
 		// their updated manifests yet: checked until the end of the window
 		staticPodsRolledOut := func() error {
-			pending, err := staticPodsPending(ctx, nodeClient.COSI)
+			pending, err := staticPodsPending(ctx, nodeClient.State())
 			if err != nil {
 				return retry.ExpectedError(err)
 			}
@@ -134,7 +134,7 @@ func (n *Node) WaitForMaintenance(ctx context.Context, logger *slog.Logger) erro
 		}
 		defer nodeClient.Close()
 
-		machineStatus, err := safe.ReaderGetByID[*runtime.MachineStatus](ctx, nodeClient.COSI, runtime.MachineStatusID)
+		machineStatus, err := safe.ReaderGetByID[*runtime.MachineStatus](ctx, nodeClient.State(), runtime.MachineStatusID)
 		if err != nil {
 			return retry.ExpectedErrorf("couldn't get machine status: %s", err)
 		}

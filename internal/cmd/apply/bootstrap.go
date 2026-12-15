@@ -65,7 +65,7 @@ func tryBootstrap(ctx context.Context, logger *slog.Logger, node *topf.Node) (al
 	}
 	defer nodeClient.Close()
 
-	if _, err = nodeClient.MachineClient.Bootstrap(ctx, &machine.BootstrapRequest{}); err != nil {
+	if _, err = nodeClient.MachineService().Bootstrap(ctx, &machine.BootstrapRequest{}); err != nil {
 		if status.Code(err) == codes.AlreadyExists {
 			logger.Info("etcd already bootstrapped")
 			return true, nil

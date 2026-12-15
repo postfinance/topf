@@ -2,5 +2,5 @@
 # topf's go.mod dependency, so the tests cover the minor upgrade. Bump it
 # together with a Talos minor bump in go.mod. Read by Taskfile.yml and
 # internal/integration; CI caches the ISO keyed on this file.
-talos-version: v1.13.13
+talos-version: v1.14.8
 schematic: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba

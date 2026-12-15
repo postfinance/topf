@@ -70,6 +70,8 @@ func parseClientCert(t *testing.T, raw []byte) *stdx509.Certificate {
 }
 
 func TestGenerateRolesAndValidity(t *testing.T) {
+	before := time.Now()
+
 	raw, err := Generate(newFakeTopf(t), []string{"os:reader", "os:etcd:backup"}, 2*time.Hour)
 	if err != nil {
 		t.Fatalf("Generate() error = %v", err)
@@ -77,8 +79,10 @@ func TestGenerateRolesAndValidity(t *testing.T) {
 
 	crt := parseClientCert(t, raw)
 
-	if got := crt.NotAfter.Sub(crt.NotBefore); got != 2*time.Hour {
-		t.Errorf("certificate validity = %s, want 2h", got)
+	// certificate times have second precision
+	earliest := before.Add(2 * time.Hour).Truncate(time.Second)
+	if latest := time.Now().Add(2 * time.Hour); crt.NotAfter.Before(earliest) || crt.NotAfter.After(latest) {
+		t.Errorf("certificate expires at %s, want 2h from now", crt.NotAfter)
 	}
 
 	want := map[string]bool{"os:reader": true, "os:etcd:backup": true}
