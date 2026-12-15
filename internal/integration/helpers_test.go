@@ -9,6 +9,9 @@ import (
 	"context"
 	"io"
 	"net"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -136,6 +139,37 @@ func kubeClient(ctx context.Context, rt topf.Topf) (*kubernetes.Clientset, error
 	}
 
 	return clientset, nil
+}
+
+// setKubeconfig points KUBECONFIG to an admin kubeconfig for the cluster.
+func setKubeconfig(t *testing.T, rt topf.Topf) {
+	t.Helper()
+
+	cfg, err := kubeconfig.Generate(rt, kubeconfig.DefaultUser, []string{kubeconfig.DefaultGroup}, 1*time.Hour)
+	require.NoError(t, err)
+
+	path := filepath.Join(t.TempDir(), "kubeconfig")
+	require.NoError(t, clientcmd.WriteToFile(*cfg, path))
+	t.Setenv("KUBECONFIG", path)
+}
+
+// setHealthcheckProvider sets the healthcheckProvider for runtimes built from
+// env. The returned func returns the arguments of each call so far; the
+// script must append them to HEALTHCHECK_LOG.
+func setHealthcheckProvider(t *testing.T, env *Env, path string) func() []string {
+	t.Helper()
+
+	log := filepath.Join(t.TempDir(), "calls")
+	t.Setenv("HEALTHCHECK_LOG", log)
+
+	env.base["healthcheckProvider"] = path
+
+	return func() []string {
+		content, err := os.ReadFile(log)
+		require.NoError(t, err, "healthcheck provider was not called")
+
+		return strings.Split(strings.TrimSpace(string(content)), "\n")
+	}
 }
 
 // nodeClient returns a Talos client for host, closed when t ends.

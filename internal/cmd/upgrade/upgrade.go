@@ -65,6 +65,9 @@ type Options struct {
 	// rebooting before it is considered stable.
 	StabilizationDuration time.Duration
 
+	// SkipHealthcheckProvider skips the configured healthcheck provider.
+	SkipHealthcheckProvider bool
+
 	// DeleteIfEvictionFails retries the drain with direct pod deletion
 	// (DELETE instead of EVICT, bypassing PDBs) if the graceful drain fails.
 	DeleteIfEvictionFails bool
@@ -310,12 +313,23 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 	}
 
 	if supportsLifecycleUpgrade(node.RunningVersion()) {
-		return upgradeNodeLifecycle(ctx, t, node, opts, p)
+		if err := upgradeNodeLifecycle(ctx, t, node, opts, p); err != nil {
+			return err
+		}
+	} else {
+		p.Info("node running Talos < 1.13, using legacy upgrade RPC", "running_version", node.RunningVersion())
+
+		if err := upgradeNodeLegacy(ctx, node, opts, p); err != nil {
+			return err
+		}
 	}
 
-	p.Info("node running Talos < 1.13, using legacy upgrade RPC", "running_version", node.RunningVersion())
+	// a staged node still runs the old version
+	if opts.Stage || opts.SkipHealthcheckProvider {
+		return nil
+	}
 
-	return upgradeNodeLegacy(ctx, node, opts, p)
+	return node.Healthcheck(p)
 }
 
 func supportsLifecycleUpgrade(runningVersion string) bool {

@@ -84,6 +84,7 @@ jobs:
       # the integration suite covers the whole lifecycle in-process: bootstrap
       # of the previous Talos minor (the ISO), the minor upgrade to the go.mod
       # version, dry-run convergence, patch layers, drift, --nodes-filter,
+      # healthcheck provider,
       # static pod rollout, and a control plane leaving and rejoining etcd.
       # Each test brings the cluster into the state it needs, and the order
       # keeps that cheap in a full run.

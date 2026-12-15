@@ -14,6 +14,7 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--drain` | `true` | Cordon and drain the Kubernetes node before rebooting, then uncordon after stabilization *(modern flow only; ignored on legacy nodes, where Talos drains and uncordons server-side)* |
 | `--drain-timeout` | `5m` | Maximum time to wait for pod evictions (and, with `--delete-if-eviction-fails`, deletions) to complete during drain *(modern flow only)* |
 | `--stabilization-duration` | `5s` | How long a node must stay ready after rebooting before it is considered stable |
+| `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
 | `--delete-if-eviction-fails` | `false` | If graceful drain fails (e.g. a PodDisruptionBudget blocks eviction), retry by deleting pods directly (DELETE instead of EVICT, bypassing PDBs); reuses `--drain-timeout` for the delete fallback *(modern flow only)* |
 | `--force` | `false` | Skip etcd health checks; only applies to nodes running Talos < 1.13 (legacy `MachineService.Upgrade` RPC); has no effect on Talos >= 1.13, where the `LifecycleService.Upgrade` RPC validates etcd health server-side |
 | `--allow-not-ready` | `false` | Allow upgrading nodes that are not ready (have unmet conditions) |
@@ -46,6 +47,8 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 
 1. Issue `MachineService.Upgrade`, which installs the upgrade artifacts, cordons and drains the node, and reboots — all in a single server-side sequence. `--drain` and `--drain-timeout` are ignored (Talos drains and uncordons the node itself); `--force` skips etcd health checks. `--stage` is not supported on legacy nodes.
 1. Wait for the node's static pods to roll out, then `--stabilization-duration` (default: 5 seconds) for the node to stabilize
+
+After either flow, the [healthcheck provider](../providers.md#healthcheck-provider) runs if configured (not with `--stage`). The next node is only upgraded if it succeeds.
 
 ## Installer Image
 
