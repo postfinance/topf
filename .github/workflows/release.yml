@@ -55,6 +55,17 @@ jobs:
           OUTPUT: CHANGES.md
           GITHUB_REPO: ${{ github.repository }}
 
+      # release-notes/v1.2.3.md is also used for v1.2.3-rc.0
+      - name: Prepend handwritten release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          notes="release-notes/${TAG%%-*}.md"
+          if [ -f "$notes" ]; then
+            { cat "$notes"; echo; cat CHANGES.md; } > "$RUNNER_TEMP/release-notes.md"
+            mv -f "$RUNNER_TEMP/release-notes.md" CHANGES.md
+          fi
+
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
