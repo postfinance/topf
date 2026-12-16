@@ -35,7 +35,7 @@ To encrypt [secrets](secrets.md) or load them from an external store, you also n
 
 ### 1. Describe the cluster
 
-Boot at least one Talos machine to maintenance mode. Create a new folder for your cluster with a [`topf.yaml`](configuration.md) file:
+[Boot at least one machine](https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started) with the Talos ISO, so that it waits in maintenance mode. Create a new folder for your cluster with a [`topf.yaml`](configuration.md) file:
 
 ```yaml
 clusterName: mycluster
@@ -49,7 +49,9 @@ nodes:
     role: control-plane
 ```
 
-### 2. Add patches
+See [Talos Version & Image](talos-image.md) to add system extensions.
+
+### 2. Add a patch
 
 [Patches](configuration-model.md) are small pieces of Talos machine configuration. Those in `all/` apply to every node.
 
@@ -64,22 +66,13 @@ provisioning:
   wipe: false
 ```
 
-Use the `host` from `topf.yaml` as [hostname](configuration-model.md#hostname) in `all/01-hostname.yaml.tpl`. Otherwise Talos generates one:
-
-```yaml
-apiVersion: v1alpha1
-kind: HostnameConfig
-auto: "off"
-hostname: {{ .Node.Host }}
-```
-
 ### 3. Create the cluster
 
 ```bash
 topf apply --auto-bootstrap
 ```
 
-This also generates the [secrets bundle](secrets.md#secrets-bundle) `secrets.yaml`. Keep it safe and don't commit it unencrypted.
+[`topf apply`](commands/apply.md) installs Talos on the node and bootstraps etcd. It also generates the [secrets bundle](secrets.md#secrets-bundle) `secrets.yaml`. Keep it safe and don't commit it unencrypted.
 
 ### 4. Access the cluster
 
@@ -91,9 +84,11 @@ topf talosconfig > talosconfig
 talosctl --talosconfig talosconfig version
 ```
 
+The [kubeconfig](commands/kubeconfig.md) is valid for 12 hours and the [talosconfig](commands/talosconfig.md) for 1 year. Both give full admin access by default.
+
 ## Next Steps
 
 - Add more nodes to [`topf.yaml`](configuration.md) and structure your [patches](configuration-model.md)
-- Change a patch and review the effect with `topf apply --dry-run`
+- Change a patch and review the effect with [`topf apply --dry-run`](commands/apply.md)
 - [Upgrade Talos](upgrading-talos.md)
 - See the [example cluster](https://github.com/postfinance/topf/tree/main/example) for a larger configuration
