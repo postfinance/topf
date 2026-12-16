@@ -6,38 +6,42 @@
   <img src="assets/logo.svg" alt="TOPF logo" width="200">
 </p>
 
-[![Go Version](https://img.shields.io/github/go-mod/go-version/postfinance/topf)](https://go.dev/)
-[![License](https://img.shields.io/github/license/postfinance/topf)](https://github.com/postfinance/topf/blob/main/LICENSE)
-[![Go Report Card](https://goreportcard.com/badge/github.com/postfinance/topf)](https://goreportcard.com/report/github.com/postfinance/topf)
-[![Latest Release](https://img.shields.io/github/v/release/postfinance/topf)](https://github.com/postfinance/topf/releases/latest)
+TOPF manages [Talos](https://www.talos.dev/) clusters from a folder of small YAML files that you keep in Git. A single binary bootstraps, configures, upgrades and resets all nodes of a cluster.
 
-TOPF is managing [Talos](https://www.talos.dev/) based Kubernetes clusters. It provides functionality for bootstrapping new clusters, resetting existing ones, and applying configuration changes.
+```text
+mycluster
+├── topf.yaml          # cluster, versions, nodes
+├── all/               # patches for all nodes
+├── control-plane/     # patches by role
+├── worker/
+├── class/gpu/         # patches for a group of nodes
+└── node/node1/        # patches for a single node
+```
 
-Feedback and contributions are welcome — see [Contributing](contributing.md) for development setup and conventions, and please open an [issue](https://github.com/postfinance/topf/issues) if you run into problems or have suggestions.
+```bash
+topf apply --dry-run   # review the changes
+topf apply             # apply them node by node
+topf upgrade           # upgrade Talos
+```
 
 [Get Started](getting-started.md){ .md-button .md-button--primary }
 
-## What TOPF does
+## Why TOPF
 
-TOPF is a single binary that handles the full lifecycle of a Talos cluster:
-
-- **Apply configurations** with pre-flight health checks, dry-run diffs, confirmation prompts, and post-apply stabilization — no need to juggle `talosctl` commands per node
-- **Upgrade Talos** across all nodes with version comparison, so only nodes that actually need updating are touched
-- **Bootstrap and reset** clusters with built-in safety checks
-- **Generate kubeconfig and talosconfig** from the secrets bundle
-
-Configuration is built from [layered patches](configuration-model.md) — small, composable YAML files organized by scope (all nodes, role, individual host). This makes cluster config easy to review, version, and share across environments.
-
-## Philosophy
-
-TOPF doesn't reinvent the wheel. Under the hood it uses the Talos Go libraries directly — the same operations you would run manually with `talosctl`, but automated with health checks, diffs, and safety prompts on top. There are no intermediate config files to manage and no dependency on `talosctl` for day-to-day operations.
-
-Where TOPF really shines is its [configuration model](configuration-model.md). Instead of managing one monolithic machine config per node, you compose small, scoped patches — per cluster, per role, or per host. This layered approach keeps configurations DRY, easy to review in pull requests, and straightforward to share across environments.
+- **Made for Git**: the folder describes the whole cluster, and [secrets](secrets.md) can be encrypted or kept in an external store. Review changes in pull requests, preview them with `topf apply --dry-run` and [apply them from CI](production-usage.md) or your machine.
+- **Layered patches**: compose the machine config from [small files](configuration-model.md) per cluster, role, class or node. They are easy to share between clusters.
+- **Safe changes**: see a diff and confirm it before anything is applied. TOPF waits until a node is healthy before it continues with the next one.
+- **Close to Talos**: TOPF uses the Talos Go libraries and does what you would do with `talosctl`, with the same flags wherever possible.
 
 ## Non-goals
 
-TOPF is intentionally limited in scope:
+- **Multiple clusters**: TOPF manages one cluster at a time. For many clusters, [run it in CI](production-usage.md), once per cluster.
+- **Continuous reconciliation**: TOPF is not an operator. Changes are applied when you run it.
+- **Kubernetes upgrades**: use `talosctl upgrade-k8s`, see [Upgrade Kubernetes](kubernetes-upgrade.md).
 
-- **Single cluster**: TOPF manages one cluster at a time. Multi-cluster orchestration is out of scope — for managing many clusters, run TOPF in a pipeline per cluster (see [Production Usage](production-usage.md)).
-- **Not an operator**: TOPF is a static tool that runs when you invoke it. It performs a single reconciliation pass, not a continuous control loop. This is by design — you decide when changes are applied.
-- **No Kubernetes upgrades**: TOPF does not orchestrate Kubernetes version upgrades with proper validation. Use `talosctl upgrade-k8s` for that (see [Kubernetes Upgrade](kubernetes-upgrade.md)).
+## Alternatives
+
+- **[talosctl](https://www.talos.dev/)**: the official CLI. Can do everything, but you manage the configs and each node yourself.
+- **[Omni](https://www.siderolabs.com/omni/)**: the management platform by Sidero Labs with a UI, as SaaS or self-hosted (requires a commercial license for production use).
+
+Feedback and contributions are welcome, see [Contributing](contributing.md) or open an [issue](https://github.com/postfinance/topf/issues).
