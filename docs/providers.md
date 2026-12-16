@@ -2,6 +2,8 @@
 
 TOPF supports external provider binaries to dynamically supply nodes and secrets instead of relying solely on static configuration, and to check health between nodes.
 
+A provider is either a name that is looked up in `PATH` (`my-provider`) or a path. Relative paths (`./my-provider`) are resolved against the directory of `topf.yaml`.
+
 ## Nodes Provider
 
 By default, nodes are defined statically in `topf.yaml`. When `nodesProvider` is set, TOPF executes the binary to fetch additional nodes which are **merged** with the static ones.
