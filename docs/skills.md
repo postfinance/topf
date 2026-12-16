@@ -32,8 +32,8 @@ You can also just read the `SKILL.md` file directly and follow the workflow your
     not match the current behaviour of Talos or TOPF. Treat them as a starting
     point, not as authoritative reference. Always cross-check against:
 
-    - the [TOPF configuration reference](configuration.md)
-    - the [TOPF configuration model](configuration-model.md)
+    - the [topf.yaml reference](configuration.md)
+    - the [patches](configuration-model.md) and [templates](templates.md) documentation
     - the [Talos v1.14 configuration reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/)
     - the [upstream migration guide](migration-from-talhelper.md)
 

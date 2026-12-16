@@ -1,38 +1,8 @@
 # Apply Command
 
-The `apply` command is the primary way to apply configuration changes to a running Talos cluster. It handles the full lifecycle of updating nodes, from pre-flight checks to post-apply validation.
-
-## Flow
-
-1. **Gather Nodes**: Read `topf.yaml` and generate configurations for all nodes
-
-1. **Pre-flight Checks**: Validate each node's health
-   - Nodes with errors → unhealthy
-   - Nodes not ready (unmet conditions) → unhealthy (unless `--allow-not-ready` is set)
-   - Nodes not in Running/Maintenance/Booting stage → unhealthy
-   - **If any unhealthy nodes found**:
-     - Without `--skip-problematic-nodes`: **ABORT**
-     - With `--skip-problematic-nodes`: Continue with healthy nodes only (warn and filter)
-
-1. **Determine Post-Apply Behavior**: If all remaining nodes are in maintenance mode, automatically enable `--skip-post-apply-checks`
-
-1. **Apply Configurations** (for each healthy node):
-   - Dry-run apply to check for changes
-   - If changes detected in `--dry-run` mode: print diff and **exit with code 2**
-   - If changes detected in normal mode:
-     - Show diff (if `--confirm` enabled, see [global flags](../configuration.md#global-flags))
-     - Ask for confirmation (if `--confirm` enabled)
-     - Apply configuration
-   - If config applied AND not `--skip-post-apply-checks`: Stabilize (wait for static pods to roll out, then `--stabilization-duration`, default 5s, for node to stay ready), then run the [healthcheck provider](../providers.md#healthcheck-provider) if configured
-
-1. **Bootstrap** (if `--auto-bootstrap` enabled):
-   - Select first control plane node
-   - Call ETCD bootstrap API
-   - Retry for up to 10 minutes
+The `apply` command applies the configuration to all nodes, one after the other. It is used for new clusters as well as for changes to running ones.
 
 ## Flags
-
-All flags can also be set via environment variables using the `TOPF_` prefix and uppercasing the flag name (e.g. `--dry-run` → `TOPF_DRY_RUN`).
 
 | Flag                       | Default | Description                                                        |
 | -------------------------- | ------- | ------------------------------------------------------------------ |
@@ -46,8 +16,26 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--allow-not-ready`        | `false` | Allow applying to nodes that are not ready (have unmet conditions) |
 | `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`); control-plane nodes are always applied to one at a time |
 | `--colored`                | `auto`  | Colorize the reported diff: `auto` (color when stdout is a terminal, honoring `NO_COLOR`), `always`, `never` |
-| [`--nodes-filter`](../configuration.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag)    |
-| [`--redact`](../configuration.md#redacting-sensitive-output) | `true` | Redact Talos secrets, private keys, SOPS-encrypted values, and vals-resolved values from output (global flag) |
+| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag)    |
+| [`--redact`](../secrets.md#redaction) | `true` | Redact Talos secrets, private keys, SOPS-encrypted values, and vals-resolved values from output (global flag) |
+
+## Behavior
+
+1. **Generate** the configuration of all nodes from `topf.yaml` and the patches
+1. **Pre-flight checks**: every node must be reachable, ready (no unmet conditions, unless `--allow-not-ready` is set) and in the stage `running`, `booting` or `maintenance`. If a node fails, `apply` aborts. With `--skip-problematic-nodes` it continues with the remaining nodes
+1. **Diff** against the running configuration. Unchanged nodes are skipped. With `--dry-run`, `apply` only prints the diff and **exits with code 2** if there are changes
+1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md)) and apply
+1. **Stabilize**: wait until the node is stable, see [below](#stabilization)
+1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured
+1. **Bootstrap** etcd, if `--auto-bootstrap` is set: calls the bootstrap API of the first control-plane node and retries for up to 10 minutes. This has no effect on a cluster that is already bootstrapped
+
+Steps 3 to 6 are repeated for each node, starting with the control-plane nodes.
+
+### Stabilization
+
+After applying configuration to a node, the command waits until its static pods (e.g. the control-plane components) run their updated manifests: kubelet restarts a changed static pod only on its next poll, tens of seconds after the apply, while the node still reports ready. Then the node must stay ready, without unmet conditions, for `--stabilization-duration`.
+
+Stabilization and the healthcheck provider are skipped if all nodes are in maintenance mode (fresh install) or with `--skip-post-apply-checks`.
 
 ## Example Usage
 
@@ -83,39 +71,3 @@ topf apply --stabilization-duration=1m
 # Apply to nodes even if they have unmet conditions
 topf apply --allow-not-ready
 ```
-
-## Pre-flight Checks
-
-The apply command validates each node before attempting to apply configuration:
-
-- **Node errors**: Skip nodes that failed to initialize or communicate
-- **Ready status**: Skip nodes with unmet conditions (e.g., missing network, disk issues) unless `--allow-not-ready` is set
-- **Machine stage**: Only process nodes in Running, Maintenance, or Booting stages
-
-## Post-apply Stabilization
-
-After applying configuration to a node, the command waits until its static
-pods (e.g. the control-plane components) run their updated manifests: kubelet
-restarts a changed static pod only on its next poll, tens of seconds after the
-apply, while the node still reports ready. Then the node must stay ready for
-`--stabilization-duration` (default: 5 seconds) with:
-
-- Report as ready
-- Have no unmet conditions
-- Reach a stable state
-
-This check is automatically skipped if:
-
-- All nodes are in maintenance mode (fresh install)
-- The `--skip-post-apply-checks` flag is set
-- No configuration changes were applied
-
-## Bootstrap
-
-When `--auto-bootstrap` is enabled, after all configurations are applied, the command will:
-
-1. Select the first control plane node
-1. Call the ETCD bootstrap API
-1. Retry for up to 10 minutes if the call fails
-
-This is typically used when bringing up a new cluster for the first time, and has no influence if the cluster is already bootstrapped.

@@ -16,9 +16,9 @@ ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
 
 | Flag                                                    | Default | Description                                                     |
 | ------------------------------------------------------- | ------- | --------------------------------------------------------------- |
-| [`--nodes-filter`](../configuration.md#filtering-nodes) | -       | Regex pattern to filter which nodes to resolve schematics for (global flag) |
+| [`--nodes-filter`](global-flags.md#filtering-nodes) | -       | Regex pattern to filter which nodes to resolve schematics for (global flag) |
 
-The [`--submit-to-factory`](../configuration.md#global-flags) global flag is also honored — when set, new schematics are submitted to the image factory API.
+The [`--submit-to-factory`](global-flags.md) global flag is also honored — when set, new schematics are submitted to the image factory API.
 
 ## Example Usage
 

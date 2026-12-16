@@ -8,7 +8,7 @@ The `render` command generates machine configuration files for all nodes using l
 | ---------------- | ---------- | ------------------------------------------------ |
 | `--output`, `-o` | `./output` | Directory to write the generated config files    |
 | `--online`       | `false`    | Query live nodes for their running Talos version |
-| [`--nodes-filter`](../configuration.md#filtering-nodes) | - | Regex pattern to filter which nodes to render (global flag) |
+| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to render (global flag) |
 
 ## Behavior
 
@@ -18,7 +18,7 @@ For each node, `render` assembles the full machine configuration using:
 1. The `schematicId` from `topf.yaml` (falls back to the default no-extensions schematic)
 1. All applicable patches from `all/`, `<role>/`, `class/<class>/` and `node/<host>/`
 
-SOPS-encrypted files are automatically decrypted, and vals references are resolved (see [Secret Resolution](../configuration-model.md#secret-resolution)).
+SOPS-encrypted files are automatically decrypted, and vals references are resolved (see [Secret Resolution](../secrets.md#sops-and-vals)).
 
 Each node's config is written to `<output>/<hostname>.yaml`. If config generation fails for a node (e.g. a template error), the error is reported and the other nodes are still processed.
 

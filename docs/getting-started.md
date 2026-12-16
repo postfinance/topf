@@ -32,22 +32,22 @@ docker pull ghcr.io/postfinance/topf
 
 | Tool   | Purpose |
 | ------ | ------- |
-| [SOPS](https://github.com/getsops/sops) + [age](https://github.com/FiloSottile/age) | Decrypt SOPS-encrypted config and patch files |
+| [SOPS](https://github.com/getsops/sops) + [age](https://github.com/FiloSottile/age) | Encrypt and decrypt the secrets bundle, `topf.yaml` and patches |
 | [vals](https://github.com/helmfile/vals) | Resolve vals references (`ref+<provider>://`) in config and patches |
 
-These are only needed if your configuration uses SOPS encryption or vals references. Without them, plaintext configs work normally.
+Both are only needed if you use them, see [Secrets](secrets.md).
 
 ## Quickstart
 
-Boot at least one Talos machine to maintenance mode.
+### 1. Describe the cluster
 
-Create a new folder for your cluster with a `topf.yaml` file:
+Boot at least one Talos machine to maintenance mode. Create a new folder for your cluster with a [`topf.yaml`](configuration.md) file:
 
 ```yaml
-kubernetesVersion: 1.35.5
-talosVersion: 1.13.4
-clusterEndpoint: https://192.168.1.100:6443
 clusterName: mycluster
+clusterEndpoint: https://192.168.1.100:6443
+kubernetesVersion: 1.37.1
+talosVersion: 1.14.7
 
 nodes:
   - host: node1
@@ -55,9 +55,11 @@ nodes:
     role: control-plane
 ```
 
-Create a new patch to specify the install disk.
+### 2. Add patches
 
-For Talos >= 1.14, `all/00-installation.yaml`:
+[Patches](configuration-model.md) are small pieces of Talos machine configuration. Those in `all/` apply to every node.
+
+Set the [install disk](configuration-model.md#install-disk) in `all/00-installation.yaml` (the format differs for Talos < 1.14):
 
 ```yaml
 apiVersion: v1alpha1
@@ -68,23 +70,7 @@ provisioning:
   wipe: false
 ```
 
-For Talos < 1.14:
-
-```yaml
-machine:
-  install:
-    disk: /dev/vda
-```
-
-> Talos v1.14 deprecated `.machine.install` in favor of the
-> `UnattendedInstallConfig` multi-document config; the two are mutually
-> exclusive — a node rejects a config containing both.
-
-### Set the node hostname
-
-By default, Talos generates hostnames automatically (e.g. `talos-XXX-XXX`). The `host` value in `topf.yaml` is used by TOPF for display, logging, and node selection — it is **not** automatically applied as the Talos hostname.
-
-To use the configured `host` value as the hostname, add a `HostnameConfig` patch. Create `all/01-hostname.yaml.tpl`:
+Use the `host` from `topf.yaml` as [hostname](configuration-model.md#hostname) in `all/01-hostname.yaml.tpl`. Otherwise Talos generates one:
 
 ```yaml
 apiVersion: v1alpha1
@@ -93,12 +79,27 @@ auto: "off"
 hostname: {{ .Node.Host }}
 ```
 
-This patch is applied to every node and sets the hostname from `nodes[].host`. For details on how patches are layered, see [Configuration Model](configuration-model.md).
+### 3. Create the cluster
 
-Then run `topf apply --auto-bootstrap` to provision the cluster.
+```bash
+topf apply --auto-bootstrap
+```
 
-Once finished use `topf kubeconfig` to create an admin kubeconfig for the cluster and use `topf talosconfig` to create a valid talosconfig.
+This also generates the [secrets bundle](secrets.md#secrets-bundle) `secrets.yaml`. Keep it safe and don't commit it unencrypted.
+
+### 4. Access the cluster
+
+```bash
+topf kubeconfig > kubeconfig
+kubectl --kubeconfig kubeconfig get nodes
+
+topf talosconfig > talosconfig
+talosctl --talosconfig talosconfig version
+```
 
 ## Next Steps
 
-Learn how to structure and layer your cluster configuration in the [Configuration Model](configuration-model.md).
+- Add more nodes to [`topf.yaml`](configuration.md) and structure your [patches](configuration-model.md)
+- Change a patch and review the effect with `topf apply --dry-run`
+- [Upgrade Talos](upgrading-talos.md)
+- See the [example cluster](https://github.com/postfinance/topf/tree/main/example) for a larger configuration

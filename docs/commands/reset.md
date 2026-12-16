@@ -6,8 +6,6 @@ Nodes already in maintenance mode are automatically skipped.
 
 ## Flags
 
-All flags can also be set via environment variables using the `TOPF_` prefix and uppercasing the flag name (e.g. `--wait-for-maintenance` → `TOPF_WAIT_FOR_MAINTENANCE`).
-
 | Flag | Default | Description |
 |------|---------|-------------|
 | `--wipe-mode` | `all` | Which disks to wipe: `all`, `system-disk` or `user-disks` |
@@ -16,7 +14,7 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--graceful` | `true` | Attempt to cordon/drain the node and leave etcd before resetting |
 | `--reboot` | `true` | Reboot the machine after reset. If `false`, shut it down instead. The default will change to `false` in a future release (matching `talosctl`); set it explicitly to keep the current behavior |
 | `--wait-for-maintenance` | `false` | Wait for all reset nodes to reach maintenance mode before returning. Requires `--reboot` |
-| [`--nodes-filter`](../configuration.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
+| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
 ### Removed flags
 

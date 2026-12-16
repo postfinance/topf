@@ -1,21 +1,24 @@
-# Migration from talhelper
+# Coming from talhelper
 
-This guide walks through migrating an existing talhelper-managed cluster to TOPF.
+[talhelper](https://github.com/budimanjojo/talhelper) is a config generator: it produces full machine configuration files that you then apply with `talosctl`. TOPF uses the Talos Go libraries directly to generate configs and interact with nodes in a single tool, without intermediate files.
 
-## Overview
+## Differences
 
-The main differences:
+|                         | talhelper                          | TOPF                                |
+| ----------------------- | ---------------------------------- | ----------------------------------- |
+| Config file             | `talconfig.yaml`                   | `topf.yaml`                         |
+| Patches                 | Inline in config or separate files | Separate files in `all/`, `<role>/`, `class/<class>/`, `node/<host>/` |
+| Patch format            | Strategic merge + JSON patches (RFC 6902) | Strategic merge only (with `$patch: delete` support). JSON patches are [deprecated since Talos v1.12](https://www.talos.dev/v1.12/talos-guides/configuration/patching/#json-patches) and incompatible with multi-document configs |
+| Templating              | envsubst                           | [Go templates](templates.md) with conditionals, loops and per-node data |
+| Secrets                 | `talenv.sops.yaml` + envsubst      | SOPS-encrypted fields directly in `topf.yaml`, or [vals](https://github.com/helmfile/vals) references (`ref+<provider>://`) |
+| Apply / Upgrade / Reset | Via `talosctl`                     | Built-in                            |
+| Node filtering          | No                                 | Yes (`--nodes-filter`)              |
 
-| Aspect       | talhelper                                    | TOPF                                                     |
-| ------------ | -------------------------------------------- | -------------------------------------------------------- |
-| Config file  | `talconfig.yaml`                             | `topf.yaml`                                              |
-| Patches      | Inline in config or separate files           | Separate files in `all/`, `<role>/`, `node/<host>/` |
-| Patch format | Strategic merge + JSON patches (RFC 6902)    | Strategic merge only (with `$patch: delete` support)     |
-| Secrets      | `talenv.sops.yaml` + envsubst                | SOPS-encrypted fields directly in `topf.yaml`            |
-| Templating   | envsubst / talhelper variables               | Go templates (`.Data`, `.Node.Data`)                     |
-| Workflow     | Generate configs, then apply with `talosctl` | Direct apply with `topf apply`                           |
+## Migration
 
-## Step 1: Create `topf.yaml`
+An [AI skill](skills.md) can do most of these steps for you.
+
+### Step 1: Create `topf.yaml`
 
 Translate your `talconfig.yaml` node definitions into `topf.yaml`:
 
@@ -57,7 +60,7 @@ nodes:
 
 Note that node-specific config like `installDisk`, `networkInterfaces`, and `vip` moves into patch files (see below).
 
-## Step 2: Extract patches into files
+### Step 2: Extract patches into files
 
 Inline patches from `talconfig.yaml` become separate files.
 
@@ -97,7 +100,7 @@ cluster:
     enabled: true
 ```
 
-## Step 3: Replace JSON patches with strategic merge
+### Step 3: Replace JSON patches with strategic merge
 
 talhelper often uses JSON patches (RFC 6902) for removing or adding fields. TOPF uses strategic merge patches instead.
 
@@ -120,7 +123,7 @@ machine:
 
 This is cleaner and avoids the need for JSON pointer escaping (`~1` for `/`).
 
-## Step 4: Migrate envs and templating
+### Step 4: Migrate envs and templating
 
 **Before** (talhelper uses `talenv.sops.yaml` + envsubst):
 
@@ -149,13 +152,13 @@ cluster:
       - {{ .Data.additionalControlPlaneEndpoint }}
 ```
 
-No separate secrets file needed — sensitive values can live directly in `topf.yaml` under `data`, encrypted with SOPS, or be referenced via [vals](https://github.com/helmfile/vals) (see [Secret Resolution](configuration-model.md#secret-resolution)).
+No separate secrets file needed — sensitive values can live directly in `topf.yaml` under `data`, encrypted with SOPS, or be referenced via [vals](https://github.com/helmfile/vals) (see [Secret Resolution](secrets.md#sops-and-vals)).
 
-## Step 5: Migrate secrets
+### Step 5: Migrate secrets
 
 Move your existing Talos secrets bundle `talsecret.sops.yaml` to `secrets.yaml`. It is compatible with TOPF. Simply keep it in the same directory.
 
-## Step 6: Apply
+### Step 6: Apply
 
 Instead of generating configs and applying with `talosctl`:
 
@@ -170,6 +173,6 @@ topf apply
 
 TOPF handles config generation and apply in a single step.
 
-## Real-world Example
+### Real-world example
 
 See [this commit](https://github.com/clementnuss/k8s-gitops/commit/a63a51278a4ac0f18995cbcbfd628ef83cb51fc5) for a complete migration from talhelper to TOPF on a homelab cluster.

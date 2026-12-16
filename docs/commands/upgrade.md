@@ -1,10 +1,8 @@
 # Upgrade Command
 
-The `upgrade` command upgrades Talos OS on each node to the desired version specified in the installer image.
+The `upgrade` command upgrades Talos OS on each node to its configured [version and image](../talos-image.md). For a step-by-step guide, see [Upgrade Talos](../upgrading-talos.md).
 
 ## Flags
-
-All flags can also be set via environment variables using the `TOPF_` prefix and uppercasing the flag name (e.g. `--reboot-mode` → `TOPF_REBOOT_MODE`).
 
 | Flag | Default | Description |
 | ------ | --------- | ------------- |
@@ -23,13 +21,13 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--stage-annotation` | - | Kubernetes node annotation to apply after staging (`key=value`); can be repeated; requires `--stage` |
 | `--stage-taint` | - | Kubernetes node taint to apply after staging (`key=value:Effect`); can be repeated; requires `--stage` |
 | `--progress` | `AUTO` | Per-node progress rendering: `AUTO` uses the Talos console reporter when stderr is a terminal and upgrades run sequentially, `PLAIN` always logs via slog |
-| [`--nodes-filter`](../configuration.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
+| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
 ## Behavior
 
 1. **Pre-flight checks**: Ensures all nodes are reachable, in a processable stage (`running` or `booting`; a node in `maintenance` needs its config applied first — see `topf apply`), and ready (readiness check skipped with `--allow-not-ready`)
-1. **Version comparison**: Extracts schematic and version from the installer image and only upgrades nodes where either differs from the current state (see [custom images](#custom-images) for images without a schematic)
-1. **Per-node confirmation**: Before each upgrade (unless `--confirm=false`, see [global flags](../configuration.md#global-flags))
+1. **Version comparison**: Extracts schematic and version from the installer image and only upgrades nodes where either differs from the current state (see [custom images](../talos-image.md#custom-images) for images without a schematic)
+1. **Per-node confirmation**: Before each upgrade (unless `--confirm=false`, see [global flags](global-flags.md))
 1. **API selection**: Per node, if the running Talos version is >= 1.13.0, the modern flow (a) is used; otherwise the legacy flow (b) is used
 
 **Modern flow** *(Talos >= 1.13)*:
@@ -49,73 +47,6 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 1. Wait for the node's static pods to roll out, then `--stabilization-duration` (default: 5 seconds) for the node to stabilize
 
 After either flow, the [healthcheck provider](../providers.md#healthcheck-provider) runs if configured (not with `--stage`). The next node is only upgraded if it succeeds.
-
-## Installer Image
-
-### Using `talosVersion` and `schematicId` (recommended)
-
-To override the installer image for the entire cluster, set `talosVersion` and optionally `schematicId` in `topf.yaml`. Topf will automatically generate a cluster-level patch:
-
-```yaml
-talosVersion: 1.12.7
-schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-```
-
-This generates `factory.talos.dev/metal-installer/<schematicId>:v<talosVersion>` as the base installer image. Since this patch is applied first, any subsequent installer image patch (shared or node-level) will override it. The factory and platform can be customized via `factory` and `platform` in `topf.yaml` (or per node).
-
-> **Talos >= 1.14**: the installer image is injected as an
-> `UnattendedInstallConfig` document (`.machine.install` is deprecated and
-> mutually exclusive with it). For older nodes it is still injected as
-> `machine.install.image`. Override patches must use the matching form for
-> the node's version.
-
-### Manual installer image patch
-
-Alternatively, manage the installer image explicitly via a patch. The target image for each node comes from the installer image field in the assembled node configuration (i.e. the last patch takes precedence). For Talos >= 1.14 the patch looks like:
-
-`all/00-install.yaml`:
-
-```yaml
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-installer:
-  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0
-```
-
-For Talos < 1.14, use the legacy form:
-
-```yaml
-machine:
-  install:
-    image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.12.0
-```
-
-### Custom images
-
-Images that are not built by the image factory work as well, e.g. `ghcr.io/acme/talos-installer:v1.14.0` with a custom kernel or your own extensions. Their tag must be the Talos version. As they have no schematic ID, only the version is compared: `topf upgrade` doesn't install the image if the node already runs that Talos version, e.g. after switching to a custom image or rebuilding it. Install it with `talosctl` instead:
-
-```bash
-talosctl upgrade -n <node> --image ghcr.io/acme/talos-installer:v1.14.0
-```
-
-An image can be pinned by digest in addition to the tag (`...:v1.14.0@sha256:...`). The digest is not used to decide whether a node needs an upgrade.
-
-### Per-node override
-
-To upgrade a single node to a different version or schematic, add a node-specific patch that overrides the image. For Talos >= 1.14:
-
-`node/node1/installer.yaml`:
-
-```yaml
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-installer:
-  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0
-```
-
-For Talos < 1.14, use the legacy `machine.install.image` form instead.
-
-Because node-level patches are merged last (see [Configuration Model](../configuration-model.md)), this override applies only to that host.
 
 ## Example Usage
 

@@ -7,7 +7,7 @@ The `nodes` command lists all nodes and their current state.
 | Flag                                                    | Default | Description                                                     |
 | ------------------------------------------------------- | ------- | --------------------------------------------------------------- |
 | `--output`, `-o`                                        | `table` | Output format: `table` or `yaml`                                |
-| [`--nodes-filter`](../configuration.md#filtering-nodes) | -       | Regex pattern to filter which nodes to operate on (global flag) |
+| [`--nodes-filter`](global-flags.md#filtering-nodes) | -       | Regex pattern to filter which nodes to operate on (global flag) |
 
 ## Table Output
 

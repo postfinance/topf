@@ -64,8 +64,10 @@ Do NOT use this skill for:
   https://postfinance.github.io/topf/main/migration-from-talhelper/
 - **TOPF configuration reference**:
   https://postfinance.github.io/topf/main/configuration/
-- **TOPF configuration model (templating, secret resolution)**:
+- **TOPF patches, templates and secrets**:
   https://postfinance.github.io/topf/main/configuration-model/
+  https://postfinance.github.io/topf/main/templates/
+  https://postfinance.github.io/topf/main/secrets/
 - **talhelper config reference (archived)**:
   https://budimanjojo.github.io/talhelper/latest/reference/configuration/
 - **Full talhelper → topf field mapping**: see [`field-mapping.md`](field-mapping.md)

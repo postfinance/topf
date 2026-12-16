@@ -1,4 +1,4 @@
-# Production Usage
+# Run in CI
 
 For larger environments, the configuration directory should be versioned and TOPF should be run from a CI/CD pipeline rather than locally.
 

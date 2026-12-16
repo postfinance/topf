@@ -1,4 +1,4 @@
-# Kubernetes Upgrade
+# Upgrade Kubernetes
 
 There are two ways to upgrade the Kubernetes version of your cluster.
 
