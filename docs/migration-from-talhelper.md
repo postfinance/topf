@@ -152,7 +152,7 @@ cluster:
       - {{ .Data.additionalControlPlaneEndpoint }}
 ```
 
-No separate secrets file needed — sensitive values can live directly in `topf.yaml` under `data`, encrypted with SOPS, or be referenced via [vals](https://github.com/helmfile/vals) (see [Secret Resolution](secrets.md#sops-and-vals)).
+No separate secrets file needed — sensitive values can live directly in `topf.yaml` under `data`, encrypted with SOPS, or be referenced via [vals](https://github.com/helmfile/vals) (see [Secret Resolution](secrets.md#secrets-in-your-configuration)).
 
 ### Step 5: Migrate secrets
 

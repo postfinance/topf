@@ -1,33 +1,17 @@
 # Secrets
 
-A cluster has two kinds of secrets: the [secrets bundle](#secrets-bundle) with the keys of the cluster, and your own secrets in `topf.yaml` and patches, e.g. a registry password. There are three ways to keep them out of Git in plain text:
+Which way you keep a secret out of Git in plain text depends on what it is:
 
-| Option | What is in Git | Use it for |
-| ------ | -------------- | ---------- |
-| [SOPS](https://github.com/getsops/sops) | The encrypted secret | Secrets bundle, `topf.yaml`, patches |
-| [vals](https://github.com/helmfile/vals) | A reference to an external store, e.g. Vault | `topf.yaml`, patches, templates |
-| [Secrets provider](providers.md#secrets-provider) | Nothing, your own binary reads and stores it | Secrets bundle |
-
-You can combine them, e.g. a secrets provider for the bundle and vals for your patches.
-
-## SOPS and vals
-
-TOPF reads all non-template files (including `topf.yaml` itself) through a two-stage pipeline:
-
-1. **SOPS decryption** — if a file is SOPS-encrypted, it is decrypted automatically. If SOPS is not installed, unencrypted files are read as-is.
-1. **vals evaluation** — after decryption, any [vals](https://github.com/helmfile/vals) references (e.g. `ref+vault://`, `ref+file://`) are resolved. If no vals references are present, this step is skipped. The `vals` binary must be on `PATH` when vals references are used.
-
-Nodes provider output is passed through vals as well; SOPS does not apply.
-
-Templates (`.tpl`) are not SOPS-decrypted; SOPS-encrypted templates are rejected. They are rendered first, then the output is passed through vals, so references can be built dynamically (e.g. `ref+sops://secrets.yaml#/{{ .Node.Host }}/token`). To use secrets in templates, use data in a SOPS-encrypted `topf.yaml` or vals references.
+| Secret | Options |
+| ------ | ------- |
+| [`secrets.yaml`](#secrets-bundle), the keys of the cluster | Encrypt it with [SOPS](https://github.com/getsops/sops), or store it somewhere else with a [secrets provider](providers.md#secrets-provider) |
+| [Secrets in your configuration](#secrets-in-your-configuration), e.g. a registry password in a patch | Encrypt them with SOPS, or reference an external store such as Vault with [vals](https://github.com/helmfile/vals) |
 
 ## Secrets Bundle
 
-The Talos secrets bundle contains the private keys, tokens and certificates of the cluster. It is generated the first time it is needed, or explicitly with [`topf secrets`](commands/secrets.md).
+The Talos secrets bundle contains the private keys, tokens and certificates of the cluster. TOPF generates it the first time it is needed, or when you run [`topf secrets`](commands/secrets.md), and stores it in `secrets.yaml` next to `topf.yaml`. Use `secretsPath` to change the path, or a [secrets provider](providers.md#secrets-provider) to store it somewhere else.
 
-By default it is stored in `secrets.yaml` next to `topf.yaml`, or in the path set via `secretsPath`. It is SOPS-encrypted on write and decrypted on read. If SOPS is not installed, or no `.sops.yaml` creation rule matches the file, it is stored as **plaintext** and a warning is logged. Any other SOPS error (for example an unavailable key) aborts the write, so the secrets are never silently stored unencrypted. vals references in the file are resolved as well.
-
-To store the bundle somewhere else, use a [secrets provider](providers.md#secrets-provider).
+TOPF encrypts the file if SOPS is installed and a rule in `.sops.yaml` matches it. Otherwise it is stored in **plain text** and TOPF logs a warning. If the encryption fails, e.g. because of a wrong key, TOPF stops and doesn't write the file.
 
 ### Encrypt the bundle
 
@@ -55,6 +39,54 @@ sops encrypt --in-place secrets.yaml
 ```
 
 Keep the key out of Git and make a backup: without it, you can't decrypt the secrets anymore.
+
+## Secrets in Your Configuration
+
+For example, a patch with the password of a registry, `all/10-registry-auth.yaml`:
+
+```yaml
+apiVersion: v1alpha1
+kind: RegistryAuthConfig
+name: registry.example.com
+username: talos
+password: my-password
+```
+
+### With SOPS
+
+Add a rule to `.sops.yaml`, below the one for `secrets.yaml`. With `encrypted_regex`, only the listed fields are encrypted and the rest stays readable:
+
+```yaml
+creation_rules:
+  - path_regex: secrets\.yaml$
+    age: <your age public key>
+  - encrypted_regex: ^(password|token)$
+    age: <your age public key>
+```
+
+Then encrypt the file. TOPF decrypts it automatically:
+
+```bash
+sops encrypt --in-place all/10-registry-auth.yaml
+```
+
+This also works for `topf.yaml`, but not for [templates](templates.md) (`.tpl`). To use a secret in a template, add it to `data` in `topf.yaml` and encrypt it there.
+
+### With vals
+
+Replace the secret with a reference to where it is stored. The `vals` binary must be installed:
+
+```yaml
+password: ref+vault://secret/data/registry#/password
+```
+
+This works in `topf.yaml`, patches, templates and the output of a [nodes provider](providers.md#nodes-provider). See the [vals documentation](https://github.com/helmfile/vals#supported-backends) for all supported stores.
+
+In a template, the reference can depend on the node, as templates are rendered first:
+
+```yaml
+password: ref+vault://secret/data/{{ .Node.Host }}#/password
+```
 
 ## Redaction
 

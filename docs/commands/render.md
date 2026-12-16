@@ -18,7 +18,7 @@ For each node, `render` assembles the full machine configuration using:
 1. The `schematicId` from `topf.yaml` (falls back to the default no-extensions schematic)
 1. All applicable patches from `all/`, `<role>/`, `class/<class>/` and `node/<host>/`
 
-SOPS-encrypted files are automatically decrypted, and vals references are resolved (see [Secret Resolution](../secrets.md#sops-and-vals)).
+SOPS-encrypted files are automatically decrypted, and vals references are resolved (see [Secret Resolution](../secrets.md#secrets-in-your-configuration)).
 
 Each node's config is written to `<output>/<hostname>.yaml`. If config generation fails for a node (e.g. a template error), the error is reported and the other nodes are still processed.
 
