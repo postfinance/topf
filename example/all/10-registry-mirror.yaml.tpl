@@ -1,3 +1,4 @@
+# only rendered if REGISTRY_MIRROR is set, empty patches are skipped
 {{ if env "REGISTRY_MIRROR" -}}
 apiVersion: v1alpha1
 kind: RegistryMirrorConfig

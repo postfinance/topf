@@ -1,0 +1,5 @@
+# virtual IP shared by the control-plane nodes, used as clusterEndpoint
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: 192.168.122.100
+link: enp0s1
