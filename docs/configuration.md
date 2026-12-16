@@ -24,25 +24,20 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 | ----- | ------- | ----------- |
 | `clusterName` | **required** | Name of the cluster. Also used in the names of the contexts in the generated kubeconfig and talosconfig |
 | `clusterEndpoint` | **required** | URL of the Kubernetes API, e.g. `https://192.168.1.100:6443`. With a single control-plane node, this is the address of that node. With several, use a [virtual IP](https://docs.siderolabs.com/talos/v1.14/networking/advanced/vip), a load balancer or a DNS name that points to all of them |
-| `kubernetesVersion` | bundled version | Kubernetes version in the machine config, i.e. the image versions of the kubelet, API server, scheduler etc. **Changing it and running `topf apply` is not the recommended way to upgrade**, see [Upgrade Kubernetes](kubernetes-upgrade.md) |
-| `talosVersion` | bundled version | Talos version of the nodes, e.g. `1.14.7`. `topf upgrade` rolls out a change, `topf apply` does not. See [Upgrade Talos](upgrading-talos.md) |
+| `kubernetesVersion` | bundled version | Kubernetes version in the machine config, i.e. the image versions of the kubelet, API server, scheduler etc. **Changing it and running `topf apply` is not the recommended way to upgrade**, see [Upgrade Kubernetes](kubernetes-upgrade.md). Should always be set, as the default changes with TOPF updates |
+| `talosVersion` | bundled version | Talos version of the nodes, e.g. `1.14.7`. `topf upgrade` rolls out a change, `topf apply` does not. See [Upgrade Talos](upgrading-talos.md). Should always be set, as the default changes with TOPF updates |
 | `schematicId` | no extensions | System extensions and kernel arguments of the Talos image: a schematic ID of the image factory, or a file such as `"@schematic.yaml"`. Changes are also rolled out by `topf upgrade`. See [Schematics](talos-image.md#schematics) |
 | `platform` | `metal` | Platform the nodes run on, e.g. `metal`, `aws` or `gcp` |
 | `secureboot` | `false` | Use the installer image for Secure Boot |
 | `factory` | `factory.talos.dev` | Image factory to pull the installer image from, e.g. if you host your own |
 | `nodes` | **required** | List of [nodes](#node-fields). Optional if a `nodesProvider` is set |
 | `data` | - | Your own values for use in [templates](templates.md), e.g. `region: eu-west-1` is available as `.Data.region` |
-| `patchesDir` | directory of topf.yaml | Directory with the [patches](configuration-model.md), i.e. the folders `all/`, `control-plane/` etc. |
-| `secretsPath` | `secrets.yaml` | Path of the [secrets bundle](secrets.md#secrets-bundle) |
+| `patchesDir` | directory of topf.yaml | Directory with the [patches](configuration-model.md), i.e. the folders `all/`, `control-plane/` etc. Relative to the directory of `topf.yaml` |
+| `secretsPath` | `secrets.yaml` | Path of the [secrets bundle](secrets.md#secrets-bundle). Relative to the directory of `topf.yaml` |
 | `talosEndpoints` | - | Addresses to reach the Talos API of the nodes through, e.g. a load balancer, if you can't reach them directly. See [Talos API Endpoints](#talos-api-endpoints) |
-| `nodesProvider` | - | Binary that returns additional nodes, see [nodes provider](providers.md#nodes-provider) |
-| `secretsProvider` | - | Binary that stores the secrets bundle instead of `secretsPath`, see [secrets provider](providers.md#secrets-provider) |
-| `healthcheckProvider` | - | Binary that checks the health of the cluster after each changed node, see [healthcheck provider](providers.md#healthcheck-provider) |
-
-Relative paths in `patchesDir` and `secretsPath` are resolved against the directory of `topf.yaml`.
-
-!!! tip
-    Always set `kubernetesVersion` and `talosVersion`. Otherwise they come from the Talos version bundled with TOPF, so after updating TOPF, the next `topf apply` or `topf upgrade` would change the versions of your cluster.
+| `nodesProvider` | - | Optional custom binary that returns a list of nodes. Use it instead of `nodes`, or to add more nodes to it. See [nodes provider](providers.md#nodes-provider) |
+| `secretsProvider` | - | Optional custom binary that reads and stores the secrets bundle, e.g. in Vault. Without it, TOPF reads and writes the file at `secretsPath`. See [secrets provider](providers.md#secrets-provider) |
+| `healthcheckProvider` | - | Optional custom binary that checks the health of the cluster after each changed node. See [healthcheck provider](providers.md#healthcheck-provider) |
 
 ## Node Fields
 
