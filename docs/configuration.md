@@ -31,7 +31,7 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 | `secureboot` | `false` | Use the installer image for [Secure Boot](https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/bare-metal-platforms/secureboot) |
 | `factory` | `factory.talos.dev` | [Image factory](https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory) to pull the installer image from, e.g. if you host your own |
 | `nodes` | **required** | List of [nodes](#node-fields). Optional if a `nodesProvider` is set |
-| `data` | - | Your own values for use in [templates](templates.md), e.g. `region: eu-west-1` is available as `.Data.region` |
+| `data` | - | Your own values for use in [templates](templates.md), as a map. Values can be anything, including lists and nested maps. E.g. `region: eu-west-1` is available as `.Data.region` |
 | `patchesDir` | directory of topf.yaml | Directory with the [patches](configuration-model.md), i.e. the folders `all/`, `control-plane/` etc. Relative to the directory of `topf.yaml` |
 | `secretsPath` | `secrets.yaml` | Path of the [secrets bundle](secrets.md#secrets-bundle). Relative to the directory of `topf.yaml` |
 | `talosEndpoints` | - | Addresses to reach the Talos API of the nodes through, e.g. a load balancer, if you can't reach them directly. See [Talos API Endpoints](#talos-api-endpoints) |
@@ -49,7 +49,7 @@ Each entry in `nodes` has the following fields:
 | `role` | **required** | `control-plane` or `worker` |
 | `ip` | `host` | IP address of the node. Without it, TOPF connects to `host` via DNS |
 | `classes` | - | Groups the node belongs to, e.g. `[gpu]`. Adds the patches from `class/gpu/`, see [merge order](configuration-model.md#merge-order) |
-| `data` | - | Your own values for this node for use in [templates](templates.md), e.g. `rack: A3` is available as `.Node.Data.rack` |
+| `data` | - | Like the cluster field `data`, but for this node. E.g. `rack: A3` is available as `.Node.Data.rack` |
 | `endpoint` | `talosEndpoints`, then `ip` | Address (`host[:port]`) to reach the Talos API of this node, if it differs from `ip`, e.g. behind a port forwarding. See [Talos API Endpoints](#talos-api-endpoints) |
 | `talosVersion`, `schematicId`, `platform`, `secureboot`, `factory` | [cluster field](#cluster-fields) | Override the cluster field of the same name for this node |
 
