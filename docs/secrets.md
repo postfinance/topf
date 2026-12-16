@@ -1,6 +1,14 @@
 # Secrets
 
-TOPF keeps sensitive values out of version control in two ways: encrypt files with [SOPS](https://github.com/getsops/sops), or reference an external store with [vals](https://github.com/helmfile/vals).
+A cluster has two kinds of secrets: the [secrets bundle](#secrets-bundle) with the keys of the cluster, and your own secrets in `topf.yaml` and patches, e.g. a registry password. There are three ways to keep them out of Git in plain text:
+
+| Option | What is in Git | Use it for |
+| ------ | -------------- | ---------- |
+| [SOPS](https://github.com/getsops/sops) | The encrypted secret | Secrets bundle, `topf.yaml`, patches |
+| [vals](https://github.com/helmfile/vals) | A reference to an external store, e.g. Vault | `topf.yaml`, patches, templates |
+| [Secrets provider](providers.md#secrets-provider) | Nothing, your own binary reads and stores it | Secrets bundle |
+
+You can combine them, e.g. a secrets provider for the bundle and vals for your patches.
 
 ## SOPS and vals
 
