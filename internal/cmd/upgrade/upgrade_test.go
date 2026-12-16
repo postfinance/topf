@@ -7,8 +7,11 @@ import (
 	"log/slog"
 	"testing"
 
+	"github.com/cosi-project/runtime/pkg/state"
+	"github.com/cosi-project/runtime/pkg/state/impl/inmem"
 	"github.com/postfinance/topf/internal/progress"
 	talosnodedrain "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/nodedrain"
+	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	"github.com/siderolabs/talos/pkg/reporter"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
@@ -46,4 +49,23 @@ func TestCordonUncordon(t *testing.T) {
 			require.Equal(t, tt.alreadyCordoned, unschedulable())
 		})
 	}
+}
+
+func TestHasKubelet(t *testing.T) {
+	st := state.WrapCore(inmem.NewState())
+
+	// Talos can set the node name without a kubelet
+	nodename := k8s.NewNodename(k8s.NamespaceName, k8s.NodenameID)
+	nodename.TypedSpec().Nodename = "node1"
+	require.NoError(t, st.Create(t.Context(), nodename))
+
+	kubelet, err := hasKubelet(t.Context(), st)
+	require.NoError(t, err)
+	require.False(t, kubelet)
+
+	require.NoError(t, st.Create(t.Context(), k8s.NewKubeletConfig(k8s.NamespaceName, k8s.KubeletID)))
+
+	kubelet, err = hasKubelet(t.Context(), st)
+	require.NoError(t, err)
+	require.True(t, kubelet)
 }

@@ -17,6 +17,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/cosi-project/runtime/pkg/safe"
+	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/postfinance/topf/internal/interactive"
 	"github.com/postfinance/topf/internal/nodepool"
 	"github.com/postfinance/topf/internal/progress"
@@ -28,6 +30,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/client"
 	"github.com/siderolabs/talos/pkg/machinery/constants"
+	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/siderolabs/talos/pkg/reporter"
 	corev1 "k8s.io/api/core/v1"
@@ -356,6 +359,19 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 	}
 	defer nodeClient.Close()
 
+	if opts.Drain {
+		kubelet, err := hasKubelet(ctx, nodeClient.State())
+		if err != nil {
+			return err
+		}
+
+		if !kubelet {
+			p.Info("node has no kubelet, skipping drain")
+
+			opts.Drain = false
+		}
+	}
+
 	k8sNodeName := ""
 
 	if opts.Drain || (opts.Stage && hasStagePatch(opts.stagePatch)) {
@@ -424,22 +440,9 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 	p.Done("node stable")
 
 	if opts.Drain {
-		uncordonClientset, err := newK8sClientset(ctx, t, p)
-		if err != nil {
-			return fmt.Errorf("creating kubernetes client for uncordon: %w", err)
+		if err := uncordonNode(ctx, t, k8sNodeName, p); err != nil {
+			return err
 		}
-
-		uncordonReport := func(u reporter.Update) {
-			p.Running("uncordon: " + u.Message)
-		}
-
-		if err := talosnodedrain.Uncordon(ctx, uncordonClientset, k8sNodeName, uncordonReport); err != nil {
-			p.Fail("uncordoning node failed")
-
-			return fmt.Errorf("uncordoning node: %w", err)
-		}
-
-		p.Done("kubernetes node uncordoned")
 	}
 
 	return nil
@@ -510,6 +513,21 @@ func newK8sClientset(ctx context.Context, t topf.Topf, p progress.Progress) (kub
 	return clientset, nil
 }
 
+// hasKubelet reports whether the node runs a kubelet. Talos creates the
+// KubeletConfig resource only if Kubernetes is configured on the node.
+func hasKubelet(ctx context.Context, st state.State) (bool, error) {
+	_, err := safe.StateGetByID[*k8s.KubeletConfig](ctx, st, k8s.KubeletID)
+	if state.IsNotFoundError(err) {
+		return false, nil
+	}
+
+	if err != nil {
+		return false, fmt.Errorf("getting kubelet config: %w", err)
+	}
+
+	return true, nil
+}
+
 func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName string, p progress.Progress) error {
 	clientset, err := newK8sClientset(ctx, t, p)
 	if err != nil {
@@ -544,6 +562,27 @@ func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName strin
 	}
 
 	p.Done("kubernetes node drained (forced)")
+
+	return nil
+}
+
+func uncordonNode(ctx context.Context, t topf.Topf, k8sNodeName string, p progress.Progress) error {
+	clientset, err := newK8sClientset(ctx, t, p)
+	if err != nil {
+		return fmt.Errorf("creating kubernetes client for uncordon: %w", err)
+	}
+
+	report := func(u reporter.Update) {
+		p.Running("uncordon: " + u.Message)
+	}
+
+	if err := talosnodedrain.Uncordon(ctx, clientset, k8sNodeName, report); err != nil {
+		p.Fail("uncordoning node failed")
+
+		return fmt.Errorf("uncordoning node: %w", err)
+	}
+
+	p.Done("kubernetes node uncordoned")
 
 	return nil
 }
