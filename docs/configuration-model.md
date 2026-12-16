@@ -11,10 +11,7 @@ Patches are applied in the following order:
 1. **`class/<class>/`** — applied to nodes listing that class in their `classes`, in the order listed
 1. **`node/<host>/`** — applied only to that specific node
 
-!!! tip
-    The per-host directory is `node/` (singular), not `nodes/` as each `<host>/` subfolder targets a single node at a time.
-
-Classes group nodes that share traits beyond their role, e.g. a hardware type or the presence of a GPU. Unlike the other folders, a class folder must exist: a class without a matching `class/<class>/` folder is reported as an error, to catch typos.
+Classes group nodes that share traits beyond their role, e.g. a hardware type or the presence of a GPU.
 
 Within each folder, patches are applied in **lexicographical order**. Later patches take precedence over earlier ones when the same field is set. This layering is useful for per-node overrides — for example, pinning a different [Talos version](talos-image.md#per-node-override) on a single host.
 
@@ -42,19 +39,33 @@ A typical cluster folder looks like this:
 !!! tip
     Prefix patch filenames with a number (e.g. `01-`, `02-`) to make the merge order explicit and predictable.
 
-## Patch Formats
+## Patch Files
 
-Patches can be provided in several formats:
+Patches are files ending in `.yaml` or `.yml`. Add `.tpl` (e.g. `01-hostname.yaml.tpl`) to use them as [templates](templates.md). A file can contain several documents, separated by `---`.
 
-| Extension            | Format                             |
-| -------------------- | ---------------------------------- |
-| `.yaml` / `.yml`     | Strategic merge patch              |
-| `.yaml.tpl` / `.yml.tpl` | Strategic merge patch rendered as a [Go template](templates.md) |
+All other files are ignored. To disable a patch, rename it, e.g. to `01-vip.yaml.bak`. Empty patches are skipped, e.g. if a template renders to nothing.
 
-!!! warning
-    JSON patches (RFC 6902) are **not supported**. They have been deprecated in Talos starting from v1.12.
+## Deleting Configuration
 
-Empty patches (comments only, whitespace, `{}`, `[]`, `null`) are automatically skipped.
+Patches can also remove something from the configuration with `$patch: delete`, either a whole document or a single field. For example, to use another CNI than Flannel:
+
+```yaml
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+```
+
+Or to remove a label that Talos sets on control-plane nodes by default:
+
+```yaml
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.kubernetes.io/exclude-from-external-load-balancers:
+    $patch: delete
+```
+
+See the [Talos documentation](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching#patch-machine-configuration-using-strategic-merge-patches) for details.
 
 ## Common Patches
 
