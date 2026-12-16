@@ -28,6 +28,29 @@ Upgrade one minor version at a time, check that TOPF [supports](talos-image.md#s
 
 Changing the [schematic](talos-image.md#schematics), e.g. to add a system extension, works the same way.
 
+## If the config format changes
+
+Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a [template](templates.md) that checks which version the node is running. For example, Talos 1.14 introduced `UnattendedInstallConfig` for the install disk:
+
+```yaml
+{{ if semverCompare ">= 1.14.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -}}
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/vda"
+  wipe: false
+{{- else -}}
+machine:
+  install:
+    disk: /dev/vda
+{{- end }}
+```
+
+Don't check `.TalosVersion` alone: that's the new version from `topf.yaml`, even for nodes that aren't upgraded yet. It's only the fallback for `topf render`, which doesn't connect to the nodes.
+
+Once all nodes are upgraded, you can remove the old format.
+
 ## Try it on one node first
 
 ```bash

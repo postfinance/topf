@@ -96,6 +96,8 @@ Templates can use all values from `topf.yaml` and the node they are rendered for
 
 These fields contain what the running node reports. They are set by `apply`, `upgrade`, `reset` and `render --online`, and empty if the node can't be reached or with a plain `render`.
 
+The Talos version is especially useful for upgrades where the config format changes, see [the example in the upgrade guide](upgrading-talos.md#if-the-config-format-changes).
+
 | Field | Description |
 | ----- | ----------- |
 | `.Node.RuntimeData.TalosVersion` | Talos version the node is running, without `v` prefix |
