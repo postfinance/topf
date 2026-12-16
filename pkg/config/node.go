@@ -34,8 +34,13 @@ type Node struct {
 	Factory string `yaml:"factory,omitempty"`
 	// Platform overrides the cluster-level platform identifier for this node
 	Platform string `yaml:"platform,omitempty"`
-	// SecureBoot enables the secure boot installer variant for this node
+	// SecureBoot overrides the cluster-level secure boot setting for this node.
+	// Use SecureBootEnabled for the effective value.
 	SecureBoot bool `yaml:"secureboot,omitempty"`
+
+	// secureBootSet tells an explicit false from an unset SecureBoot. SecureBoot
+	// is not a pointer, as templates treat a pointer to false as true.
+	secureBootSet bool
 }
 
 // Address returns the address the cluster knows the node by (talosctl
@@ -54,6 +59,16 @@ func (n *Node) Endpoint() string {
 	return cmp.Or(n.APIEndpoint, n.Address())
 }
 
+// SecureBootEnabled returns the node's own secure boot setting if set,
+// otherwise the cluster-level one.
+func (n *Node) SecureBootEnabled(cluster bool) bool {
+	if n.secureBootSet {
+		return n.SecureBoot
+	}
+
+	return n.SecureBoot || cluster
+}
+
 // UnmarshalYAML implements yaml.Unmarshaler and performs additional validation
 func (n *Node) UnmarshalYAML(yamlNode *yaml.Node) error {
 	type raw Node
@@ -61,6 +76,16 @@ func (n *Node) UnmarshalYAML(yamlNode *yaml.Node) error {
 	if err := yamlNode.Decode((*raw)(n)); err != nil {
 		return err
 	}
+
+	var explicit struct {
+		SecureBoot *bool `yaml:"secureboot"`
+	}
+
+	if err := yamlNode.Decode(&explicit); err != nil {
+		return err
+	}
+
+	n.secureBootSet = explicit.SecureBoot != nil
 
 	if n.Host == "" {
 		return errors.New("node 'host' can't be empty")
