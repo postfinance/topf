@@ -27,9 +27,9 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 | `kubernetesVersion` | bundled version | Kubernetes version in the machine config, i.e. the image versions of the kubelet, API server, scheduler etc. **Changing it and running `topf apply` is not the recommended way to upgrade**, see [Upgrade Kubernetes](kubernetes-upgrade.md). Should always be set, as the default changes with TOPF updates |
 | `talosVersion` | bundled version | Talos version of the nodes, e.g. `1.14.7`. `topf upgrade` rolls out a change, `topf apply` does not. See [Upgrade Talos](upgrading-talos.md). Should always be set, as the default changes with TOPF updates |
 | `schematicId` | no extensions | System extensions and kernel arguments of the Talos image: a schematic ID of the image factory, or a file such as `"@schematic.yaml"`. Changes are also rolled out by `topf upgrade`. See [Schematics](talos-image.md#schematics) |
-| `platform` | `metal` | Platform the nodes run on, e.g. `metal`, `aws` or `gcp` |
-| `secureboot` | `false` | Use the installer image for Secure Boot |
-| `factory` | `factory.talos.dev` | Image factory to pull the installer image from, e.g. if you host your own |
+| `platform` | `metal` | Platform the nodes run on, e.g. `metal`, `aws` or `gcp`. See [platforms](https://docs.siderolabs.com/talos/v1.14/learn-more/talos-platform-configuration) in the Talos docs |
+| `secureboot` | `false` | Use the installer image for [Secure Boot](https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/bare-metal-platforms/secureboot) |
+| `factory` | `factory.talos.dev` | [Image factory](https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory) to pull the installer image from, e.g. if you host your own |
 | `nodes` | **required** | List of [nodes](#node-fields). Optional if a `nodesProvider` is set |
 | `data` | - | Your own values for use in [templates](templates.md), e.g. `region: eu-west-1` is available as `.Data.region` |
 | `patchesDir` | directory of topf.yaml | Directory with the [patches](configuration-model.md), i.e. the folders `all/`, `control-plane/` etc. Relative to the directory of `topf.yaml` |
