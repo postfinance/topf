@@ -279,8 +279,7 @@ func plan(logger *slog.Logger, nodes []*topf.Node, opts Options) (worklist []*to
 			return nil, fmt.Errorf("couldn't extract schematic and version from installer image '%s': %w", installerImage, err)
 		}
 
-		nodeNeedsUpgrade := node.RunningVersion() != talosVersion || node.RunningSchematic() != schematic
-		if !nodeNeedsUpgrade {
+		if !needsUpgrade(node.RunningSchematic(), node.RunningVersion(), schematic, talosVersion) {
 			logger.Info("no upgrade required")
 			continue
 		}
@@ -732,19 +731,23 @@ func runUpgrade(ctx context.Context, c *client.Client, containerdInstance *commo
 	}
 }
 
-func extractSchematicAndVersion(input string) (schematic, version string, err error) {
-	// Pattern matches: */<schematic>:v<version>
-	pattern := `^.*/([a-zA-Z0-9]+):v?(.+)$`
+// installerImagePattern matches <repository>:v<version>, optionally followed by a
+// digest. Image factory repositories end with the schematic ID.
+var installerImagePattern = regexp.MustCompile(`^(?:.+/)?(?:([0-9a-f]{64})|[^/:@]+):v?([^/:@]+)(?:@.+)?$`)
 
-	re := regexp.MustCompile(pattern)
-	matches := re.FindStringSubmatch(input)
-
-	if len(matches) != 3 {
-		return "", "", errors.New("invalid format: expected */<schematic>:v?<version>")
+// extractSchematicAndVersion returns an empty schematic for custom images, which
+// are not built by the image factory.
+func extractSchematicAndVersion(image string) (schematic, version string, err error) {
+	matches := installerImagePattern.FindStringSubmatch(image)
+	if matches == nil {
+		return "", "", errors.New("invalid format: expected <repository>:v<version>")
 	}
 
-	schematic = matches[1]
-	version = matches[2]
+	return matches[1], matches[2], nil
+}
 
-	return schematic, version, nil
+// needsUpgrade compares what a node runs with its installer image. For a custom
+// image, whose schematic is unknown (empty), only the version is compared.
+func needsUpgrade(runningSchematic, runningVersion, schematic, version string) bool {
+	return runningVersion != version || (schematic != "" && runningSchematic != schematic)
 }
