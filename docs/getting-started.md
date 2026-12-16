@@ -2,11 +2,7 @@
 
 ## Supported Versions
 
-| TOPF Version  | Talos Version |
-| ------------- | ------------- |
-| v0.x (latest) | v1.13.x       |
-
-TOPF is built against the Talos v1.13 machinery libraries.
+TOPF is built against the Talos v1.14 machinery libraries. Installing Talos v1.13 and v1.14, and upgrading from v1.13 to v1.14, is covered by end-to-end tests.
 
 ## Installation
 

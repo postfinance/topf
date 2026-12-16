@@ -20,6 +20,8 @@ clusterName: prod-cluster-01
 clusterEndpoint: https://10.0.0.100:6443
 kubernetesVersion: 1.32.8
 
+patchesDir: config # cloned by the pipeline
+
 nodesProvider: custom-binary
 secretsProvider: custom-binary
 
@@ -38,7 +40,9 @@ A CI step clones the referenced config repo before `topf apply` runs:
 
 ```bash
 # Pull versioned configuration
-git clone --branch "${CONFIG_REF}" "https://${CONFIG_REPO}" .
+CONFIG_REPO=$(yq '.data.configSource.repo' topf.yaml)
+CONFIG_REF=$(yq '.data.configSource.ref' topf.yaml)
+git clone --branch "$CONFIG_REF" "https://$CONFIG_REPO" config
 
 # Apply
 topf apply --confirm=false

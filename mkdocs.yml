@@ -43,6 +43,7 @@ nav:
       - Reset: commands/reset.md
       - Render: commands/render.md
       - Nodes: commands/nodes.md
+      - Schematic IDs: commands/schematic-ids.md
       - Clusterinfo: commands/clusterinfo.md
       - Secrets: commands/secrets.md
       - Kubeconfig: commands/kubeconfig.md

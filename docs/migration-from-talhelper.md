@@ -146,7 +146,7 @@ data:
 cluster:
   apiServer:
     certSANs:
-      - { { .Data.additionalControlPlaneEndpoint } }
+      - {{ .Data.additionalControlPlaneEndpoint }}
 ```
 
 No separate secrets file needed — sensitive values can live directly in `topf.yaml` under `data`, encrypted with SOPS, or be referenced via [vals](https://github.com/helmfile/vals) (see [Secret Resolution](configuration-model.md#secret-resolution)).

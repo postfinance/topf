@@ -16,7 +16,7 @@ For each node, `render` assembles the full machine configuration using:
 
 1. The Talos version for config generation (fallback chain: running version from `--online` → node `talosVersion` → `talosVersion` from `topf.yaml` → bundled Talos version)
 1. The `schematicId` from `topf.yaml` (falls back to the default no-extensions schematic)
-1. All applicable patches from `all/`, `<role>/`, and `node/<host>/`
+1. All applicable patches from `all/`, `<role>/`, `class/<class>/` and `node/<host>/`
 
 SOPS-encrypted files are automatically decrypted, and vals references are resolved (see [Secret Resolution](../configuration-model.md#secret-resolution)).
 
