@@ -1,6 +1,11 @@
 # Templates
 
-Files ending in `.yaml.tpl` ([patches](configuration-model.md)) or `.tpl` ([schematics](talos-image.md#schematics)) are rendered as Go templates. They receive the complete `topf.yaml` configuration plus the node being rendered. Use Go field names, not YAML keys (e.g. `.Node.SchematicID`, not `.Node.schematicId`).
+Files ending in `.tpl` are rendered as Go templates, separately for each node. This works for:
+
+- [Patches](configuration-model.md), e.g. `all/01-hostname.yaml.tpl`
+- [Schematic files](talos-image.md#schematics), e.g. `schematic.yaml.tpl`
+
+Templates can use all values from `topf.yaml` and the node they are rendered for. The names are those of the Go fields, not the YAML keys, e.g. `.Node.SchematicID` instead of `.Node.schematicId`.
 
 | Field | Description |
 | ------- | ------------- |
