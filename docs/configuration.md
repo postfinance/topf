@@ -1,6 +1,6 @@
 # topf.yaml
 
-The `topf.yaml` file describes your cluster: its name, its versions and its nodes. Everything else about the machine configuration goes into [patches](configuration-model.md), which are in the same directory by default.
+The `topf.yaml` file describes your cluster: its name, its versions and its nodes. Everything else about the machine configuration goes into [patches](configuration-model.md), in subfolders next to `topf.yaml` such as `all/` or `control-plane/`.
 
 A minimal example:
 
