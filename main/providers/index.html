@@ -1300,6 +1300,7 @@
 
 <h1 id="dynamic-providers">Dynamic Providers</h1>
 <p>TOPF supports external provider binaries to dynamically supply nodes and secrets instead of relying solely on static configuration, and to check health between nodes.</p>
+<p>A provider is either a name that is looked up in <code>PATH</code> (<code>my-provider</code>) or a path. Relative paths (<code>./my-provider</code>) are resolved against the directory of <code>topf.yaml</code>.</p>
 <h2 id="nodes-provider">Nodes Provider</h2>
 <p>By default, nodes are defined statically in <code>topf.yaml</code>. When <code>nodesProvider</code> is set, TOPF executes the binary to fetch additional nodes which are <strong>merged</strong> with the static ones.</p>
 <h3 id="binary-contract">Binary Contract</h3>
