@@ -49,6 +49,8 @@ nodes:
     role: control-plane
 ```
 
+With a single control-plane node, `clusterEndpoint` is the address of that node. With several, use a virtual IP or a load balancer in front of them, as it is tedious to change later.
+
 See [Talos Version & Image](talos-image.md) to add system extensions.
 
 ### 2. Add a patch
@@ -66,13 +68,24 @@ provisioning:
   wipe: false
 ```
 
+Replace `/dev/vda` with the disk of your machine, e.g. `/dev/sda` or `/dev/nvme0n1`. To list the disks:
+
+```bash
+talosctl get disks --insecure --nodes 192.168.1.100
+```
+
 ### 3. Create the cluster
 
 ```bash
 topf apply --auto-bootstrap
 ```
 
-[`topf apply`](commands/apply.md) installs Talos on the node and bootstraps etcd. It also generates the [secrets bundle](secrets.md#secrets-bundle) `secrets.yaml`. Keep it safe and don't commit it unencrypted.
+[`topf apply`](commands/apply.md) generates the [secrets bundle](secrets.md#secrets-bundle) `secrets.yaml`, installs Talos on the node and bootstraps etcd. It asks for confirmation before generating the secrets and before applying the configuration.
+
+It takes a few minutes until the cluster is up. Check the state of the node with [`topf nodes`](commands/nodes.md).
+
+!!! warning
+    `secrets.yaml` gives full access to the cluster. Keep it safe and don't commit it unencrypted.
 
 ### 4. Access the cluster
 
