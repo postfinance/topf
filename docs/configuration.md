@@ -68,7 +68,7 @@ Endpoints work like in `talosctl`: TOPF connects to the endpoint (`--endpoints`)
 
 - With an endpoint, the node that forwards the request must be able to resolve and reach the `ip` or `host`. Your machine doesn't need to.
 - Nodes in maintenance mode can't be reached through other nodes. TOPF must reach them directly, at their own `endpoint`, `ip` or `host`.
-- The host of the endpoint must be in the Talos API certificate (`machine.certSANs`). Node IPs, hostnames and `127.0.0.1` are included by default.
+- If the endpoint is a load balancer or another address that the nodes don't know about, add it to `machine.certSANs` with a [patch](configuration-model.md) on the nodes behind it. Otherwise the connection fails with a certificate error. The IPs and hostnames of the nodes work without this.
 - The port defaults to `50000`.
 
 ## Full Example
