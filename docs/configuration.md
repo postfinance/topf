@@ -20,38 +20,43 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 
 ## Cluster Fields
 
-| Field               | Required | Default | Description                                                                              |
-| ------------------- | -------- | ------- | ---------------------------------------------------------------------------------------- |
-| `clusterName`       | Yes      | -       | Name of the Kubernetes cluster                                                           |
-| `clusterEndpoint`   | Yes      | -       | Kubernetes API endpoint URL                                                              |
-| `kubernetesVersion` | Yes      | -       | Kubernetes version to install                                                            |
-| `talosEndpoints`    | No       | -       | Talos API endpoints (`host[:port]`) routing to the nodes, see [Talos API endpoints](#talos-api-endpoints) |
-| `talosVersion`      | No       | bundled Talos version | Talos version to install, see [Talos Version & Image](talos-image.md). Can be overridden per node |
-| `schematicId`       | No       | default (no extensions) | Talos image factory schematic ID. Can be a hash string or an `@`-prefixed path to a schematic file (see [Schematics](talos-image.md#schematics)). Can be overridden per node |
-| `factory`           | No       | `factory.talos.dev` | Talos image factory address. Can be overridden per node |
-| `platform`          | No       | `metal` | Talos platform identifier (e.g. `metal`, `aws`, `gcp`). Can be overridden per node |
-| `secureboot`        | No       | `false` | Use the secure boot installer variant (`<platform>-installer-secureboot`). Can be overridden per node |
-| `patchesDir`        | No       | directory of topf.yaml | Directory containing patch files and node-specific configurations. Relative paths are resolved against the directory containing topf.yaml |
-| `secretsPath`       | No       | `secrets.yaml` next to topf.yaml | Path to secrets.yaml. Relative paths are resolved against the directory containing topf.yaml |
-| `secretsProvider`   | No       | -       | Path to binary that manages secrets.yaml                                                 |
-| `nodesProvider`     | No       | -       | Path to binary that provides additional nodes                                            |
-| `healthcheckProvider` | No     | -       | Path to binary that checks health after each changed node, see [healthcheck provider](providers.md#healthcheck-provider) |
-| `data`              | No       | -       | Arbitrary key-value data for use in [patch templates](templates.md) |
-| `nodes`             | Yes      | -       | List of [nodes](#node-fields) in the cluster                                             |
+| Field | Default | Description |
+| ----- | ------- | ----------- |
+| `clusterName` | **required** | Name of the cluster. Also used in the names of the contexts in the generated kubeconfig and talosconfig |
+| `clusterEndpoint` | **required** | URL of the Kubernetes API, e.g. `https://192.168.1.100:6443`. With a single control-plane node, this is the address of that node. With several, use a [virtual IP](https://docs.siderolabs.com/talos/v1.14/networking/advanced/vip), a load balancer or a DNS name that points to all of them |
+| `kubernetesVersion` | bundled version | Kubernetes version in the machine config, i.e. the image versions of the kubelet, API server, scheduler etc. **Changing it and running `topf apply` is not the recommended way to upgrade**, see [Upgrade Kubernetes](kubernetes-upgrade.md) |
+| `talosVersion` | bundled version | Talos version of the nodes, e.g. `1.14.7`. `topf upgrade` rolls out a change, `topf apply` does not. See [Upgrade Talos](upgrading-talos.md) |
+| `schematicId` | no extensions | System extensions and kernel arguments of the Talos image: a schematic ID of the image factory, or a file such as `"@schematic.yaml"`. Changes are also rolled out by `topf upgrade`. See [Schematics](talos-image.md#schematics) |
+| `platform` | `metal` | Platform the nodes run on, e.g. `metal`, `aws` or `gcp` |
+| `secureboot` | `false` | Use the installer image for Secure Boot |
+| `factory` | `factory.talos.dev` | Image factory to pull the installer image from, e.g. if you host your own |
+| `nodes` | **required** | List of [nodes](#node-fields). Optional if a `nodesProvider` is set |
+| `data` | - | Your own values for use in [templates](templates.md), e.g. `region: eu-west-1` is available as `.Data.region` |
+| `patchesDir` | directory of topf.yaml | Directory with the [patches](configuration-model.md), i.e. the folders `all/`, `control-plane/` etc. |
+| `secretsPath` | `secrets.yaml` | Path of the [secrets bundle](secrets.md#secrets-bundle) |
+| `talosEndpoints` | - | Addresses to reach the Talos API of the nodes through, e.g. a load balancer, if you can't reach them directly. See [Talos API Endpoints](#talos-api-endpoints) |
+| `nodesProvider` | - | Binary that returns additional nodes, see [nodes provider](providers.md#nodes-provider) |
+| `secretsProvider` | - | Binary that stores the secrets bundle instead of `secretsPath`, see [secrets provider](providers.md#secrets-provider) |
+| `healthcheckProvider` | - | Binary that checks the health of the cluster after each changed node, see [healthcheck provider](providers.md#healthcheck-provider) |
+
+Relative paths in `patchesDir` and `secretsPath` are resolved against the directory of `topf.yaml`.
+
+!!! tip
+    Always set `kubernetesVersion` and `talosVersion`. Otherwise they come from the Talos version bundled with TOPF, so after updating TOPF, the next `topf apply` or `topf upgrade` would change the versions of your cluster.
 
 ## Node Fields
 
-Each entry in the `nodes` list has the following fields:
+Each entry in `nodes` has the following fields:
 
-| Field          | Required | Description                                                                                                     |
-| -------------- | -------- | --------------------------------------------------------------------------------------------------------------- |
-| `host`         | Yes      | Name of the node. Can be a FQDN or short name. Used for display, logging, `--nodes-filter`, `node/<host>` patches, and as address if `ip` is not set |
-| `ip`           | No       | IP address of the node, used as its address instead of resolving `host` via DNS                                  |
-| `endpoint`     | No       | Talos API endpoint (`host[:port]`) of the node, see [Talos API endpoints](#talos-api-endpoints). Overrides `talosEndpoints`. Defaults to `ip`, then `host` |
-| `role`         | Yes      | Role of the node: `control-plane` or `worker`                                                                   |
-| `classes`      | No       | List of classes; patches from `class/<class>/` are applied after role patches (see [merge order](configuration-model.md#merge-order)) |
-| `talosVersion`, `schematicId`, `factory`, `platform`, `secureboot` | No | Override the [cluster field](#cluster-fields) of the same name for this node |
-| `data`         | No       | Arbitrary key-value data for use in [patch templates](templates.md) via `.Node.Data.<key>` |
+| Field | Default | Description |
+| ----- | ------- | ----------- |
+| `host` | **required** | Name of the node, short or fully qualified. Used in the output, for [`--nodes-filter`](commands/global-flags.md#filtering-nodes) and for patches in `node/<host>/`. Not set as hostname automatically, see [Hostname](configuration-model.md#hostname) |
+| `role` | **required** | `control-plane` or `worker` |
+| `ip` | `host` | IP address of the node. Without it, TOPF connects to `host` via DNS |
+| `classes` | - | Groups the node belongs to, e.g. `[gpu]`. Adds the patches from `class/gpu/`, see [merge order](configuration-model.md#merge-order) |
+| `data` | - | Your own values for this node for use in [templates](templates.md), e.g. `rack: A3` is available as `.Node.Data.rack` |
+| `endpoint` | `talosEndpoints`, then `ip` | Address (`host[:port]`) to reach the Talos API of this node, if it differs from `ip`, e.g. behind a port forwarding. See [Talos API Endpoints](#talos-api-endpoints) |
+| `talosVersion`, `schematicId`, `platform`, `secureboot`, `factory` | [cluster field](#cluster-fields) | Override the cluster field of the same name for this node |
 
 ## Talos API Endpoints
 
@@ -65,12 +70,11 @@ Topf connects to a node's `endpoint`. If `talosEndpoints` is set, it connects to
 ## Full Example
 
 ```yaml
-# Required fields
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
 kubernetesVersion: 1.37.1
 
-# Optional: Talos version and schematic for installer image generation
+# Talos version and system extensions
 talosVersion: 1.14.7
 schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 
