@@ -1,81 +1,73 @@
 # Talos Version & Image
 
-Each node is installed and upgraded with an installer image. It determines the Talos version and the system extensions of the node.
-
-## Supported versions
-
-TOPF is built against the Talos v1.14 machinery libraries. Installing Talos v1.13 and v1.14, and upgrading from v1.13 to v1.14, is covered by end-to-end tests.
-
-## Version and schematic
-
-Set `talosVersion` and optionally `schematicId` in `topf.yaml`:
+Talos is installed and upgraded with an installer image. It contains the Talos version and the system extensions of the node. TOPF builds the name of the image from `topf.yaml`:
 
 ```yaml
 talosVersion: 1.14.7
-schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
+schematicId: "@schematic.yaml"
 ```
 
-This generates `factory.talos.dev/metal-installer/<schematicId>:v<talosVersion>` as the base installer image. Since this patch is applied first, any subsequent installer image patch (shared or node-level) will override it. The factory and platform can be customized via `factory` and `platform` in `topf.yaml` (or per node).
-
-To roll out a new version, see [Upgrade Talos](upgrading-talos.md).
+Without a `schematicId`, nodes get Talos without any extensions. To roll out a change of the version or the schematic, see [Upgrade Talos](upgrading-talos.md).
 
 ## Schematics
 
-Instead of hard-coding a schematic ID hash, you can reference a schematic definition file using the `@` prefix:
+A schematic lists what the [image factory](https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory) adds to the Talos image, such as system extensions and kernel arguments. For example, `schematic.yaml` next to `topf.yaml`:
+
+```yaml
+customization:
+  extraKernelArgs:
+    - net.ifnames=0
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/iscsi-tools
+      - siderolabs/qemu-guest-agent
+```
+
+Reference it in `topf.yaml` with an `@`:
 
 ```yaml
 schematicId: "@schematic.yaml"
 ```
 
-Topf will:
+### Register new schematics
 
-1. Read the file (relative to the directory containing topf.yaml) with secrets resolved like patches (see [Secrets](secrets.md#secrets-in-your-configuration))
-1. If the path ends in `.tpl`, render it through Go templates with the same data available as [patch templates](templates.md)
-1. Compute the schematic ID locally from the canonical YAML representation
-1. Use the schematic ID for config generation and installer image URLs
+The image factory can only build images for schematics it knows. Register a schematic once after creating or changing it:
 
-This allows you to define your extensions declaratively:
-
-`schematic.yaml`:
-
-```yaml
-customization:
-  systemExtensions:
-    officialExtensions:
-      - siderolabs/qemu-guest-agent
-      - siderolabs/nvidia-container-toolkit
+```bash
+topf schematic-ids --submit-to-factory
 ```
 
-For templated schematics (`.yaml.tpl`), the full [patch context](templates.md) is available:
+You can also add `--submit-to-factory` to any other command, e.g. `topf apply`. Without it, TOPF only calculates the ID of the schematic and doesn't contact the factory.
 
-`schematic.yaml.tpl`:
+To check if the factory knows a schematic, run `curl https://factory.talos.dev/schematics/<id>`.
+
+### Different schematics per node
+
+Either set another `schematicId` on the [node](#per-node-override), or use a [template](templates.md), e.g. `schematic.yaml.tpl`:
 
 ```yaml
 customization:
   systemExtensions:
     officialExtensions:
       - siderolabs/qemu-guest-agent
-      {{- if eq .Node.Role "worker" }}
-      - siderolabs/nvidia-container-toolkit
+      {{- if has "storage" .Node.Classes }}
+      - siderolabs/iscsi-tools
       {{- end }}
 ```
 
-By default, schematic IDs are computed locally without network calls. This works for any schematic that has already been registered with the image factory, since the ID is a deterministic hash of the canonical YAML.
+The [example cluster](https://github.com/postfinance/topf/tree/main/example) uses this to install the NVIDIA drivers only on nodes with a GPU.
 
-For **new** schematics that the factory has never seen, you must use the global flag `--submit-to-factory` to register them — the factory cannot build images for an ID it doesn't know about. After the initial submission, local computation works for subsequent runs.
+### Use a schematic ID
 
-!!! tip
-    You can check whether a schematic is already known to the factory:
+If you already have the ID of a schematic, e.g. from the [image factory website](https://factory.talos.dev), you can use it directly:
 
-    ```bash
-    curl https://factory.talos.dev/schematics/<id>
-    ```
-
-    Returns the schematic YAML if found, or `schematic not found` if unknown.
+```yaml
+schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
+```
 
 ## Per-node override
 
-Every field can also be set on a single node, e.g. to try out a new version:
+`talosVersion`, `schematicId`, `platform`, `secureboot` and `factory` can also be set on a single node, e.g. to try out a new version:
 
 ```yaml
 nodes:
@@ -85,27 +77,26 @@ nodes:
     talosVersion: 1.14.7
 ```
 
-## Installer image patch
+## Custom images
 
-Alternatively, manage the installer image explicitly via a patch. The target image for each node comes from the installer image field in the assembled node configuration (i.e. the last patch takes precedence). For example:
-
-`all/00-install.yaml`:
+To use an image that isn't built by the image factory, e.g. with your own kernel, set it in a [patch](configuration-model.md). It takes precedence over the image from `topf.yaml`:
 
 ```yaml
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 installer:
-  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0
+  image: ghcr.io/acme/talos-installer:v1.14.7
 ```
 
-As [patches](configuration-model.md) of a single node are merged last, a patch in `node/<host>/` overrides the image only for that host.
+The tag must be the Talos version. You can also pin the image by digest (`...:v1.14.7@sha256:...`).
 
-## Custom images
+!!! warning
+    `topf upgrade` only compares the Talos version of custom images. If the node already runs that version, e.g. because you only rebuilt the image, install it with `talosctl`:
 
-Images that are not built by the image factory work as well, e.g. `ghcr.io/acme/talos-installer:v1.14.0` with a custom kernel or your own extensions. Their tag must be the Talos version. As they have no schematic ID, only the version is compared: `topf upgrade` doesn't install the image if the node already runs that Talos version, e.g. after switching to a custom image or rebuilding it. Install it with `talosctl` instead:
+    ```bash
+    talosctl upgrade -n <node> --image ghcr.io/acme/talos-installer:v1.14.7
+    ```
 
-```bash
-talosctl upgrade -n <node> --image ghcr.io/acme/talos-installer:v1.14.0
-```
+## Supported versions
 
-An image can be pinned by digest in addition to the tag (`...:v1.14.0@sha256:...`). The digest is not used to decide whether a node needs an upgrade.
+TOPF is built for Talos v1.14. Installing Talos v1.13 and v1.14, and upgrading from v1.13 to v1.14, is covered by end-to-end tests.
