@@ -534,6 +534,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#custom-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom images
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#per-node-override" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1098,6 +1109,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#custom-images" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Custom images
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#per-node-override" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1242,7 +1264,7 @@
 <h2 id="behavior">Behavior</h2>
 <ol>
 <li><strong>Pre-flight checks</strong>: Ensures all nodes are reachable, in a processable stage (<code>running</code> or <code>booting</code>; a node in <code>maintenance</code> needs its config applied first — see <code>topf apply</code>), and ready (readiness check skipped with <code>--allow-not-ready</code>)</li>
-<li><strong>Version comparison</strong>: Extracts schematic and version from the installer image and only upgrades nodes where either differs from the current state</li>
+<li><strong>Version comparison</strong>: Extracts schematic and version from the installer image and only upgrades nodes where either differs from the current state (see <a href="#custom-images">custom images</a> for images without a schematic)</li>
 <li><strong>Per-node confirmation</strong>: Before each upgrade (unless <code>--confirm=false</code>, see <a href="../../configuration/#global-flags">global flags</a>)</li>
 <li><strong>API selection</strong>: Per node, if the running Talos version is &gt;= 1.13.0, the modern flow (a) is used; otherwise the legacy flow (b) is used</li>
 </ol>
@@ -1290,58 +1312,63 @@ the node's version.</p>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">install</span><span class="p">:</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.12.0</span>
 </code></pre></div>
+<h3 id="custom-images">Custom images</h3>
+<p>Images that are not built by the image factory work as well, e.g. <code>ghcr.io/acme/talos-installer:v1.14.0</code> with a custom kernel or your own extensions. Their tag must be the Talos version. As they have no schematic ID, only the version is compared: <code>topf upgrade</code> doesn't install the image if the node already runs that Talos version, e.g. after switching to a custom image or rebuilding it. Install it with <code>talosctl</code> instead:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>talosctl<span class="w"> </span>upgrade<span class="w"> </span>-n<span class="w"> </span>&lt;node&gt;<span class="w"> </span>--image<span class="w"> </span>ghcr.io/acme/talos-installer:v1.14.0
+</code></pre></div>
+<p>An image can be pinned by digest in addition to the tag (<code>...:v1.14.0@sha256:...</code>). The digest is not used to decide whether a node needs an upgrade.</p>
 <h3 id="per-node-override">Per-node override</h3>
 <p>To upgrade a single node to a different version or schematic, add a node-specific patch that overrides the image. For Talos &gt;= 1.14:</p>
 <p><code>node/node1/installer.yaml</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">installer</span><span class="p">:</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">installer</span><span class="p">:</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0</span>
 </code></pre></div>
 <p>For Talos &lt; 1.14, use the legacy <code>machine.install.image</code> form instead.</p>
 <p>Because node-level patches are merged last (see <a href="../../configuration-model/">Configuration Model</a>), this override applies only to that host.</p>
 <h2 id="example-usage">Example Usage</h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="c1"># Upgrade with confirmation (default)</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>topf<span class="w"> </span>upgrade
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="c1"># Upgrade without confirmation</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--confirm<span class="o">=</span><span class="nb">false</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="c1"># Preview what would be upgraded</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--dry-run
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="c1"># Upgrade without draining the Kubernetes node</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--drain<span class="o">=</span><span class="nb">false</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="c1"># Upgrade up to 3 worker nodes concurrently</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--max-parallel<span class="o">=</span><span class="m">3</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a><span class="c1"># Upgrade with a custom drain timeout</span>
-<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--drain-timeout<span class="o">=</span>10m
-<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>
-<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a><span class="c1"># Force upgrade on legacy (Talos &lt; 1.13) nodes, skipping etcd health checks</span>
-<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--force
-<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a>
-<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="c1"># Upgrade, falling back to pod deletion if graceful drain fails</span>
-<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--delete-if-eviction-fails
-<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>
-<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a><span class="c1"># Upgrade with a longer drain timeout (shared by graceful and fallback)</span>
-<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--delete-if-eviction-fails<span class="w"> </span>--drain-timeout<span class="o">=</span>10m
-<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a>
-<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="c1"># Upgrade a node that is not ready (e.g. stuck with unmet conditions)</span>
-<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--allow-not-ready<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s1">'^node1$'</span>
-<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a>
-<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="c1"># Stage an upgrade without rebooting (reboot manually later to complete it)</span>
-<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage
-<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>
-<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="c1"># Stage an upgrade and label the node so a controller can find it</span>
-<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage<span class="w"> </span>--stage-label<span class="w"> </span>topf.postfinance.ch/staged-upgrade<span class="o">=</span><span class="nb">true</span>
-<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a>
-<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="c1"># Stage an upgrade and taint the node to discourage new pods from scheduling</span>
-<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage<span class="w"> </span>--stage-taint<span class="w"> </span>topf.postfinance.ch/staged-upgrade<span class="o">=</span>true:PreferNoSchedule
-<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>
-<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="c1"># Stage an upgrade and annotate the node so a controller can find it</span>
-<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage<span class="w"> </span>--stage-annotation<span class="w"> </span>topf.postfinance.ch/staged-at<span class="o">=</span><span class="m">2026</span>-08-07
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># Upgrade with confirmation (default)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>topf<span class="w"> </span>upgrade
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="c1"># Upgrade without confirmation</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--confirm<span class="o">=</span><span class="nb">false</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="c1"># Preview what would be upgraded</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--dry-run
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="c1"># Upgrade without draining the Kubernetes node</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--drain<span class="o">=</span><span class="nb">false</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a><span class="c1"># Upgrade up to 3 worker nodes concurrently</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--max-parallel<span class="o">=</span><span class="m">3</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a><span class="c1"># Upgrade with a custom drain timeout</span>
+<a id="__codelineno-5-17" name="__codelineno-5-17" href="#__codelineno-5-17"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--drain-timeout<span class="o">=</span>10m
+<a id="__codelineno-5-18" name="__codelineno-5-18" href="#__codelineno-5-18"></a>
+<a id="__codelineno-5-19" name="__codelineno-5-19" href="#__codelineno-5-19"></a><span class="c1"># Force upgrade on legacy (Talos &lt; 1.13) nodes, skipping etcd health checks</span>
+<a id="__codelineno-5-20" name="__codelineno-5-20" href="#__codelineno-5-20"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--force
+<a id="__codelineno-5-21" name="__codelineno-5-21" href="#__codelineno-5-21"></a>
+<a id="__codelineno-5-22" name="__codelineno-5-22" href="#__codelineno-5-22"></a><span class="c1"># Upgrade, falling back to pod deletion if graceful drain fails</span>
+<a id="__codelineno-5-23" name="__codelineno-5-23" href="#__codelineno-5-23"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--delete-if-eviction-fails
+<a id="__codelineno-5-24" name="__codelineno-5-24" href="#__codelineno-5-24"></a>
+<a id="__codelineno-5-25" name="__codelineno-5-25" href="#__codelineno-5-25"></a><span class="c1"># Upgrade with a longer drain timeout (shared by graceful and fallback)</span>
+<a id="__codelineno-5-26" name="__codelineno-5-26" href="#__codelineno-5-26"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--delete-if-eviction-fails<span class="w"> </span>--drain-timeout<span class="o">=</span>10m
+<a id="__codelineno-5-27" name="__codelineno-5-27" href="#__codelineno-5-27"></a>
+<a id="__codelineno-5-28" name="__codelineno-5-28" href="#__codelineno-5-28"></a><span class="c1"># Upgrade a node that is not ready (e.g. stuck with unmet conditions)</span>
+<a id="__codelineno-5-29" name="__codelineno-5-29" href="#__codelineno-5-29"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--allow-not-ready<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s1">'^node1$'</span>
+<a id="__codelineno-5-30" name="__codelineno-5-30" href="#__codelineno-5-30"></a>
+<a id="__codelineno-5-31" name="__codelineno-5-31" href="#__codelineno-5-31"></a><span class="c1"># Stage an upgrade without rebooting (reboot manually later to complete it)</span>
+<a id="__codelineno-5-32" name="__codelineno-5-32" href="#__codelineno-5-32"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage
+<a id="__codelineno-5-33" name="__codelineno-5-33" href="#__codelineno-5-33"></a>
+<a id="__codelineno-5-34" name="__codelineno-5-34" href="#__codelineno-5-34"></a><span class="c1"># Stage an upgrade and label the node so a controller can find it</span>
+<a id="__codelineno-5-35" name="__codelineno-5-35" href="#__codelineno-5-35"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage<span class="w"> </span>--stage-label<span class="w"> </span>topf.postfinance.ch/staged-upgrade<span class="o">=</span><span class="nb">true</span>
+<a id="__codelineno-5-36" name="__codelineno-5-36" href="#__codelineno-5-36"></a>
+<a id="__codelineno-5-37" name="__codelineno-5-37" href="#__codelineno-5-37"></a><span class="c1"># Stage an upgrade and taint the node to discourage new pods from scheduling</span>
+<a id="__codelineno-5-38" name="__codelineno-5-38" href="#__codelineno-5-38"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage<span class="w"> </span>--stage-taint<span class="w"> </span>topf.postfinance.ch/staged-upgrade<span class="o">=</span>true:PreferNoSchedule
+<a id="__codelineno-5-39" name="__codelineno-5-39" href="#__codelineno-5-39"></a>
+<a id="__codelineno-5-40" name="__codelineno-5-40" href="#__codelineno-5-40"></a><span class="c1"># Stage an upgrade and annotate the node so a controller can find it</span>
+<a id="__codelineno-5-41" name="__codelineno-5-41" href="#__codelineno-5-41"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--stage<span class="w"> </span>--stage-annotation<span class="w"> </span>topf.postfinance.ch/staged-at<span class="o">=</span><span class="m">2026</span>-08-07
 </code></pre></div>
 
 
