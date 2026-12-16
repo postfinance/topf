@@ -55,11 +55,20 @@ Each entry in `nodes` has the following fields:
 
 ## Talos API Endpoints
 
-Topf connects to a node's `endpoint`. If `talosEndpoints` is set, it connects to those instead for nodes without an `endpoint` (like `talosctl --endpoints`), and falls back to the node's address (`ip`, then `host`) if the node isn't reachable through them. For running nodes, whenever topf doesn't connect to the node's address directly, the endpoint routes each request there (like `talosctl --nodes`).
+By default, TOPF connects to each node directly, using its `ip` or `host`. You only need endpoints if that isn't possible, e.g. because the nodes are behind a load balancer.
 
-- Nodes in maintenance mode can't be reached through other nodes: their `endpoint` must reach the node itself.
-- Routed requests go to the node's `ip` (or `host`): it must be an address of the node itself, reachable from the other nodes.
-- The endpoint's host must be in the Talos API certificate (`machine.certSANs`). Node IPs, hostnames and `127.0.0.1` are included by default.
+TOPF uses the first of these that is set:
+
+1. `endpoint` of the node
+1. `talosEndpoints` of the cluster. If the node can't be reached through them, TOPF tries its `ip` or `host`
+1. `ip` of the node
+1. `host` of the node
+
+Endpoints work like in `talosctl`: TOPF connects to the endpoint (`--endpoints`), which forwards the request to the `ip` or `host` of the node (`--nodes`).
+
+- The `ip` or `host` must be an address of the node itself that the other nodes can reach.
+- Nodes in maintenance mode can't be reached through other nodes. TOPF must reach them directly, at their own `endpoint`, `ip` or `host`.
+- The host of the endpoint must be in the Talos API certificate (`machine.certSANs`). Node IPs, hostnames and `127.0.0.1` are included by default.
 - The port defaults to `50000`.
 
 ## Full Example
