@@ -21,6 +21,33 @@ By default it is stored in `secrets.yaml` next to `topf.yaml`, or in the path se
 
 To store the bundle somewhere else, use a [secrets provider](providers.md#secrets-provider).
 
+### Encrypt the bundle
+
+With SOPS, you can commit `secrets.yaml` to Git. For example with an [age](https://github.com/FiloSottile/age) key:
+
+1. Create a key. It prints the public key:
+
+    ```bash
+    age-keygen -o ~/mycluster.agekey
+    export SOPS_AGE_KEY_FILE=~/mycluster.agekey
+    ```
+
+1. Create a `.sops.yaml` next to `topf.yaml`:
+
+    ```yaml
+    creation_rules:
+      - path_regex: secrets\.yaml$
+        age: <your age public key>
+    ```
+
+From now on, topf encrypts `secrets.yaml` when it generates it. If the file already exists, encrypt it once:
+
+```bash
+sops encrypt --in-place secrets.yaml
+```
+
+Keep the key out of Git and make a backup: without it, you can't decrypt the secrets anymore.
+
 ## Redaction
 
 When `--redact` is enabled (the default), topf replaces secrets and private keys with `*** redacted ***` in any command output. The following values are redacted:

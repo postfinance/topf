@@ -55,7 +55,7 @@ See [Talos Version & Image](talos-image.md) to add system extensions.
 
 ### 2. Add a patch
 
-[Patches](configuration-model.md) are small pieces of Talos machine configuration. Those in `all/` apply to every node.
+[Patches](configuration-model.md) are small pieces of Talos machine configuration. Those in `all/` apply to every node. The Talos documentation lists [everything you can configure](https://docs.siderolabs.com/talos/v1.14/reference/configuration/overview).
 
 Set the [install disk](configuration-model.md#install-disk) in `all/00-installation.yaml`:
 
@@ -85,7 +85,7 @@ topf apply --auto-bootstrap
 It takes a few minutes until the cluster is up. Check the state of the node with [`topf nodes`](commands/nodes.md).
 
 !!! warning
-    `secrets.yaml` gives full access to the cluster. Keep it safe and don't commit it unencrypted.
+    `secrets.yaml` gives full access to the cluster. Don't commit it unencrypted. To commit it safely, [encrypt it with SOPS](secrets.md#encrypt-the-bundle).
 
 ### 4. Access the cluster
 
@@ -104,4 +104,4 @@ The [kubeconfig](commands/kubeconfig.md) is valid for 12 hours and the [taloscon
 - Add more nodes to [`topf.yaml`](configuration.md) and structure your [patches](configuration-model.md)
 - Change a patch and review the effect with [`topf apply --dry-run`](commands/apply.md)
 - [Upgrade Talos](upgrading-talos.md)
-- See the [example cluster](https://github.com/postfinance/topf/tree/main/example) for a larger configuration
+- See the [example cluster](https://github.com/postfinance/topf/tree/main/example) for a larger configuration with several nodes, templates and encrypted secrets
