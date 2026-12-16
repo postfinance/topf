@@ -92,7 +92,7 @@ machine:
 
 ### Custom images
 
-Images that are not built by the image factory work as well, e.g. `ghcr.io/acme/talos-installer:v1.14.0` with a custom kernel or your own extensions. Their tag must be the Talos version. As they have no schematic ID, only the version is compared: a rebuilt image with the same Talos version is not installed by `topf upgrade`. Install it with `talosctl` instead:
+Images that are not built by the image factory work as well, e.g. `ghcr.io/acme/talos-installer:v1.14.0` with a custom kernel or your own extensions. Their tag must be the Talos version. As they have no schematic ID, only the version is compared: `topf upgrade` doesn't install the image if the node already runs that Talos version, e.g. after switching to a custom image or rebuilding it. Install it with `talosctl` instead:
 
 ```bash
 talosctl upgrade -n <node> --image ghcr.io/acme/talos-installer:v1.14.0
