@@ -2,6 +2,10 @@
 
 Each node is installed and upgraded with an installer image. It determines the Talos version and the system extensions of the node.
 
+## Supported versions
+
+TOPF is built against the Talos v1.14 machinery libraries. Installing Talos v1.13 and v1.14, and upgrading from v1.13 to v1.14, is covered by end-to-end tests.
+
 ## Version and schematic
 
 Set `talosVersion` and optionally `schematicId` in `topf.yaml`:
@@ -12,12 +16,6 @@ schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 ```
 
 This generates `factory.talos.dev/metal-installer/<schematicId>:v<talosVersion>` as the base installer image. Since this patch is applied first, any subsequent installer image patch (shared or node-level) will override it. The factory and platform can be customized via `factory` and `platform` in `topf.yaml` (or per node).
-
-> **Talos >= 1.14**: the installer image is injected as an
-> `UnattendedInstallConfig` document (`.machine.install` is deprecated and
-> mutually exclusive with it). For older nodes it is still injected as
-> `machine.install.image`. Override patches must use the matching form for
-> the node's version.
 
 To roll out a new version, see [Upgrade Talos](upgrading-talos.md).
 
@@ -89,7 +87,7 @@ nodes:
 
 ## Installer image patch
 
-Alternatively, manage the installer image explicitly via a patch. The target image for each node comes from the installer image field in the assembled node configuration (i.e. the last patch takes precedence). For Talos >= 1.14 the patch looks like:
+Alternatively, manage the installer image explicitly via a patch. The target image for each node comes from the installer image field in the assembled node configuration (i.e. the last patch takes precedence). For example:
 
 `all/00-install.yaml`:
 
@@ -98,14 +96,6 @@ apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 installer:
   image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0
-```
-
-For Talos < 1.14, use the legacy form:
-
-```yaml
-machine:
-  install:
-    image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.12.0
 ```
 
 As [patches](configuration-model.md) of a single node are merged last, a patch in `node/<host>/` overrides the image only for that host.

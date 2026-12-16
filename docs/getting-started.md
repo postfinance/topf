@@ -1,41 +1,35 @@
 # Getting Started
 
-## Supported Versions
-
-TOPF is built against the Talos v1.14 machinery libraries. Installing Talos v1.13 and v1.14, and upgrading from v1.13 to v1.14, is covered by end-to-end tests.
-
 ## Installation
 
-### Homebrew
+=== "Homebrew"
 
-```bash
-brew install postfinance/tap/topf
-```
+    ```bash
+    brew install postfinance/tap/topf
+    ```
 
-### Go Install
+=== "Go"
 
-```bash
-go install github.com/postfinance/topf/cmd/topf@latest
-```
+    ```bash
+    go install github.com/postfinance/topf/cmd/topf@latest
+    ```
 
-### Binary Download
+=== "Binary"
 
-Download the latest binary from [GitHub Releases](https://github.com/postfinance/topf/releases/latest).
+    Download the archive for your platform from [GitHub Releases](https://github.com/postfinance/topf/releases/latest), unpack it and move `topf` to a directory in your `PATH`.
 
-### Container Image
+=== "Container"
 
-```bash
-docker pull ghcr.io/postfinance/topf
-```
+    Run it in the folder of your cluster:
 
-## Optional Dependencies
+    ```bash
+    docker run --rm -it -u "$(id -u)" -v "$PWD:/cluster" -w /cluster \
+      ghcr.io/postfinance/topf apply
+    ```
 
-| Tool   | Purpose |
-| ------ | ------- |
-| [SOPS](https://github.com/getsops/sops) + [age](https://github.com/FiloSottile/age) | Encrypt and decrypt the secrets bundle, `topf.yaml` and patches |
-| [vals](https://github.com/helmfile/vals) | Resolve vals references (`ref+<provider>://`) in config and patches |
+    The image contains only `topf`, without `sops` and `vals`.
 
-Both are only needed if you use them, see [Secrets](secrets.md).
+To encrypt [secrets](secrets.md) or load them from an external store, you also need [SOPS](https://github.com/getsops/sops) or [vals](https://github.com/helmfile/vals).
 
 ## Quickstart
 
@@ -59,7 +53,7 @@ nodes:
 
 [Patches](configuration-model.md) are small pieces of Talos machine configuration. Those in `all/` apply to every node.
 
-Set the [install disk](configuration-model.md#install-disk) in `all/00-installation.yaml` (the format differs for Talos < 1.14):
+Set the [install disk](configuration-model.md#install-disk) in `all/00-installation.yaml`:
 
 ```yaml
 apiVersion: v1alpha1

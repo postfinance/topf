@@ -60,7 +60,7 @@ Empty patches (comments only, whitespace, `{}`, `[]`, `null`) are automatically 
 
 ### Install disk
 
-For Talos >= 1.14, e.g. `all/00-installation.yaml`:
+For example `all/00-installation.yaml`:
 
 ```yaml
 apiVersion: v1alpha1
@@ -69,31 +69,6 @@ provisioning:
   diskSelector:
     match: disk.dev_path == "/dev/vda"
   wipe: false
-```
-
-For Talos < 1.14:
-
-```yaml
-machine:
-  install:
-    disk: /dev/vda
-```
-
-The two forms are mutually exclusive: Talos >= 1.14 rejects a config containing both, and `.machine.install` is deprecated. While a cluster runs both versions, use a [template](templates.md) that branches on the node's **running** Talos version, e.g. `all/00-installation.yaml.tpl`:
-
-```yaml
-{{ if semverCompare ">= 1.14.0-0" .Node.RuntimeData.TalosVersion -}}
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-provisioning:
-  diskSelector:
-    match: disk.dev_path == "/dev/vda"
-  wipe: false
-{{ else -}}
-machine:
-  install:
-    disk: /dev/vda
-{{ end -}}
 ```
 
 ### Hostname

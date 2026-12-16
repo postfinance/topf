@@ -78,5 +78,3 @@ endpoints:
   - url: {{ env "REGISTRY_MIRROR" }}
 {{- end }}
 ```
-
-To use different documents depending on the node's running Talos version, see [install disk](configuration-model.md#install-disk).
