@@ -162,6 +162,10 @@ func setHealthcheckProvider(t *testing.T, env *Env, path string) func() []string
 	log := filepath.Join(t.TempDir(), "calls")
 	t.Setenv("HEALTHCHECK_LOG", log)
 
+	// topf.yaml is written to a temporary directory
+	path, err := filepath.Abs(path)
+	require.NoError(t, err)
+
 	env.base["healthcheckProvider"] = path
 
 	return func() []string {
