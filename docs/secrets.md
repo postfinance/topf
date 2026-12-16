@@ -4,8 +4,8 @@ Which way you keep a secret out of Git in plain text depends on what it is:
 
 | Secret | Options |
 | ------ | ------- |
-| [`secrets.yaml`](#secrets-bundle), the keys of the cluster | Encrypt it with [SOPS](https://github.com/getsops/sops), or store it somewhere else with a [secrets provider](providers.md#secrets-provider) |
-| [Secrets in your configuration](#secrets-in-your-configuration), e.g. a registry password in a patch | Encrypt them with SOPS, or reference an external store such as Vault with [vals](https://github.com/helmfile/vals) |
+| [`secrets.yaml`](#secrets-bundle), the keys of the cluster | Encrypt it with [SOPS](https://github.com/getsops/sops), reference an external store such as Vault with [vals](https://github.com/helmfile/vals), or use a [secrets provider](providers.md#secrets-provider) |
+| [Secrets in your configuration](#secrets-in-your-configuration), e.g. a registry password in a patch | Encrypt them with SOPS, or reference an external store with vals |
 
 ## Secrets Bundle
 
@@ -39,6 +39,24 @@ sops encrypt --in-place secrets.yaml
 ```
 
 Keep the key out of Git and make a backup: without it, you can't decrypt the secrets anymore.
+
+### Store the bundle in an external store
+
+With vals, `secrets.yaml` only contains a reference to the bundle. For example with Vault:
+
+1. Generate the bundle with [`topf secrets`](commands/secrets.md) and store it in Vault:
+
+    ```bash
+    vault kv put -mount=secret mycluster bundle=@secrets.yaml
+    ```
+
+1. Replace the content of `secrets.yaml` with the reference:
+
+    ```yaml
+    ref+vault://secret/data/mycluster#/bundle
+    ```
+
+TOPF only reads the reference. To also let it store the generated bundle, use a [secrets provider](providers.md#secrets-provider).
 
 ## Secrets in Your Configuration
 
