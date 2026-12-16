@@ -1,0 +1,4 @@
+/* don't break names and values in tables, only the description (last column) */
+.md-typeset td:not(:last-child) code {
+  white-space: nowrap;
+}

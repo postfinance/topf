@@ -32,7 +32,7 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 | `platform`          | No       | `metal` | Talos platform identifier (e.g. `metal`, `aws`, `gcp`). Can be overridden per node |
 | `secureboot`        | No       | `false` | Use the secure boot installer variant (`<platform>-installer-secureboot`). Can be overridden per node |
 | `patchesDir`        | No       | directory of topf.yaml | Directory containing patch files and node-specific configurations. Relative paths are resolved against the directory containing topf.yaml |
-| `secretsPath`       | No       | `<dir of topf.yaml>/secrets.yaml` | Path to secrets.yaml. Relative paths are resolved against the directory containing topf.yaml |
+| `secretsPath`       | No       | `secrets.yaml` next to topf.yaml | Path to secrets.yaml. Relative paths are resolved against the directory containing topf.yaml |
 | `secretsProvider`   | No       | -       | Path to binary that manages secrets.yaml                                                 |
 | `nodesProvider`     | No       | -       | Path to binary that provides additional nodes                                            |
 | `healthcheckProvider` | No     | -       | Path to binary that checks health after each changed node, see [healthcheck provider](providers.md#healthcheck-provider) |

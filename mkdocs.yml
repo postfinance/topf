@@ -33,6 +33,9 @@ theme:
         icon: material/brightness-4
         name: Switch to light mode
 
+extra_css:
+  - assets/extra.css
+
 nav:
   - Home: index.md
   - Getting Started: getting-started.md
