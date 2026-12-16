@@ -50,11 +50,7 @@ Each entry in the `nodes` list has the following fields:
 | `endpoint`     | No       | Talos API endpoint (`host[:port]`) of the node, see [Talos API endpoints](#talos-api-endpoints). Overrides `talosEndpoints`. Defaults to `ip`, then `host` |
 | `role`         | Yes      | Role of the node: `control-plane` or `worker`                                                                   |
 | `classes`      | No       | List of classes; patches from `class/<class>/` are applied after role patches (see [merge order](configuration-model.md#merge-order)) |
-| `talosVersion` | No       | Overrides the cluster-level `talosVersion` for this node                                                         |
-| `schematicId`  | No       | Overrides the cluster-level `schematicId` for this node. Supports `@`-prefixed paths                         |
-| `factory`      | No       | Overrides the cluster-level `factory` for this node                                                             |
-| `platform`     | No       | Overrides the cluster-level `platform` for this node                                                             |
-| `secureboot`   | No       | Overrides the cluster-level `secureboot` for this node                                                          |
+| `talosVersion`, `schematicId`, `factory`, `platform`, `secureboot` | No | Override the [cluster field](#cluster-fields) of the same name for this node |
 | `data`         | No       | Arbitrary key-value data for use in [patch templates](templates.md) via `.Node.Data.<key>` |
 
 ## Talos API Endpoints
@@ -95,9 +91,9 @@ schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 # secretsPath: secrets.yaml
 
 # Optional: Provider binaries for dynamic configuration
-secretsProvider: /path/to/secrets-provider
-nodesProvider: /path/to/nodes-provider
-healthcheckProvider: /path/to/healthcheck-provider
+# secretsProvider: /path/to/secrets-provider
+# nodesProvider: /path/to/nodes-provider
+# healthcheckProvider: /path/to/healthcheck-provider
 
 # Optional: Arbitrary data for use in patch templates
 data:
