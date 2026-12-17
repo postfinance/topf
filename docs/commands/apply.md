@@ -9,11 +9,11 @@ The `apply` command applies the configuration to all nodes: the control-plane no
 | `--dry-run`                | `false` | Only show changes without actually applying them                   |
 | `--mode`                   | `auto`  | How to apply the changes, see [Modes](#modes)                      |
 | `--auto-bootstrap`         | `false` | After applying, send the [bootstrap](https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started#step-9-bootstrap-your-etcd-cluster) command to the first control-plane node, like `talosctl bootstrap`. It starts etcd on a new cluster. Has no effect on a cluster that is already bootstrapped |
-| `--skip-problematic-nodes` | `false` | Continue with healthy nodes if some fail pre-flight checks         |
-| `--skip-post-apply-checks` | `false` | Skip the post-apply stabilization check and the healthcheck provider after applying configs |
-| `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
-| `--stabilization-duration` | `5s` | How long a node must stay ready after applying before it is considered stable |
-| `--allow-not-ready`        | `false` | Allow applying to nodes that are not ready (have unmet conditions) |
+| `--skip-problematic-nodes` | `false` | Leave out nodes that fail the pre-flight checks and apply to the rest. Useful when a node is down, e.g. for a hardware repair, and the others should still get the change |
+| `--skip-post-apply-checks` | `false` | Don't wait for the node to stabilize and skip the healthcheck provider. Useful when the nodes only become ready again once all of them are changed, e.g. a change to the network |
+| `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider). Useful when it fails for a reason the change doesn't affect, or when the change is meant to fix it |
+| `--stabilization-duration` | `5s` | How long a node must stay ready after applying before it is considered stable. Increase it if your nodes take a while to settle |
+| `--allow-not-ready`        | `false` | Also apply to nodes that are not ready (have unmet conditions). Useful when the change fixes the problem, e.g. a wrong network setting. If the node stays not ready, combine it with `--skip-post-apply-checks` |
 | `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`). Control-plane nodes are always applied to one at a time. Above `1` it requires `--confirm=false` |
 | `--colored`                | `auto`  | Colorize the reported diff: `auto` (color when stdout is a terminal, honoring `NO_COLOR`), `always`, `never` |
 | [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag)    |
