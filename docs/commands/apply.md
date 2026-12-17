@@ -8,7 +8,7 @@ The `apply` command applies the configuration to all nodes: the control-plane no
 | -------------------------- | ------- | ------------------------------------------------------------------ |
 | `--dry-run`                | `false` | Only show changes without actually applying them                   |
 | `--mode`                   | `auto`  | How to apply the changes, see [Modes](#modes)                      |
-| `--auto-bootstrap`         | `false` | Automatically bootstrap ETCD after applying configurations         |
+| `--auto-bootstrap`         | `false` | After applying, send the [bootstrap](https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started#step-9-bootstrap-your-etcd-cluster) command to the first control-plane node, like `talosctl bootstrap`. It starts etcd on a new cluster. Has no effect on a cluster that is already bootstrapped |
 | `--skip-problematic-nodes` | `false` | Continue with healthy nodes if some fail pre-flight checks         |
 | `--skip-post-apply-checks` | `false` | Skip the post-apply stabilization check and the healthcheck provider after applying configs |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
