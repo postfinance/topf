@@ -73,7 +73,7 @@ func newUpgradeCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "skip-stabilization",
-				Usage:       "don't wait for nodes to stabilize after rebooting; several control-plane nodes can then be down at once",
+				Usage:       "don't wait for nodes to stabilize after rebooting",
 				Sources:     cli.EnvVars("TOPF_SKIP_STABILIZATION"),
 				DefaultText: defaultTextFalse,
 			},
