@@ -1,6 +1,10 @@
 # Providers
 
-Providers are your own binaries or scripts that TOPF runs: to get nodes, to store the secrets bundle, or to check the health of the cluster. They can be written in any language.
+Providers are your own binaries or scripts that TOPF runs: to get nodes, to store the secrets bundle, or to check the health of the cluster. They can be written in any language. For all of them:
+
+- TOPF passes the cluster name and other values as arguments
+- A non-zero exit code is an error and stops TOPF
+- stderr is shown to the user
 
 Set a provider in `topf.yaml` in one of three ways:
 
@@ -14,88 +18,43 @@ Set a provider in `topf.yaml` in one of three ways:
 
 Gets the nodes from somewhere else, e.g. a cloud API, Terraform state or a CMDB. Use it instead of `nodes` in `topf.yaml`, or to add more nodes to them. A host may only be listed once.
 
-### Binary Contract
-
-The binary is invoked as:
-
 ```bash
 <binary> nodes <clusterName>
 ```
 
-It must output a YAML list of nodes to **stdout**:
+Prints a YAML list of nodes to stdout, with the same [fields](configuration.md#node-fields) as `nodes` in `topf.yaml`. Values may contain [vals](secrets.md#with-vals) references:
 
 ```yaml
-- host: dynamic-node-01
-  ip: 192.168.1.10
-  role: worker
-  data:
-    uuid: "550e8400-e29b-41d4-a716-446655440000"
-    rack: "A3"
-- host: dynamic-node-02
+- host: node2
   ip: 192.168.1.11
   role: worker
   data:
-    uuid: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
-    rack: "B1"
+    rack: A3
 ```
-
-- Exit code `0` on success, non-zero on failure
-- **stderr** is passed through to the user for diagnostics
-- The `data` field is optional and can carry arbitrary key-value pairs for use in [patch templates](templates.md) via `.Node.Data.<key>`
-- Values may contain [vals](https://github.com/helmfile/vals) references (e.g. `ref+vault://…`), resolved like in `topf.yaml`
-
-`--nodes-filter` applies to all nodes, from `topf.yaml` and from the provider.
-
-### Configuration
 
 ```yaml
 # topf.yaml
-nodesProvider: /path/to/nodes-provider
-nodes:
-  - host: static-node-01
-    ip: 192.168.1.1
-    role: control-plane
+nodesProvider: ./nodes.sh
 ```
 
 ## Secrets Provider
 
-Reads and stores the [secrets bundle](secrets.md#secrets-bundle) instead of the local `secrets.yaml`, e.g. in OpenBao or a secrets management platform of your company.
-
-### Binary Contract
-
-When `secretsProvider` is set, the binary is invoked with two subcommands:
-
-**Get secrets:**
+Reads and stores the [secrets bundle](secrets.md#secrets-bundle) instead of the local `secrets.yaml`, e.g. in Vault or a secrets management platform of your company.
 
 ```bash
 <binary> secrets get <clusterName>
-```
-
-- Output the secrets bundle as YAML to **stdout**
-- Empty output means secrets don't exist yet (not an error)
-
-!!! warning
-    On empty output, TOPF generates a new bundle and passes it to `put`. If the binary can't read the bundle, e.g. because the store isn't reachable, it must exit with an error instead of printing nothing. Otherwise it overwrites the secrets of your cluster.
-
-**Put secrets:**
-
-```bash
 <binary> secrets put <clusterName>
 ```
 
-- The secrets bundle is passed as YAML via **stdin**
-- Called when TOPF generates a new secrets bundle
+- `get` prints the bundle as YAML to stdout, or nothing if there is none yet
+- `put` reads the bundle from stdin. TOPF calls it after generating a new bundle
 
-For both commands:
-
-- Exit code `0` on success, non-zero on failure
-- **stderr** is passed through to the user
-
-### Configuration
+!!! warning
+    If `get` prints nothing, TOPF generates a new bundle and passes it to `put`. If the binary can't read the bundle, e.g. because the store isn't reachable, it must exit with an error. Otherwise it overwrites the secrets of your cluster.
 
 ```yaml
 # topf.yaml
-secretsProvider: /path/to/secrets-provider
+secretsProvider: ./vault-secrets.sh
 ```
 
 ### Example: Vault
@@ -136,26 +95,18 @@ esac
 
 ## Healthcheck Provider
 
-Checks the health of the cluster after each changed node, e.g. that your storage has finished rebuilding its replicas or that no alerts are firing. `topf apply` and `topf upgrade` wait for each changed node to become stable, but that says nothing about the workloads. TOPF only continues with the next node if the binary succeeds.
-
-### Binary Contract
+Checks the health of the cluster after each changed node, e.g. that your storage has finished rebuilding its replicas or that no alerts are firing. `topf apply` and `topf upgrade` wait for each changed node to become stable, but that says nothing about the workloads.
 
 ```bash
 <binary> healthcheck <clusterName> <nodeName>
 ```
 
 - `<nodeName>` is the `host` of the node that was just changed
-- Exit code `0` continues with the next node, non-zero stops the run
-- Retries and timeouts are up to the binary, TOPF waits until it exits
-- **stderr** is passed through to the user, stdout is ignored
+- Exit code `0` continues with the next node. Retries and timeouts are up to the binary
 
 It runs once the node is stable and, for `topf upgrade`, uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage`, `--skip-post-apply-checks` or `--skip-healthcheck-provider`, or when applying to a new cluster (all nodes in maintenance mode).
 
-If the health check failed, make sure the cluster is healthy before running TOPF again.
-
 With `--max-parallel` greater than 1, other workers may be changing while the check runs. Keep the default of 1 if your check has to protect storage replicas.
-
-### Configuration
 
 ```yaml
 # topf.yaml
