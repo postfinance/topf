@@ -52,23 +52,36 @@ func Generate(t topf.Topf, roles []string, validity time.Duration) ([]byte, erro
 	}
 
 	clusterName := t.Config().ClusterName
+
 	talosCfg := clientconfig.NewConfig(clusterName, nil, secretsBundle.Certs.OS.Crt, clientCert)
-	setEndpointsAndNodes(talosCfg.Contexts[clusterName], t.Config())
+	if err := setEndpointsAndNodes(talosCfg.Contexts[clusterName], t.Config(), t.MatchesNodesFilter); err != nil {
+		return nil, err
+	}
 
 	return talosCfg.Bytes()
 }
 
 // setEndpointsAndNodes sets the endpoints to the talosEndpoints, or else to
-// the control-plane endpoints, and the nodes to all node addresses.
-func setEndpointsAndNodes(talosCtx *clientconfig.Context, cfg *config.TopfConfig) {
+// the endpoints of all control-plane nodes, and the nodes to the addresses of
+// the nodes matching the nodes-filter. The endpoints ignore the filter: they
+// are how talosctl reaches the cluster, the nodes are what it acts on.
+func setEndpointsAndNodes(talosCtx *clientconfig.Context, cfg *config.TopfConfig, matches func(host string) bool) error {
 	talosCtx.Endpoints = slices.Clone(cfg.TalosEndpoints)
 	talosCtx.Nodes = nil
 
 	for _, node := range cfg.Nodes {
-		talosCtx.Nodes = append(talosCtx.Nodes, node.Address())
+		if matches(node.Host) {
+			talosCtx.Nodes = append(talosCtx.Nodes, node.Address())
+		}
 
 		if len(cfg.TalosEndpoints) == 0 && node.Role == config.RoleControlPlane {
 			talosCtx.Endpoints = append(talosCtx.Endpoints, node.Endpoint())
 		}
 	}
+
+	if len(cfg.Nodes) > 0 && len(talosCtx.Nodes) == 0 {
+		return errors.New("no node matches the nodes filter")
+	}
+
+	return nil
 }
