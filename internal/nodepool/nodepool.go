@@ -22,14 +22,14 @@ import (
 )
 
 // MaxParallel describes how many nodes may be processed concurrently. It is
-// either an absolute count or a percentage of the total node count.
+// either an absolute count or a percentage of the worker nodes.
 type MaxParallel struct {
 	Value   int
 	Percent bool
 }
 
 // ParseMaxParallel parses a max-parallel flag value, which is either a positive
-// integer (e.g. "5") or a percentage of the total node count (e.g. "25%").
+// integer (e.g. "5") or a percentage of the worker nodes (e.g. "25%").
 func ParseMaxParallel(value string) (MaxParallel, error) {
 	value = strings.TrimSpace(value)
 
@@ -69,6 +69,18 @@ func (b MaxParallel) Resolve(total int) int {
 	}
 
 	return n
+}
+
+// Workers returns the concurrency for the worker nodes among nodes: a
+// percentage is of the number of worker nodes. Without worker nodes nothing
+// runs concurrently.
+func (b MaxParallel) Workers(nodes []*topf.Node) int {
+	_, workers := PartitionByRole(nodes)
+	if len(workers) == 0 {
+		return 1
+	}
+
+	return b.Resolve(len(workers))
 }
 
 // PartitionByRole splits nodes into control-plane and worker groups, preserving

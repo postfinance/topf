@@ -114,7 +114,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return err
 	}
 
-	if t.Confirm() && opts.MaxParallel.Resolve(len(nodes)) > 1 {
+	if t.Confirm() && !opts.DryRun && opts.MaxParallel.Workers(nodes) > 1 {
 		return errors.New("--max-parallel > 1 requires --confirm=false: interactive prompts cannot be answered during concurrent upgrades")
 	}
 
@@ -137,7 +137,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 
 	controlPlane, workers := nodepool.PartitionByRole(worklist)
 
-	concurrency := opts.MaxParallel.Resolve(len(workers))
+	concurrency := opts.MaxParallel.Workers(nodes)
 	rep := progress.NewReporter(opts.ReporterMode, concurrency)
 
 	// control-plane nodes are upgraded one at a time to preserve etcd quorum

@@ -82,7 +82,7 @@ func newApplyCmd() *cli.Command {
 			&cli.StringFlag{
 				Name:    "max-parallel",
 				Value:   "1",
-				Usage:   "number of worker nodes to apply to concurrently, as an integer (e.g. \"5\") or a percentage of the total node count (e.g. \"25%\"); control-plane nodes are always applied to one at a time",
+				Usage:   "number of worker nodes to apply to concurrently, as an integer (e.g. \"5\") or a percentage of the worker nodes (e.g. \"25%\"); control-plane nodes are always applied to one at a time",
 				Sources: cli.EnvVars("TOPF_MAX_PARALLEL"),
 			},
 			&cli.StringFlag{
