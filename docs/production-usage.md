@@ -1,54 +1,56 @@
 # Run in CI
 
-For larger environments, the configuration directory should be versioned and TOPF should be run from a CI/CD pipeline rather than locally.
+Keep the folder of your cluster in Git, and let a pipeline apply changes instead of running TOPF on your machine. Changes are then reviewed in merge requests, and the job log shows what was applied.
 
-## Versioned Configuration
+## Pipeline
 
-TOPF does not manage configuration fetching itself, but since the `data` field in `topf.yaml` accepts arbitrary key-value pairs, you can use it to store metadata about where your configuration lives. A CI script can then read those values and pull the configuration before running `topf apply`.
+In merge requests, show the diff:
 
-For example, patches and configuration can be maintained in a dedicated Git repository, separate from the per-cluster `topf.yaml`. This allows you to:
+```bash
+topf apply --dry-run
+```
 
-- Share a common configuration baseline across multiple clusters
-- Pin clusters to a specific config version
-- Roll out configuration changes progressively (update `ref` per cluster)
+On the main branch, apply it:
 
-Here's one way to set this up:
+```bash
+topf apply --confirm=false
+```
+
+`--dry-run` exits with code `2` if there are changes, `0` if there are none, and `1` on errors. Use it e.g. to mark merge requests with changes, or to detect drift in a scheduled job. The same works for `topf upgrade`.
+
+## What the runner needs
+
+- **No prompts**: `--confirm=false`, or the environment variable `TOPF_CONFIRM=false`.
+- **Access to the Talos API** of the nodes, port `50000`, see [Talos API endpoints](configuration.md#talos-api-endpoints).
+- **The secrets**: for [SOPS](secrets.md) with age, the key in a secret variable, e.g. `SOPS_AGE_KEY`. Or a [secrets provider](providers.md#secrets-provider) with its own credentials.
+- **TOPF**: e.g. the container image `ghcr.io/postfinance/topf`. It only contains `topf`, so for SOPS or vals, build your own image.
+
+Secrets are [redacted](secrets.md#redaction) in the output by default, so they don't end up in the job log.
+
+## Example: Shared patches
+
+Several clusters can share their patches from another Git repository. The pipeline clones it into `patchesDir` before running TOPF, at a version that you set per cluster in `data`:
 
 ```yaml
 # topf.yaml
 clusterName: prod-cluster-01
 clusterEndpoint: https://10.0.0.100:6443
-kubernetesVersion: 1.32.8
-
-patchesDir: config # cloned by the pipeline
-
-nodesProvider: custom-binary
-secretsProvider: custom-binary
+kubernetesVersion: 1.37.1
+patchesDir: config
 
 data:
   configSource:
-    repo: git.company.tld/kubernetes/talos/config
-    ref: main
-
-nodes:
-  - host: cp-01
-    ip: 10.0.0.1
-    role: control-plane
+    repo: git.example.com/kubernetes/talos-config
+    ref: v1.4.0
 ```
 
-A CI step clones the referenced config repo before `topf apply` runs:
-
 ```bash
-# Pull versioned configuration
-CONFIG_REPO=$(yq '.data.configSource.repo' topf.yaml)
-CONFIG_REF=$(yq '.data.configSource.ref' topf.yaml)
-git clone --branch "$CONFIG_REF" "https://$CONFIG_REPO" config
-
-# Apply
+git clone --branch "$(yq '.data.configSource.ref' topf.yaml)" \
+  "https://$(yq '.data.configSource.repo' topf.yaml)" config
 topf apply --confirm=false
 ```
 
-This way, each cluster's `topf.yaml` is minimal — it defines the cluster identity, nodes, and a pointer to the shared configuration. The actual patches live in the config repository and can be updated independently.
+To roll out a change of the shared patches, update `ref` cluster by cluster.
 
 ## Example: PostFinance
 
