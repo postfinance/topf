@@ -1,13 +1,54 @@
 # Talos Version & Image
 
-Talos is installed and upgraded with an installer image. It contains the Talos version and the system extensions of the node. TOPF builds the name of the image from `topf.yaml`:
+Talos is installed and upgraded with an installer image. TOPF builds its name from `topf.yaml`. With only the version set:
 
 ```yaml
 talosVersion: 1.14.7
-schematicId: "@schematic.yaml"
 ```
 
-Without a `schematicId`, nodes get Talos without any extensions. To roll out a change of the version or the schematic, see [Upgrade Talos](upgrading-talos.md).
+nodes get this image:
+
+```text
+factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.7
+```
+
+Each part of the name comes from a field. Change it to get another image:
+
+| Part | Field | Default |
+| ---- | ----- | ------- |
+| `factory.talos.dev` | [`factory`](#factory) | `factory.talos.dev` |
+| `metal` | [`platform`](#platform) | `metal` |
+| `-installer` or `-installer-secureboot` | [`secureboot`](#secure-boot) | `false` |
+| `376567…` | [`schematicId`](#schematics) | Talos without extensions |
+| `v1.14.7` | `talosVersion` | bundled version |
+
+All of them can also be set [per node](#per-node-override). To roll out a change, see [Upgrade Talos](upgrading-talos.md).
+
+## Platform
+
+The [platform](https://docs.siderolabs.com/talos/v1.14/learn-more/talos-platform-configuration) tells Talos where it runs. It decides where Talos gets its configuration and network settings from, e.g. from the cloud's metadata service with `aws`. Use `metal` for physical servers and virtual machines without such a service, e.g. Proxmox or KVM.
+
+```yaml
+platform: aws
+```
+
+Set it to the platform of the image you booted the nodes from.
+
+## Secure Boot
+
+For nodes that boot with [Secure Boot](https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/bare-metal-platforms/secureboot), set:
+
+```yaml
+secureboot: true
+```
+
+## Factory
+
+To use your own image factory, e.g. in an air-gapped environment, set its address:
+
+```yaml
+factory: factory.example.com
+```
 
 ## Schematics
 
