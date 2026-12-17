@@ -8,6 +8,8 @@ import (
 	"fmt"
 	"sync"
 	"testing"
+
+	"go.yaml.in/yaml/v4"
 )
 
 func TestMaskedWriter(t *testing.T) {
@@ -34,13 +36,13 @@ func TestMaskedWriter(t *testing.T) {
 			name:     "exact match single write",
 			secrets:  []string{"secret"},
 			writes:   []string{"my secret value"},
-			expected: "my *** redacted *** value",
+			expected: "my <redacted> value",
 		},
 		{
 			name:     "match split across writes",
 			secrets:  []string{"secret"},
 			writes:   []string{"my sec", "ret value"},
-			expected: "my *** redacted *** value",
+			expected: "my <redacted> value",
 		},
 		{
 			name:     "false alarm then no match",
@@ -52,25 +54,25 @@ func TestMaskedWriter(t *testing.T) {
 			name:     "false alarm then match",
 			secrets:  []string{"ab"},
 			writes:   []string{"a", "a", "b"},
-			expected: "a*** redacted ***",
+			expected: "a<redacted>",
 		},
 		{
 			name:     "multiple secrets",
 			secrets:  []string{"foo", "bar"},
 			writes:   []string{"foo and bar"},
-			expected: "*** redacted *** and *** redacted ***",
+			expected: "<redacted> and <redacted>",
 		},
 		{
 			name:     "overlapping no double match",
 			secrets:  []string{"fufu"},
 			writes:   []string{"fufufu"},
-			expected: "*** redacted ***fu",
+			expected: "<redacted>fu",
 		},
 		{
 			name:     "byte by byte",
 			secrets:  []string{"abc"},
 			writes:   []string{"a", "b", "c"},
-			expected: "*** redacted ***",
+			expected: "<redacted>",
 		},
 		{
 			name:            "partial match at end needs close",
@@ -83,37 +85,37 @@ func TestMaskedWriter(t *testing.T) {
 			name:     "empty secret ignored",
 			secrets:  []string{"", "x"},
 			writes:   []string{"x"},
-			expected: "*** redacted ***",
+			expected: "<redacted>",
 		},
 		{
 			name:     "secret at start",
 			secrets:  []string{"hello"},
 			writes:   []string{"hello world"},
-			expected: "*** redacted *** world",
+			expected: "<redacted> world",
 		},
 		{
 			name:     "secret at end",
 			secrets:  []string{"world"},
 			writes:   []string{"hello world"},
-			expected: "hello *** redacted ***",
+			expected: "hello <redacted>",
 		},
 		{
 			name:     "repeated secret",
 			secrets:  []string{"ab"},
 			writes:   []string{"ababab"},
-			expected: "*** redacted ****** redacted ****** redacted ***",
+			expected: "<redacted><redacted><redacted>",
 		},
 		{
 			name:     "short match with longer partial keeps prefix",
 			secrets:  []string{"d", "abce"},
 			writes:   []string{"abcd"},
-			expected: "abc*** redacted ***",
+			expected: "abc<redacted>",
 		},
 		{
 			name:     "short match with longer partial split writes",
 			secrets:  []string{"cd", "abce"},
 			writes:   []string{"ab", "cd"},
-			expected: "ab*** redacted ***",
+			expected: "ab<redacted>",
 		},
 		{
 			name:            "partial match at end of all writes is lost without Close",
@@ -134,7 +136,7 @@ func TestMaskedWriter(t *testing.T) {
 			name:     "longer partial fails shorter secret redacted",
 			secrets:  []string{"abcd", "abc"},
 			writes:   []string{"abce"},
-			expected: "*** redacted ***e",
+			expected: "<redacted>e",
 		},
 		{
 			name:     "longer secret partial no complete",
@@ -148,13 +150,13 @@ func TestMaskedWriter(t *testing.T) {
 			name:     "overlapping prefix longer completes",
 			secrets:  []string{"a", "aSECRET"},
 			writes:   []string{"aSECRET"},
-			expected: "*** redacted ***",
+			expected: "<redacted>",
 		},
 		{
 			name:     "overlapping prefix longer completes split",
 			secrets:  []string{"abc", "abcd"},
 			writes:   []string{"ab", "cd"},
-			expected: "*** redacted ***",
+			expected: "<redacted>",
 		},
 		{
 			// longer secret doesn't complete; backtrack redacts the
@@ -162,7 +164,7 @@ func TestMaskedWriter(t *testing.T) {
 			name:     "overlapping prefix longer fails backtrack",
 			secrets:  []string{"a", "aSECRET"},
 			writes:   []string{"aXYZ"},
-			expected: "*** redacted ***XYZ",
+			expected: "<redacted>XYZ",
 		},
 		{
 			// Close must redact a buffered byte that is itself a secret,
@@ -171,14 +173,14 @@ func TestMaskedWriter(t *testing.T) {
 			secrets:         []string{"a", "abc"},
 			writes:          []string{"xa"},
 			wantBeforeClose: "x",
-			expected:        "x*** redacted ***",
+			expected:        "x<redacted>",
 		},
 		{
 			name:            "longest match wins",
 			secrets:         []string{"aaaaaaaaaaa", "a"},
 			writes:          []string{"aaaaaaaaaaaa"},
-			wantBeforeClose: "*** redacted ***",
-			expected:        "*** redacted ****** redacted ***",
+			wantBeforeClose: "<redacted>",
+			expected:        "<redacted><redacted>",
 		},
 	}
 
@@ -234,5 +236,34 @@ func TestMaskedWriterConcurrency(t *testing.T) {
 
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestMaskedYAMLStaysValid checks that redacted YAML output can still be parsed,
+// e.g. the output of clusterinfo or nodes -o yaml.
+func TestMaskedYAMLStaysValid(t *testing.T) {
+	const doc = `plain: s3cret
+inline: prefix-s3cret-suffix
+double: "s3cret"
+single: 's3cret'
+list:
+  - s3cret
+flow: {key: s3cret}
+`
+
+	var buf bytes.Buffer
+
+	w := New(&buf, []string{"s3cret"})
+	if _, err := w.Write([]byte(doc)); err != nil {
+		t.Fatal(err)
+	}
+
+	var out map[string]any
+	if err := yaml.Unmarshal(buf.Bytes(), &out); err != nil {
+		t.Fatalf("redacted YAML doesn't parse: %v\n%s", err, buf.String())
+	}
+
+	if out["plain"] != redacted {
+		t.Errorf("plain = %v, want %q", out["plain"], redacted)
 	}
 }

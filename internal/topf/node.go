@@ -48,12 +48,6 @@ func (n *Node) TalosVersion() string {
 	return strings.TrimPrefix(cmp.Or(n.runtimeData.TalosVersion, n.Node.TalosVersion, n.t.Config().TalosVersion, version.Tag), "v")
 }
 
-// KubernetesVersion returns the Kubernetes version to use for config generation.
-// Fallback chain: topf.yaml -> bundled default (constants.DefaultKubernetesVersion).
-func (n *Node) KubernetesVersion() string {
-	return strings.TrimPrefix(cmp.Or(n.t.Config().KubernetesVersion, constants.DefaultKubernetesVersion), "v")
-}
-
 // RunningVersion returns the Talos version reported by the live node.
 // Empty if collectNodeInfo has not been called.
 func (n *Node) RunningVersion() string {
@@ -83,26 +77,28 @@ func (n *Node) InstallerImage() string {
 	talosVersion := strings.TrimPrefix(cmp.Or(n.Node.TalosVersion, cfg.TalosVersion, version.Tag), "v")
 
 	installer := platform + "-installer"
-	if n.Node.SecureBoot || cfg.SecureBoot {
+	if n.Node.SecureBootEnabled(cfg.SecureBoot) {
 		installer += "-secureboot"
 	}
 
 	return fmt.Sprintf("%s/%s/%s:v%s", factory, installer, schematic, talosVersion)
 }
 
-// MarshalYAML implements custom YAML marshalling to properly serialize the Error field
+// MarshalYAML implements custom YAML marshalling for topf nodes -o yaml. The
+// keys are camelCase like the node fields; the running* keys hold what the
+// node reports, as opposed to the configured node.talosVersion/schematicId.
 func (n *Node) MarshalYAML() (any, error) {
 	aux := &struct {
-		Node          *config.Node              `yaml:"node"`
-		MachineStatus runtime.MachineStatusSpec `yaml:"machinestatus"`
-		Schematic     string                    `yaml:"schematic"`
-		TalosVersion  string                    `yaml:"talosversion"`
-		Error         string                    `yaml:"error,omitempty"`
+		Node                *config.Node              `yaml:"node"`
+		MachineStatus       runtime.MachineStatusSpec `yaml:"machineStatus"`
+		RunningSchematicID  string                    `yaml:"runningSchematicId"`
+		RunningTalosVersion string                    `yaml:"runningTalosVersion"`
+		Error               string                    `yaml:"error,omitempty"`
 	}{
-		Node:          n.Node,
-		MachineStatus: n.MachineStatus,
-		Schematic:     n.runtimeData.SchematicID,
-		TalosVersion:  n.runtimeData.TalosVersion,
+		Node:                n.Node,
+		MachineStatus:       n.MachineStatus,
+		RunningSchematicID:  n.runtimeData.SchematicID,
+		RunningTalosVersion: n.runtimeData.TalosVersion,
 	}
 
 	if n.Error != nil {

@@ -1,6 +1,6 @@
----
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 provisioning:
-    diskSelector:
-        match: disk.dev_path == "/dev/vda"
+  diskSelector:
+    match: disk.dev_path == "/dev/vda"
+  wipe: false

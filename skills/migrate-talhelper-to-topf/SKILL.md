@@ -8,8 +8,8 @@ description: >
   talsecret.sops.yaml, talenv.sops.yaml, "migrate to topf", "switch from talhelper",
   "talhelper is archived". Covers generating the new topf.yaml, extracting inline
   node config into patch files, rewriting JSON patches as strategic merge, moving
-  envsubst/talenv values into SOPS-encrypted `data` + Go templates, renaming
-  talsecret.sops.yaml to secrets.yaml, wrapping `@./file` inline-manifest includes into
+  envsubst/talenv values into SOPS-encrypted `data` + Go templates, keeping
+  talsecret.sops.yaml as the secrets bundle, wrapping `@./file` inline-manifest includes into
   patches, and proving the TOPF render matches talhelper's before the first apply.
 ---
 
@@ -51,9 +51,9 @@ Do NOT use this skill for:
 | Aspect       | talhelper                                 | TOPF                                                     |
 | ------------ | ----------------------------------------- | -------------------------------------------------------- |
 | Config file  | `talconfig.yaml`                          | `topf.yaml`                                              |
-| Patches      | Inline in config or separate files        | Separate files in `all/`, `<role>/`, `node/<host>/`      |
+| Patches      | Inline in config or separate files        | Separate files in `all/`, `<role>/`, `class/<class>/`, `node/<host>/` |
 | Patch format | Strategic merge + JSON patches (RFC 6902) | Strategic merge only (with `$patch: delete` support)     |
-| Secrets file | `talsecret.sops.yaml`                     | `secrets.yaml` (same format, just renamed)               |
+| Secrets file | `talsecret.sops.yaml`                     | `secrets.yaml` by default, same format (`secretsPath`)   |
 | Env secrets  | `talenv.sops.yaml` + envsubst             | SOPS-encrypted `data` fields in `topf.yaml`              |
 | Templating   | envsubst / talhelper variables            | Go templates (`.Data`, `.Node.Data`, sprout functions)   |
 | Workflow     | `talhelper genconfig` then `talosctl apply-config` | `topf apply` (generates + applies in one step)  |
@@ -64,8 +64,10 @@ Do NOT use this skill for:
   https://postfinance.github.io/topf/main/migration-from-talhelper/
 - **TOPF configuration reference**:
   https://postfinance.github.io/topf/main/configuration/
-- **TOPF configuration model (templating, secret resolution)**:
+- **TOPF patches, templates and secrets**:
   https://postfinance.github.io/topf/main/configuration-model/
+  https://postfinance.github.io/topf/main/templates/
+  https://postfinance.github.io/topf/main/secrets/
 - **talhelper config reference (archived)**:
   https://budimanjojo.github.io/talhelper/latest/reference/configuration/
 - **Full talhelper → topf field mapping**: see [`field-mapping.md`](field-mapping.md)
@@ -133,10 +135,11 @@ with `patchesDir`). TOPF loads, in order, for each node:
 <patchesDir>/all/             # applied to every node
 <patchesDir>/control-plane/   # applied to control-plane nodes only
 <patchesDir>/worker/          # applied to worker nodes only
+<patchesDir>/class/<class>/   # applied to nodes listing <class> in `classes`
 <patchesDir>/node/<host>/     # applied to one specific node
 ```
 
-Files are matched by `*.yaml`, `*.yml`, or `*.tpl` (templated). They are applied in
+Files end in `.yaml` or `.yml`, plus `.tpl` for templates (`01-hostname.yaml.tpl`). They are applied in
 lexicographic order within each folder, so prefix with two-digit numbers to control
 ordering (`01-…`, `02-…`). Lists with a merge key (`cluster.inlineManifests` by `name`,
 `machine.files` by `path`) merge across scopes exactly as they did in talhelper — both
@@ -151,12 +154,13 @@ Map each talhelper source to a target directory:
 | top-level `controlPlane: patches:`          | `control-plane/`     |
 | top-level `worker: patches:`                | `worker/`            |
 | top-level `inlineManifests:`                | `all/` (see the `@./file` gotcha below) |
+| patches shared by a group of nodes beyond their role (e.g. same hardware) | `class/<class>/`, with `classes: [<class>]` on the nodes |
 | node-level `patches:`                       | `node/<host>/`       |
 | node-level config fields (installDisk, networkInterfaces, nodeLabels, …) | `node/<host>/` |
 | node `hostname:` (talhelper set it for you) | `all/05-hostname.yaml.tpl` — see gotchas |
 
-Each patch file is a single standalone YAML document — a strategic merge patch
-against the Talos v1.13 machine config (`machine:` / `cluster:` maps).
+Each patch file is a strategic merge patch against the Talos v1.13 machine config
+(`machine:` / `cluster:` maps). A file can hold several documents separated by `---`.
 
 Example per-node install + network patches:
 
@@ -299,24 +303,17 @@ Values with characters YAML could misread are safer as `{{ .Data.x | quote }}`.
 `.Node.Data.<key>` (the node the patch is being rendered for). Use this for
 per-node values that used to be envsubst'd with node-specific vars.
 
-**talhelper template variables** like `{{ .MachineConfig … }}` do **not** exist in
-TOPF. Replace with the TOPF template context:
+talhelper has no templates in patches. Values it filled in per node, like the
+hostname or IP, are available in TOPF templates as `{{ .Node.Host }}`, `{{ .Node.IP }}`,
+`{{ .Node.Role }}` and `{{ .Node.Data.<key> }}`; see
+https://postfinance.github.io/topf/main/templates/ for all fields.
 
-| talhelper var          | TOPF template                           |
-| ---------------------- | --------------------------------------- |
-| `{{ .ClusterName }}`   | `{{ .ClusterName }}`                    |
-| (hostname)             | `{{ .Node.Host }}`                      |
-| (node IP)              | `{{ .Node.IP }}`                        |
-| (node data `foo`)      | `{{ .Node.Data.foo }}`                  |
-| (global data `foo`)    | `{{ .Data.foo }}`                       |
-| `.MachineConfig.…`     | not available — restructure as a patch  |
+### 6. Keep the secrets bundle
 
-### 6. Rename the secrets bundle
-
-`talsecret.sops.yaml` (or `talsecret.yaml`) → `secrets.yaml`. The Talos secrets
-bundle format is identical between talhelper and TOPF; only the filename changes.
-TOPF looks for `secrets.yaml` next to `topf.yaml` by default (override with
-`secretsPath`). Keep it SOPS-encrypted.
+The Talos secrets bundle format is identical between talhelper and TOPF, and TOPF
+decrypts a SOPS-encrypted bundle on load. Either point `secretsPath` in `topf.yaml`
+to `talsecret.sops.yaml`, or rename it to the default `secrets.yaml` and update the
+`path_regex` in `.sops.yaml`:
 
 ```bash
 git mv talsecret.sops.yaml secrets.yaml
@@ -353,10 +350,11 @@ each node over the Talos API (not `--insecure` file apply). It authenticates wit
 client certificate minted from `secrets.yaml`, so the talhelper-era `talosconfig` keeps
 working too (same secrets bundle, same CA); `topf talosconfig` regenerates it if needed.
 
-TOPF dials every node's `ip` (or `host`) on `:50000` **directly**. There is no
-`talosctl -e <control-plane> -n <worker>` style apid proxying, so a NAT'd or LAN-only
-node is only reachable when TOPF runs from a network that reaches it. Use
-`--nodes-filter` to apply the reachable nodes from elsewhere.
+TOPF dials every node's `ip` (or `host`) on `:50000` directly by default. If the
+talhelper setup relied on `talosctl -e <control-plane> -n <worker>` proxying (NAT'd or
+LAN-only nodes), set `talosEndpoints` in `topf.yaml`, or `endpoint` per node; see
+https://postfinance.github.io/topf/main/configuration/#talos-api-endpoints. Nodes in
+maintenance mode must still be reachable directly.
 
 ### 8. Verify: prove the render matches talhelper's
 
@@ -371,7 +369,7 @@ diff <(yq -P . clusterconfig/<cluster>-<host>.yaml) <(yq -P . /tmp/topf-out/<hos
 ```
 
 Harmless hunks: multi-document **order** (TOPF emits documents in patch order — `all/`,
-then role, then node — where talhelper put node and role documents first; Talos keys
+then role, class and node — where talhelper put node and role documents first; Talos keys
 documents by kind + name, so order is irrelevant), and any comment or quoting you changed
 inside inline manifests. Anything else is a real difference —
 typical culprits are a missing hostname patch, a role schematic that changed, or a field
@@ -462,7 +460,7 @@ template function). Two options:
 
 - **vals `ref+file://`** in a plain patch (`contents: ref+file://argocd-install.yaml`).
   Needs the `vals` binary, resolves the path against the working directory, and TOPF
-  redacts vals-resolved values, so the manifest shows as `*** redacted ***` in diffs.
+  redacts vals-resolved values, so the manifest shows as `<redacted>` in diffs.
 
 `skipEnvsubst: true` has no equivalent and needs none: plain `.yaml` patches are never
 templated, so `$f`, `${TMP}` and friends survive untouched. The trap is reversed — a
@@ -524,15 +522,17 @@ Before telling the user they're done, confirm:
 2. No talhelper-only fields (`hostname`, `ipAddress`, `controlPlane`,
    `installDisk`, `networkInterfaces`, `patches`, etc.) remain on node entries.
 3. Patch tree exists: at least `all/`, plus `control-plane/` and/or `worker/` if
-   there were role-level patches, plus `node/<host>/` for any per-node config.
+   there were role-level patches, `class/<class>/` for patches shared by a group of
+   nodes, and `node/<host>/` for any per-node config.
 4. No patch file is a YAML array at the top level (that would be a JSON patch) —
    all are mappings, or use `$patch: delete`.
 5. All `{{ .… }}` template refs in `.tpl` files resolve against the TOPF context
    (`.Data`, `.Node.Data`, `.ClusterName`, `.Node.Host`, `.Node.IP`, …) — no
-   envsubst `${VAR}` and no talhelper `.MachineConfig.…` left.
-6. `secrets.yaml` exists (renamed from `talsecret.sops.yaml`); `talenv.sops.yaml`
+   envsubst `${VAR}` left.
+6. The secrets bundle is found (`secrets.yaml`, or `secretsPath` points to
+   `talsecret.sops.yaml`); `talenv.sops.yaml`
    is removed or its values folded into `data:`; `sops filestatus` reports both
-   `topf.yaml` and `secrets.yaml` encrypted; `clusterconfig/` is gone, `output/` ignored.
+   `topf.yaml` and the bundle encrypted; `clusterconfig/` is gone, `output/` ignored.
 7. A hostname patch exists, and `topf schematic-ids` reproduces the IDs from the
    talhelper render.
 8. `talhelper genconfig` vs `topf render` differ only in document order and hunks you

@@ -13,10 +13,10 @@ import (
 	"github.com/postfinance/topf/internal/topf"
 )
 
-// Execute resolves all schematic IDs for the configured nodes and prints
-// them to w, one per line, deduplicated and sorted. Per-node schematicId
-// overrides are honored. @-prefixed references are resolved via the
-// schematic resolver.
+// Execute resolves the schematic IDs of the nodes matching the nodes-filter
+// and prints them to w, one per line, deduplicated and sorted. Per-node
+// schematicId overrides are honored. @-prefixed references are resolved via
+// the schematic resolver. It doesn't connect to the nodes.
 func Execute(ctx context.Context, t topf.Topf, w io.Writer) error {
 	cfg := t.Config()
 
@@ -24,6 +24,9 @@ func Execute(ctx context.Context, t topf.Topf, w io.Writer) error {
 
 	for i := range cfg.Nodes {
 		node := &cfg.Nodes[i]
+		if !t.MatchesNodesFilter(node.Host) {
+			continue
+		}
 
 		resolved, err := t.ResolveSchematic(ctx, node)
 		if err != nil {

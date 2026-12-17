@@ -30,7 +30,7 @@ func newClusterInfoCmd() *cli.Command {
 				return err
 			}
 
-			fmt.Println(string(yamlBytes))
+			fmt.Fprintln(t.Writer(), string(yamlBytes))
 
 			return nil
 		},

@@ -45,10 +45,8 @@ type Options struct {
 	// RebootMode controls how the node is rebooted after the upgrade.
 	RebootMode machine.RebootRequest_Mode
 
-	// Force skips etcd health checks on the legacy MachineService.Upgrade
-	// RPC (Talos < 1.13). Has no effect on nodes running Talos >= 1.13,
-	// where the LifecycleService.Upgrade RPC validates etcd health
-	// server-side and has no force knob.
+	// Force skips the etcd health check of the legacy MachineService.Upgrade
+	// RPC (Talos < 1.13). Has no effect on Talos >= 1.13.
 	Force bool
 
 	// AllowNotReady allows upgrading nodes that are not ready (have unmet conditions).
@@ -64,6 +62,9 @@ type Options struct {
 	// StabilizationDuration is how long a node must stay ready after
 	// rebooting before it is considered stable.
 	StabilizationDuration time.Duration
+
+	// SkipStabilization doesn't wait for nodes to stabilize after rebooting.
+	SkipStabilization bool
 
 	// SkipHealthcheckProvider skips the configured healthcheck provider.
 	SkipHealthcheckProvider bool
@@ -114,7 +115,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return err
 	}
 
-	if t.Confirm() && opts.MaxParallel.Resolve(len(nodes)) > 1 {
+	if t.Confirm() && !opts.DryRun && opts.MaxParallel.Workers(nodes) > 1 {
 		return errors.New("--max-parallel > 1 requires --confirm=false: interactive prompts cannot be answered during concurrent upgrades")
 	}
 
@@ -137,7 +138,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 
 	controlPlane, workers := nodepool.PartitionByRole(worklist)
 
-	concurrency := opts.MaxParallel.Resolve(len(workers))
+	concurrency := opts.MaxParallel.Workers(nodes)
 	rep := progress.NewReporter(opts.ReporterMode, concurrency)
 
 	// control-plane nodes are upgraded one at a time to preserve etcd quorum
@@ -412,15 +413,15 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 
 	p.Running("reboot initiated")
 
-	if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
-		p.Fail("node didn't stabilize")
-
-		return fmt.Errorf("node didn't stabilize: %w", err)
+	if err = stabilize(ctx, node, opts, p); err != nil {
+		return err
 	}
 
-	p.Done("node stable")
+	if opts.Drain && !uncordonAfterReboot(opts) {
+		p.Warn("node stays cordoned, uncordon it once it's back with kubectl uncordon", "k8s_node", k8sNodeName)
+	}
 
-	if opts.Drain {
+	if uncordonAfterReboot(opts) {
 		uncordonClientset, err := newK8sClientset(ctx, t, p)
 		if err != nil {
 			return fmt.Errorf("creating kubernetes client for uncordon: %w", err)
@@ -440,6 +441,13 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 	}
 
 	return nil
+}
+
+// uncordonAfterReboot reports whether the drained node is uncordoned after the
+// reboot. Not when stabilization is skipped: the node may still be going down,
+// and pods scheduled on it would be lost.
+func uncordonAfterReboot(opts Options) bool {
+	return opts.Drain && !opts.SkipStabilization
 }
 
 //nolint:staticcheck // the non-deprecated replacement (LifecycleClient.Upgrade) requires Talos >= 1.13
@@ -468,13 +476,9 @@ func upgradeNodeLegacy(ctx context.Context, node *topf.Node, opts Options, p pro
 
 	p.Running("upgrade initiated")
 
-	if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
-		p.Fail("node didn't stabilize")
-
-		return fmt.Errorf("node didn't stabilize: %w", err)
+	if err = stabilize(ctx, node, opts, p); err != nil {
+		return err
 	}
-
-	p.Done("node stable")
 
 	return nil
 }
@@ -750,4 +754,24 @@ func extractSchematicAndVersion(image string) (schematic, version string, err er
 // image, whose schematic is unknown (empty), only the version is compared.
 func needsUpgrade(runningSchematic, runningVersion, schematic, version string) bool {
 	return runningVersion != version || (schematic != "" && runningSchematic != schematic)
+}
+
+// stabilize waits until the node is stable after its reboot, unless
+// opts.SkipStabilization.
+func stabilize(ctx context.Context, node *topf.Node, opts Options, p progress.Progress) error {
+	if opts.SkipStabilization {
+		p.Warn("not waiting for the node to stabilize")
+
+		return nil
+	}
+
+	if err := node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
+		p.Fail("node didn't stabilize")
+
+		return fmt.Errorf("node didn't stabilize: %w", err)
+	}
+
+	p.Done("node stable")
+
+	return nil
 }

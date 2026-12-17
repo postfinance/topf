@@ -49,7 +49,9 @@ func loadConfig(path string, resolver secrets.Resolver) (*config.TopfConfig, err
 		return nil, fmt.Errorf("failed to parse nodes from provider: %w", err)
 	}
 
-	cfg.AddNodes(nodes)
+	if err := cfg.AddNodes(nodes); err != nil {
+		return nil, fmt.Errorf("nodes from provider: %w", err)
+	}
 
 	return cfg, nil
 }

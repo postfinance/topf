@@ -1,121 +1,48 @@
 # Upgrade Command
 
-The `upgrade` command upgrades Talos OS on each node to the desired version specified in the installer image.
+The `upgrade` command upgrades Talos on each node to its configured [version and image](../talos-image.md): the control-plane nodes one after the other, then the worker nodes. For a step-by-step guide, see [Upgrade Talos](../upgrading-talos.md).
 
 ## Flags
 
-All flags can also be set via environment variables using the `TOPF_` prefix and uppercasing the flag name (e.g. `--reboot-mode` → `TOPF_REBOOT_MODE`).
-
 | Flag | Default | Description |
 | ------ | --------- | ------------- |
-| `--dry-run` | `false` | Only show what upgrades would be performed without actually upgrading |
-| `--max-parallel` | `1` | Number of worker nodes to upgrade concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`); control-plane nodes are always upgraded one at a time |
-| `--reboot-mode` | `default` | Reboot mode during upgrade: `default` uses kexec, `powercycle` does a full reboot |
-| `--drain` | `true` | Cordon and drain the Kubernetes node before rebooting, then uncordon after stabilization *(modern flow only; ignored on legacy nodes, where Talos drains and uncordons server-side)* |
-| `--drain-timeout` | `5m` | Maximum time to wait for pod evictions (and, with `--delete-if-eviction-fails`, deletions) to complete during drain *(modern flow only)* |
-| `--stabilization-duration` | `5s` | How long a node must stay ready after rebooting before it is considered stable |
+| `--dry-run` | `false` | Only show which nodes would be upgraded |
+| `--max-parallel` | `1` | Number of worker nodes to upgrade concurrently, as an integer (e.g. `5`) or a percentage of the worker nodes (e.g. `25%`). Control-plane nodes are always upgraded one at a time. Above `1` it requires `--confirm=false`. If a node fails, the nodes already being upgraded finish, but no new ones start |
+| `--drain` | `true` | Cordon and drain the Kubernetes node before rebooting, and uncordon it afterwards. Only for Talos 1.13 and newer |
+| `--drain-timeout` | `5m` | How long draining may take, including cordoning and evicting the pods. If it isn't done in time, the upgrade stops: the node stays cordoned, with the new version installed but not booted, so uncordon or reboot it yourself. Only for Talos 1.13 and newer |
+| `--delete-if-eviction-fails` | `false` | If draining fails, retry by deleting the pods instead of evicting them, which ignores PodDisruptionBudgets. This gets another `--drain-timeout`. Useful when a PodDisruptionBudget would block the upgrade forever, e.g. for a single-replica deployment. Only for Talos 1.13 and newer |
+| `--reboot-mode` | `default` | `default` reboots with kexec, `powercycle` does a full reboot. Useful when kexec causes problems on your hardware |
+| `--stabilization-duration` | `30s` | How long a node must stay ready after rebooting before it is considered stable |
+| `--skip-stabilization` | `false` | Don't wait for the node to stabilize after rebooting, and go on with the next node right away. With `--drain`, the node stays cordoned |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
-| `--delete-if-eviction-fails` | `false` | If graceful drain fails (e.g. a PodDisruptionBudget blocks eviction), retry by deleting pods directly (DELETE instead of EVICT, bypassing PDBs); reuses `--drain-timeout` for the delete fallback *(modern flow only)* |
-| `--force` | `false` | Skip etcd health checks; only applies to nodes running Talos < 1.13 (legacy `MachineService.Upgrade` RPC); has no effect on Talos >= 1.13, where the `LifecycleService.Upgrade` RPC validates etcd health server-side |
-| `--allow-not-ready` | `false` | Allow upgrading nodes that are not ready (have unmet conditions) |
-| `--stage` | `false` | Install upgrade artifacts without rebooting; the node is left running and can be labeled/annotated/tainted (see `--stage-label`/`--stage-annotation`/`--stage-taint`) so an external controller or human reboots it later |
-| `--stage-label` | - | Kubernetes node label to apply after staging (`key=value`); can be repeated; requires `--stage` |
-| `--stage-annotation` | - | Kubernetes node annotation to apply after staging (`key=value`); can be repeated; requires `--stage` |
-| `--stage-taint` | - | Kubernetes node taint to apply after staging (`key=value:Effect`); can be repeated; requires `--stage` |
-| `--progress` | `AUTO` | Per-node progress rendering: `AUTO` uses the Talos console reporter when stderr is a terminal and upgrades run sequentially, `PLAIN` always logs via slog |
-| [`--nodes-filter`](../configuration.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
+| `--allow-not-ready` | `false` | Also upgrade nodes that are not ready (have unmet conditions). Useful when the upgrade fixes the problem |
+| `--stage` | `false` | Install the new version without rebooting, see [Staged upgrades](#staged-upgrades). Needs Talos 1.13 or newer |
+| `--stage-label` | - | Kubernetes node label to set after staging (`key=value`). Can be repeated |
+| `--stage-annotation` | - | Kubernetes node annotation to set after staging (`key=value`). Can be repeated |
+| `--stage-taint` | - | Kubernetes node taint to set after staging (`key[=value]:Effect`). Can be repeated |
+| `--force` | `false` | Skip the etcd health check before upgrading a control-plane node. It has no effect on Talos 1.13 and newer |
+| `--progress` | `AUTO` | `AUTO` shows a progress display when stderr is a terminal and nodes are upgraded one at a time, `PLAIN` always logs |
+| [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag) |
+
+Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--drain-timeout` → `TOPF_DRAIN_TIMEOUT`.
 
 ## Behavior
 
-1. **Pre-flight checks**: Ensures all nodes are reachable, in a processable stage (`running` or `booting`; a node in `maintenance` needs its config applied first — see `topf apply`), and ready (readiness check skipped with `--allow-not-ready`)
-1. **Version comparison**: Extracts schematic and version from the installer image and only upgrades nodes where either differs from the current state (see [custom images](#custom-images) for images without a schematic)
-1. **Per-node confirmation**: Before each upgrade (unless `--confirm=false`, see [global flags](../configuration.md#global-flags))
-1. **API selection**: Per node, if the running Talos version is >= 1.13.0, the modern flow (a) is used; otherwise the legacy flow (b) is used
+1. **Pre-flight checks**: every node must be reachable, ready (unless `--allow-not-ready` is set) and in the stage `running` or `booting`. A node in maintenance mode needs `topf apply` first
+1. **Compare** the configured installer image with the running version and schematic, and only upgrade nodes where one of them differs (see [custom images](../talos-image.md#custom-images))
+1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md))
+1. **Install**: pull the installer image and install the new version
+1. **Drain** the Kubernetes node, if `--drain` is set
+1. **Reboot** into the new version
+1. **Stabilize**: wait until the node's static pods run and it stays ready for `--stabilization-duration`
+1. **Uncordon** the Kubernetes node, if it was drained
+1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured
 
-**Modern flow** *(Talos >= 1.13)*:
+Steps 3 to 9 are repeated for each node. With `--max-parallel`, several worker nodes go through them at the same time.
 
-1. Resolve the Kubernetes node name (if `--drain` is enabled or for staged upgrades with `--stage-label` and/or `--stage-taint` and/or `--stage-annotation`)
-1. Pre-pull the installer image via `ImageService.Pull`
-1. Install the upgrade artifacts via `LifecycleService.Upgrade`
-1. **If `--stage` is set**: apply labels/annotations/taints (if any) and stop here — the node is not rebooted
-1. Cordon and drain the Kubernetes node if `--drain` is enabled. **If the drain fails** (e.g. a pod cannot be evicted within `--drain-timeout`), the upgrade aborts unless `--delete-if-eviction-fails` is set: in that case, the drain retries with pod deletion (DELETE instead of EVICT, bypassing PodDisruptionBudgets, reusing `--drain-timeout`). If the forced drain also fails, the node is left cordoned with the new artifacts installed but not rebooted, and no further nodes are upgraded. In-flight upgrades on other nodes (when `--max-parallel > 1`) are allowed to complete, but no new ones are started. The node must be uncordoned and rebooted manually to recover.
-1. Issue a `Reboot` with the selected reboot mode (default: kexec)
-1. Wait for the node's static pods to roll out, then `--stabilization-duration` (default: 5 seconds) for the node to stabilize
-1. Uncordon the Kubernetes node
+## Staged Upgrades
 
-**Legacy flow** *(Talos < 1.13)*:
-
-1. Issue `MachineService.Upgrade`, which installs the upgrade artifacts, cordons and drains the node, and reboots — all in a single server-side sequence. `--drain` and `--drain-timeout` are ignored (Talos drains and uncordons the node itself); `--force` skips etcd health checks. `--stage` is not supported on legacy nodes.
-1. Wait for the node's static pods to roll out, then `--stabilization-duration` (default: 5 seconds) for the node to stabilize
-
-After either flow, the [healthcheck provider](../providers.md#healthcheck-provider) runs if configured (not with `--stage`). The next node is only upgraded if it succeeds.
-
-## Installer Image
-
-### Using `talosVersion` and `schematicId` (recommended)
-
-To override the installer image for the entire cluster, set `talosVersion` and optionally `schematicId` in `topf.yaml`. Topf will automatically generate a cluster-level patch:
-
-```yaml
-talosVersion: 1.12.7
-schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-```
-
-This generates `factory.talos.dev/metal-installer/<schematicId>:v<talosVersion>` as the base installer image. Since this patch is applied first, any subsequent installer image patch (shared or node-level) will override it. The factory and platform can be customized via `factory` and `platform` in `topf.yaml` (or per node).
-
-> **Talos >= 1.14**: the installer image is injected as an
-> `UnattendedInstallConfig` document (`.machine.install` is deprecated and
-> mutually exclusive with it). For older nodes it is still injected as
-> `machine.install.image`. Override patches must use the matching form for
-> the node's version.
-
-### Manual installer image patch
-
-Alternatively, manage the installer image explicitly via a patch. The target image for each node comes from the installer image field in the assembled node configuration (i.e. the last patch takes precedence). For Talos >= 1.14 the patch looks like:
-
-`all/00-install.yaml`:
-
-```yaml
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-installer:
-  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0
-```
-
-For Talos < 1.14, use the legacy form:
-
-```yaml
-machine:
-  install:
-    image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.12.0
-```
-
-### Custom images
-
-Images that are not built by the image factory work as well, e.g. `ghcr.io/acme/talos-installer:v1.14.0` with a custom kernel or your own extensions. Their tag must be the Talos version. As they have no schematic ID, only the version is compared: `topf upgrade` doesn't install the image if the node already runs that Talos version, e.g. after switching to a custom image or rebuilding it. Install it with `talosctl` instead:
-
-```bash
-talosctl upgrade -n <node> --image ghcr.io/acme/talos-installer:v1.14.0
-```
-
-An image can be pinned by digest in addition to the tag (`...:v1.14.0@sha256:...`). The digest is not used to decide whether a node needs an upgrade.
-
-### Per-node override
-
-To upgrade a single node to a different version or schematic, add a node-specific patch that overrides the image. For Talos >= 1.14:
-
-`node/node1/installer.yaml`:
-
-```yaml
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-installer:
-  image: factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.0
-```
-
-For Talos < 1.14, use the legacy `machine.install.image` form instead.
-
-Because node-level patches are merged last (see [Configuration Model](../configuration-model.md)), this override applies only to that host.
+With `--stage`, TOPF only installs the new version (step 4) and leaves the node running. The node boots into the new version on its next reboot. Useful when something else should do the reboots, e.g. a reboot controller in the cluster or a maintenance window. With `--stage-label`, `--stage-annotation` and `--stage-taint`, TOPF marks the staged nodes so they can be found.
 
 ## Example Usage
 
@@ -123,42 +50,15 @@ Because node-level patches are merged last (see [Configuration Model](../configu
 # Upgrade with confirmation (default)
 topf upgrade
 
-# Upgrade without confirmation
-topf upgrade --confirm=false
-
-# Preview what would be upgraded
+# Show which nodes would be upgraded
 topf upgrade --dry-run
 
-# Upgrade without draining the Kubernetes node
-topf upgrade --drain=false
+# Upgrade 3 worker nodes at a time, e.g. in a pipeline
+topf upgrade --confirm=false --max-parallel=3
 
-# Upgrade up to 3 worker nodes concurrently
-topf upgrade --max-parallel=3
-
-# Upgrade with a custom drain timeout
-topf upgrade --drain-timeout=10m
-
-# Force upgrade on legacy (Talos < 1.13) nodes, skipping etcd health checks
-topf upgrade --force
-
-# Upgrade, falling back to pod deletion if graceful drain fails
-topf upgrade --delete-if-eviction-fails
-
-# Upgrade with a longer drain timeout (shared by graceful and fallback)
-topf upgrade --delete-if-eviction-fails --drain-timeout=10m
-
-# Upgrade a node that is not ready (e.g. stuck with unmet conditions)
+# Upgrade a node that is not ready
 topf upgrade --allow-not-ready --nodes-filter '^node1$'
 
-# Stage an upgrade without rebooting (reboot manually later to complete it)
-topf upgrade --stage
-
-# Stage an upgrade and label the node so a controller can find it
-topf upgrade --stage --stage-label topf.postfinance.ch/staged-upgrade=true
-
-# Stage an upgrade and taint the node to discourage new pods from scheduling
-topf upgrade --stage --stage-taint topf.postfinance.ch/staged-upgrade=true:PreferNoSchedule
-
-# Stage an upgrade and annotate the node so a controller can find it
-topf upgrade --stage --stage-annotation topf.postfinance.ch/staged-at=2026-08-07
+# Stage the upgrade and label the nodes for a reboot controller
+topf upgrade --stage --stage-label example.com/reboot-pending=true
 ```

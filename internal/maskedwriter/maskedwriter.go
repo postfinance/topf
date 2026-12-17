@@ -15,10 +15,10 @@ import (
 	"sync"
 )
 
-const redacted = "*** redacted ***"
+const redacted = "<redacted>"
 
 // Writer wraps an io.Writer and replaces any occurrence of registered
-// secrets with "*** redacted ***" before writing to the underlying writer.
+// secrets with "<redacted>" before writing to the underlying writer.
 //
 // Bytes are held in a pending buffer while they could still be the start
 // of a secret. This allows secrets that are split across multiple Write
@@ -32,7 +32,7 @@ type Writer struct {
 }
 
 // New returns a Writer that replaces any occurrence of the sensitive
-// strings with "*** redacted ***" before writing to the underlying writer.
+// strings with "<redacted>" before writing to the underlying writer.
 func New(writer io.Writer, sensitive []string) *Writer {
 	w := &Writer{inner: writer, set: make(map[string]struct{})}
 	w.AddSecrets(sensitive)
