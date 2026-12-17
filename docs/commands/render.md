@@ -12,14 +12,6 @@ The files contain secrets in plaintext: the cluster PKI, tokens and every decryp
 | `--online`       | `false`    | Connect to the nodes and fill the [live node data](../templates.md#live-node-data), e.g. the running Talos version. Needed when templates use `.Node.RuntimeData` |
 | [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to render (global flag) |
 
-## Behavior
-
-For each node, `render` assembles the config from:
-
-1. The Talos version: the running one with `--online`, else the node's `talosVersion`, the cluster's `talosVersion` or the bundled version
-1. The `schematicId` of the node or cluster (falls back to the default schematic without extensions)
-1. The patches from `all/`, `<role>/`, `class/<class>/` and `node/<host>/`
-
 If a node fails, e.g. because of a template error or because it can't be reached with `--online`, the other nodes are still written, and `render` exits with an error.
 
 ## Example Usage
