@@ -57,7 +57,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return nil
 	}
 
-	if t.Confirm() && !opts.DryRun && opts.MaxParallel.Resolve(len(nodes)) > 1 {
+	if t.Confirm() && !opts.DryRun && opts.MaxParallel.Workers(nodes) > 1 {
 		return errors.New("--max-parallel > 1 requires --confirm=false: interactive prompts cannot be answered during concurrent applies")
 	}
 
@@ -151,7 +151,7 @@ func applyConfigs(ctx context.Context, logger *slog.Logger, nodes []*topf.Node, 
 	}
 
 	if len(workers) > 0 {
-		concurrency := opts.MaxParallel.Resolve(len(nodes))
+		concurrency := opts.MaxParallel.Workers(nodes)
 		logger.Info("applying to worker nodes", "count", len(workers), "concurrency", concurrency)
 
 		return nodepool.RunConcurrent(ctx, workers, concurrency,

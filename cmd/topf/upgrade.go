@@ -37,7 +37,7 @@ func newUpgradeCmd() *cli.Command {
 			&cli.StringFlag{
 				Name:    "max-parallel",
 				Value:   "1",
-				Usage:   "number of worker nodes to upgrade concurrently, as an integer (e.g. \"5\") or a percentage of the total node count (e.g. \"25%\"); control-plane nodes are always upgraded one at a time",
+				Usage:   "number of worker nodes to upgrade concurrently, as an integer (e.g. \"5\") or a percentage of the worker nodes (e.g. \"25%\"); control-plane nodes are always upgraded one at a time",
 				Sources: cli.EnvVars("TOPF_MAX_PARALLEL"),
 			},
 			&cli.StringFlag{
@@ -85,7 +85,7 @@ func newUpgradeCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "force",
-				Usage:       "skip etcd health checks during upgrade; only applies to nodes running Talos < 1.13 (legacy MachineService.Upgrade RPC); has no effect on Talos >= 1.13, where the LifecycleService.Upgrade RPC validates etcd health server-side",
+				Usage:       "skip the etcd health check before upgrading a control-plane node; has no effect on Talos >= 1.13",
 				Sources:     cli.EnvVars("TOPF_FORCE"),
 				DefaultText: defaultTextFalse,
 			},

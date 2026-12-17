@@ -45,10 +45,8 @@ type Options struct {
 	// RebootMode controls how the node is rebooted after the upgrade.
 	RebootMode machine.RebootRequest_Mode
 
-	// Force skips etcd health checks on the legacy MachineService.Upgrade
-	// RPC (Talos < 1.13). Has no effect on nodes running Talos >= 1.13,
-	// where the LifecycleService.Upgrade RPC validates etcd health
-	// server-side and has no force knob.
+	// Force skips the etcd health check of the legacy MachineService.Upgrade
+	// RPC (Talos < 1.13). Has no effect on Talos >= 1.13.
 	Force bool
 
 	// AllowNotReady allows upgrading nodes that are not ready (have unmet conditions).
@@ -117,7 +115,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return err
 	}
 
-	if t.Confirm() && opts.MaxParallel.Resolve(len(nodes)) > 1 {
+	if t.Confirm() && !opts.DryRun && opts.MaxParallel.Workers(nodes) > 1 {
 		return errors.New("--max-parallel > 1 requires --confirm=false: interactive prompts cannot be answered during concurrent upgrades")
 	}
 
@@ -140,7 +138,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 
 	controlPlane, workers := nodepool.PartitionByRole(worklist)
 
-	concurrency := opts.MaxParallel.Resolve(len(workers))
+	concurrency := opts.MaxParallel.Workers(nodes)
 	rep := progress.NewReporter(opts.ReporterMode, concurrency)
 
 	// control-plane nodes are upgraded one at a time to preserve etcd quorum
