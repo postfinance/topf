@@ -14,18 +14,18 @@
         <link rel="prev" href="../getting-started/">
       
       
-        <link rel="next" href="../commands/apply/">
+        <link rel="next" href="../configuration-model/">
       
       
         
       
       
       <link rel="icon" href="../assets/logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
-        <title>Configuration - TOPF</title>
+        <title>topf.yaml - TOPF</title>
       
     
     
@@ -51,7 +51,9 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+      <link rel="stylesheet" href="../assets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -76,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#configuration" class="md-skip">
+        <a href="#topfyaml" class="md-skip">
           Skip to content
         </a>
       
@@ -115,7 +117,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Configuration
+              topf.yaml
             
           </span>
         </div>
@@ -315,6 +317,55 @@
   
   
   
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+    
+  
+  
+  
     <li class="md-nav__item md-nav__item--active">
       
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
@@ -330,7 +381,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration
+    topf.yaml
   
 
     
@@ -348,7 +399,7 @@
   <span class="md-ellipsis">
     
   
-    Configuration
+    topf.yaml
   
 
     
@@ -374,10 +425,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#topfyaml" class="md-nav__link">
+  <a href="#cluster-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
-        topf.yaml
+        Cluster Fields
       
     </span>
   </a>
@@ -385,18 +436,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#configuration-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Configuration Fields
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Configuration Fields">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#node-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -404,11 +443,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -424,58 +458,167 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#schematic-reference-resolution" class="md-nav__link">
+  <a href="#full-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Schematic Reference Resolution
+        Full Example
       
     </span>
   </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#global-flags" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Global Flags
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Global Flags">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#filtering-nodes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Filtering Nodes
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#redacting-sensitive-output" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Redacting Sensitive Output
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
     </ul>
   
 </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patches
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../talos-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talos Version & Image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
       
     </li>
   
@@ -506,7 +649,7 @@
   <span class="md-ellipsis">
     
   
-    Commands
+    Operations
   
 
     
@@ -522,11 +665,177 @@
             <span class="md-nav__icon md-icon"></span>
             
   
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading-talos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Talos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kubernetes-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../production-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
     Commands
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/global-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global Flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -675,6 +984,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../commands/schematic-ids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schematic IDs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../commands/clusterinfo/" class="md-nav__link">
         
   
@@ -793,15 +1130,26 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../configuration-model/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
     
   
-    Configuration Model
+    More
   
 
     
@@ -809,94 +1157,22 @@
   
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../providers/" class="md-nav__link">
+            <span class="md-nav__icon md-icon"></span>
+          </label>
         
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
   
-  
-  <span class="md-ellipsis">
-    
-  
-    Dynamic Providers
-  
-
-    
-  </span>
-  
+    More
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes-upgrade/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kubernetes Upgrade
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../production-usage/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production Usage
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
   
   
   
@@ -909,7 +1185,7 @@
   <span class="md-ellipsis">
     
   
-    Migration from talhelper
+    Coming from talhelper
   
 
     
@@ -921,63 +1197,10 @@
     </li>
   
 
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../comparison/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Comparison with talhelper
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../alternatives/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Alternatives
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -1002,9 +1225,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -1026,6 +1250,14 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1057,10 +1289,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#topfyaml" class="md-nav__link">
+  <a href="#cluster-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
-        topf.yaml
+        Cluster Fields
       
     </span>
   </a>
@@ -1068,18 +1300,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#configuration-fields" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Configuration Fields
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Configuration Fields">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#node-fields" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1087,11 +1307,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1107,52 +1322,13 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#schematic-reference-resolution" class="md-nav__link">
+  <a href="#full-example" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Schematic Reference Resolution
+        Full Example
       
     </span>
   </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#global-flags" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Global Flags
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Global Flags">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#filtering-nodes" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Filtering Nodes
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#redacting-sensitive-output" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Redacting Sensitive Output
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -1176,66 +1352,25 @@
   
 
 
-<h1 id="configuration">Configuration</h1>
-<h2 id="topfyaml">topf.yaml</h2>
-<p>The <code>topf.yaml</code> file is the main configuration for your cluster. Here's a complete example with all available fields:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Required fields</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.34.1</span>
+<h1 id="topfyaml">topf.yaml</h1>
+<p>The <code>topf.yaml</code> file describes your cluster: its name, its versions and its nodes. Everything else about the machine configuration goes into <a href="../configuration-model/">patches</a>, in subfolders next to <code>topf.yaml</code> such as <code>all/</code> or <code>control-plane/</code>.</p>
+<p>A minimal example:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.37.1</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1"># Optional: Talos version and schematic for installer image generation</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.12.7</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nt">schematicId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="c1"># Optional: Custom image factory and platform (defaults: factory.talos.dev, metal)</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1"># factory: factory.talos.dev</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="c1"># platform: metal</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="c1"># secureboot: false</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="c1"># Optional: Talos API endpoints routing to the nodes, e.g. a load balancer</span>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="c1"># talosEndpoints:</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="c1">#   - talos.example.com</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="c1"># Optional: Directory containing patches (default: same directory as topf.yaml)</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="c1"># patchesDir: .</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="c1"># Optional: Path to secrets.yaml (default: &lt;dir of topf.yaml&gt;/secrets.yaml)</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="c1"># Relative paths are resolved against the directory containing topf.yaml.</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="c1"># secretsPath: secrets.yaml</span>
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># Optional: Provider binaries for dynamic configuration</span>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="nt">secretsProvider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/secrets-provider</span>
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="nt">nodesProvider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/nodes-provider</span>
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a><span class="nt">healthcheckProvider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/path/to/healthcheck-provider</span>
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a>
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="c1"># Optional: Arbitrary data for use in patch templates</span>
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="nt">data</span><span class="p">:</span>
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a><span class="w">  </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">us-west-2</span>
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="w">  </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">production</span>
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a><span class="c1"># Node definitions</span>
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="nt">nodes</span><span class="p">:</span>
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">172.20.10.2</span>
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">control-plane</span>
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="w">    </span><span class="nt">data</span><span class="p">:</span>
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="w">      </span><span class="nt">uuid</span><span class="p">:</span><span class="w"> </span><span class="s">"550e8400-e29b-41d4-a716-446655440000"</span>
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node2</span>
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">172.20.10.3</span>
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">127.0.0.1:50002</span><span class="w">  </span><span class="c1"># per-node Talos API endpoint override</span>
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">worker</span>
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloud-node1</span>
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.1.5</span>
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">worker</span>
-<a id="__codelineno-0-50" name="__codelineno-0-50" href="#__codelineno-0-50"></a><span class="w">    </span><span class="nt">platform</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">aws</span><span class="w">  </span><span class="c1"># per-node platform override</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nt">nodes</span><span class="p">:</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.100</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">control-plane</span>
 </code></pre></div>
-<h2 id="configuration-fields">Configuration Fields</h2>
+<p>Values can be encrypted with SOPS or reference an external secret store, see <a href="../secrets/">Secrets</a>.</p>
+<h2 id="cluster-fields">Cluster Fields</h2>
 <table>
 <thead>
 <tr>
 <th>Field</th>
-<th>Required</th>
 <th>Default</th>
 <th>Description</th>
 </tr>
@@ -1243,320 +1378,200 @@
 <tbody>
 <tr>
 <td><code>clusterName</code></td>
-<td>Yes</td>
-<td>-</td>
-<td>Name of the Kubernetes cluster</td>
+<td><strong>required</strong></td>
+<td>Name of the cluster. Also used in the names of the contexts in the generated kubeconfig and talosconfig</td>
 </tr>
 <tr>
 <td><code>clusterEndpoint</code></td>
-<td>Yes</td>
-<td>-</td>
-<td>Kubernetes API endpoint URL</td>
+<td><strong>required</strong></td>
+<td>URL of the Kubernetes API, e.g. <code>https://192.168.1.100:6443</code>. With a single control-plane node, this is the address of that node. With several, use a <a href="https://docs.siderolabs.com/talos/v1.14/networking/advanced/vip">virtual IP</a>, a load balancer or a DNS name that points to all of them</td>
 </tr>
 <tr>
 <td><code>kubernetesVersion</code></td>
-<td>Yes</td>
-<td>-</td>
-<td>Kubernetes version to install</td>
-</tr>
-<tr>
-<td><code>talosEndpoints</code></td>
-<td>No</td>
-<td>-</td>
-<td>Talos API endpoints (<code>host[:port]</code>) routing to the nodes, see <a href="#talos-api-endpoints">Talos API endpoints</a></td>
+<td><strong>required</strong></td>
+<td>Kubernetes version in the machine config, i.e. the image versions of the kubelet, API server, scheduler etc. <strong>Changing it and running <code>topf apply</code> is not the recommended way to upgrade</strong>, see <a href="../kubernetes-upgrade/">Upgrade Kubernetes</a></td>
 </tr>
 <tr>
 <td><code>talosVersion</code></td>
-<td>No</td>
-<td>bundled Talos version</td>
-<td>Talos version used to generate the installer image. Can be overridden per node</td>
+<td>bundled version</td>
+<td>Talos version of the nodes, e.g. <code>1.14.7</code>. <code>topf upgrade</code> rolls out a change, <code>topf apply</code> does not. See <a href="../upgrading-talos/">Upgrade Talos</a>. Should always be set, as the default changes with TOPF updates</td>
 </tr>
 <tr>
 <td><code>schematicId</code></td>
-<td>No</td>
-<td>default (no extensions)</td>
-<td>Talos image factory schematic ID. Can be a hash string or an <code>@</code>-prefixed path to a schematic file (see <a href="#schematic-reference-resolution">Schematic reference resolution</a>). Can be overridden per node</td>
-</tr>
-<tr>
-<td><code>factory</code></td>
-<td>No</td>
-<td><code>factory.talos.dev</code></td>
-<td>Talos image factory address. Can be overridden per node</td>
+<td>no extensions</td>
+<td>System extensions and kernel arguments of the Talos image: a schematic ID of the image factory, or a file such as <code>"@schematic.yaml"</code>. Changes are also rolled out by <code>topf upgrade</code>. See <a href="../talos-image/#schematics">Schematics</a></td>
 </tr>
 <tr>
 <td><code>platform</code></td>
-<td>No</td>
 <td><code>metal</code></td>
-<td>Talos platform identifier (e.g. <code>metal</code>, <code>aws</code>, <code>gcp</code>). Can be overridden per node</td>
+<td>Platform the nodes run on, e.g. <code>metal</code>, <code>aws</code> or <code>gcp</code>. See <a href="https://docs.siderolabs.com/talos/v1.14/learn-more/talos-platform-configuration">platforms</a> in the Talos docs</td>
 </tr>
 <tr>
 <td><code>secureboot</code></td>
-<td>No</td>
 <td><code>false</code></td>
-<td>Use the secure boot installer variant (<code>&lt;platform&gt;-installer-secureboot</code>). Can be overridden per node</td>
+<td>Use the installer image for <a href="https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/bare-metal-platforms/secureboot">Secure Boot</a></td>
 </tr>
 <tr>
-<td><code>patchesDir</code></td>
-<td>No</td>
-<td>directory of topf.yaml</td>
-<td>Directory containing patch files and node-specific configurations. Relative paths are resolved against the directory containing topf.yaml</td>
-</tr>
-<tr>
-<td><code>secretsPath</code></td>
-<td>No</td>
-<td><code>&lt;dir of topf.yaml&gt;/secrets.yaml</code></td>
-<td>Path to secrets.yaml. Relative paths are resolved against the directory containing topf.yaml</td>
-</tr>
-<tr>
-<td><code>secretsProvider</code></td>
-<td>No</td>
-<td>-</td>
-<td>Path to binary that manages secrets.yaml</td>
-</tr>
-<tr>
-<td><code>nodesProvider</code></td>
-<td>No</td>
-<td>-</td>
-<td>Path to binary that provides additional nodes</td>
-</tr>
-<tr>
-<td><code>healthcheckProvider</code></td>
-<td>No</td>
-<td>-</td>
-<td>Path to binary that checks health after each changed node, see <a href="../providers/#healthcheck-provider">healthcheck provider</a></td>
-</tr>
-<tr>
-<td><code>data</code></td>
-<td>No</td>
-<td>-</td>
-<td>Arbitrary key-value data for use in <a href="../configuration-model/#templating">patch templates</a></td>
+<td><code>factory</code></td>
+<td><code>factory.talos.dev</code></td>
+<td><a href="https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory">Image factory</a> to pull the installer image from, e.g. if you host your own</td>
 </tr>
 <tr>
 <td><code>nodes</code></td>
-<td>Yes</td>
+<td><strong>required</strong></td>
+<td>List of <a href="#node-fields">nodes</a>. Optional if a <code>nodesProvider</code> is set</td>
+</tr>
+<tr>
+<td><code>data</code></td>
 <td>-</td>
-<td>List of <a href="#node-fields">nodes</a> in the cluster</td>
+<td>Your own values for use in <a href="../templates/">templates</a>, as a map. Values can be anything, including lists and nested maps. E.g. <code>region: eu-west-1</code> is available as <code>.Data.region</code></td>
+</tr>
+<tr>
+<td><code>patchesDir</code></td>
+<td>directory of topf.yaml</td>
+<td>Directory with the <a href="../configuration-model/">patches</a>, i.e. the folders <code>all/</code>, <code>control-plane/</code> etc. Relative to the directory of <code>topf.yaml</code></td>
+</tr>
+<tr>
+<td><code>secretsPath</code></td>
+<td><code>secrets.yaml</code></td>
+<td>Path of the <a href="../secrets/#secrets-bundle">secrets bundle</a>. Relative to the directory of <code>topf.yaml</code></td>
+</tr>
+<tr>
+<td><code>talosEndpoints</code></td>
+<td>-</td>
+<td>Addresses to reach the Talos API of the nodes through, e.g. a load balancer, if you can't reach them directly. See <a href="#talos-api-endpoints">Talos API Endpoints</a></td>
+</tr>
+<tr>
+<td><code>nodesProvider</code></td>
+<td>-</td>
+<td>Optional custom binary that returns a list of nodes. Use it instead of <code>nodes</code>, or to add more nodes to it. See <a href="../providers/#nodes-provider">nodes provider</a></td>
+</tr>
+<tr>
+<td><code>secretsProvider</code></td>
+<td>-</td>
+<td>Optional custom binary that reads and stores the secrets bundle, e.g. in Vault. Without it, TOPF reads and writes the file at <code>secretsPath</code>. See <a href="../providers/#secrets-provider">secrets provider</a></td>
+</tr>
+<tr>
+<td><code>healthcheckProvider</code></td>
+<td>-</td>
+<td>Optional custom binary that checks the health of the cluster after each changed node. See <a href="../providers/#healthcheck-provider">healthcheck provider</a></td>
 </tr>
 </tbody>
 </table>
-<h3 id="node-fields">Node Fields</h3>
-<p>Each entry in the <code>nodes</code> list has the following fields:</p>
+<h2 id="node-fields">Node Fields</h2>
+<p>Each entry in <code>nodes</code> has the following fields:</p>
 <table>
 <thead>
 <tr>
 <th>Field</th>
-<th>Required</th>
+<th>Default</th>
 <th>Description</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>host</code></td>
-<td>Yes</td>
-<td>Name of the node. Can be a FQDN or short name. Used for display, logging, <code>--nodes-filter</code>, <code>node/&lt;host&gt;</code> patches, and as address if <code>ip</code> is not set</td>
-</tr>
-<tr>
-<td><code>ip</code></td>
-<td>No</td>
-<td>IP address of the node, used as its address instead of resolving <code>host</code> via DNS</td>
-</tr>
-<tr>
-<td><code>endpoint</code></td>
-<td>No</td>
-<td>Talos API endpoint (<code>host[:port]</code>) of the node, see <a href="#talos-api-endpoints">Talos API endpoints</a>. Overrides <code>talosEndpoints</code>. Defaults to <code>ip</code>, then <code>host</code></td>
+<td><strong>required</strong></td>
+<td>Name of the node, short or fully qualified. Used in the output, for <a href="../commands/global-flags/"><code>--nodes-filter</code></a> and for patches in <code>node/&lt;host&gt;/</code>. Not set as hostname automatically, see <a href="../configuration-model/#hostname">Hostname</a></td>
 </tr>
 <tr>
 <td><code>role</code></td>
-<td>Yes</td>
-<td>Role of the node: <code>control-plane</code> or <code>worker</code></td>
+<td><strong>required</strong></td>
+<td><code>control-plane</code> or <code>worker</code></td>
+</tr>
+<tr>
+<td><code>ip</code></td>
+<td><code>host</code></td>
+<td>IP address of the node. Without it, TOPF connects to <code>host</code> via DNS</td>
 </tr>
 <tr>
 <td><code>classes</code></td>
-<td>No</td>
-<td>List of classes; patches from <code>class/&lt;class&gt;/</code> are applied after role patches (see <a href="../configuration-model/#merge-order">merge order</a>)</td>
-</tr>
-<tr>
-<td><code>talosVersion</code></td>
-<td>No</td>
-<td>Overrides the cluster-level <code>talosVersion</code> for this node</td>
-</tr>
-<tr>
-<td><code>schematicId</code></td>
-<td>No</td>
-<td>Overrides the cluster-level <code>schematicId</code> for this node. Supports <code>@</code>-prefixed paths</td>
-</tr>
-<tr>
-<td><code>factory</code></td>
-<td>No</td>
-<td>Overrides the cluster-level <code>factory</code> for this node</td>
-</tr>
-<tr>
-<td><code>platform</code></td>
-<td>No</td>
-<td>Overrides the cluster-level <code>platform</code> for this node</td>
-</tr>
-<tr>
-<td><code>secureboot</code></td>
-<td>No</td>
-<td>Overrides the cluster-level <code>secureboot</code> for this node</td>
+<td>-</td>
+<td>Groups the node belongs to, e.g. <code>[gpu]</code>. Adds the patches from <code>class/gpu/</code>, see <a href="../configuration-model/#merge-order">merge order</a></td>
 </tr>
 <tr>
 <td><code>data</code></td>
-<td>No</td>
-<td>Arbitrary key-value data for use in <a href="../configuration-model/#templating">patch templates</a> via <code>.Node.Data.&lt;key&gt;</code></td>
+<td>-</td>
+<td>Like the cluster field <code>data</code>, but for this node. E.g. <code>rack: A3</code> is available as <code>.Node.Data.rack</code></td>
+</tr>
+<tr>
+<td><code>endpoint</code></td>
+<td><code>talosEndpoints</code>, then <code>ip</code></td>
+<td>Address (<code>host[:port]</code>) to reach the Talos API of this node, if it differs from <code>ip</code>, e.g. behind a port forwarding. See <a href="#talos-api-endpoints">Talos API Endpoints</a></td>
+</tr>
+<tr>
+<td><code>talosVersion</code>, <code>schematicId</code>, <code>platform</code>, <code>secureboot</code>, <code>factory</code></td>
+<td><a href="#cluster-fields">cluster field</a></td>
+<td>Override the cluster field of the same name for this node</td>
 </tr>
 </tbody>
 </table>
 <h2 id="talos-api-endpoints">Talos API Endpoints</h2>
-<p>Topf connects to a node's <code>endpoint</code>. If <code>talosEndpoints</code> is set, it connects to those instead for nodes without an <code>endpoint</code> (like <code>talosctl --endpoints</code>), and falls back to the node's address (<code>ip</code>, then <code>host</code>) if the node isn't reachable through them. For running nodes, whenever topf doesn't connect to the node's address directly, the endpoint routes each request there (like <code>talosctl --nodes</code>).</p>
+<p>By default, TOPF connects to each node directly, using its <code>ip</code> or <code>host</code>. You only need endpoints if that isn't possible, e.g. because the nodes are behind a load balancer.</p>
+<p>TOPF uses the first of these that is set:</p>
+<ol>
+<li><code>endpoint</code> of the node</li>
+<li><code>talosEndpoints</code> of the cluster. If the node can't be reached through them, TOPF tries its <code>ip</code> or <code>host</code></li>
+<li><code>ip</code> of the node</li>
+<li><code>host</code> of the node</li>
+</ol>
+<p>Endpoints work like in <code>talosctl</code>: TOPF connects to the endpoint (<code>--endpoints</code>), which forwards the request to the <code>ip</code> or <code>host</code> of the node (<code>--nodes</code>).</p>
 <ul>
-<li>Nodes in maintenance mode can't be reached through other nodes: their <code>endpoint</code> must reach the node itself.</li>
-<li>Routed requests go to the node's <code>ip</code> (or <code>host</code>): it must be an address of the node itself, reachable from the other nodes.</li>
-<li>The endpoint's host must be in the Talos API certificate (<code>machine.certSANs</code>). Node IPs, hostnames and <code>127.0.0.1</code> are included by default.</li>
+<li>With an endpoint, the node that forwards the request must be able to resolve and reach the <code>ip</code> or <code>host</code>. Your machine doesn't need to.</li>
+<li>Nodes in maintenance mode can't be reached through other nodes. TOPF must reach them directly, at their own <code>endpoint</code>, <code>ip</code> or <code>host</code>.</li>
+<li>If the endpoint is a load balancer or another address that the nodes don't know about, add it to <code>machine.certSANs</code> with a <a href="../configuration-model/">patch</a> on the nodes behind it. Otherwise the connection fails with a certificate error. The IPs and hostnames of the nodes work without this.</li>
 <li>The port defaults to <code>50000</code>.</li>
 </ul>
-<h2 id="schematic-reference-resolution">Schematic Reference Resolution</h2>
-<p>Instead of hard-coding a schematic ID hash, you can reference a schematic definition file using the <code>@</code> prefix:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">schematicId</span><span class="p">:</span><span class="w"> </span><span class="s">"@schematic.yaml"</span>
-</code></pre></div>
-<p>Topf will:</p>
-<ol>
-<li>Read the file (relative to the directory containing topf.yaml) with secrets resolved like patches (see Secret Resolution)</li>
-<li>If the path ends in <code>.tpl</code>, render it through Go templates with the same data available as <a href="../configuration-model/#templating">patch templates</a></li>
-<li>Compute the schematic ID locally from the canonical YAML representation</li>
-<li>Use the schematic ID for config generation and installer image URLs</li>
-</ol>
-<p>This allows you to define your extensions declaratively:</p>
-<p><code>topf.yaml</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">schematicId</span><span class="p">:</span><span class="w"> </span><span class="s">"@schematic.yaml"</span>
-</code></pre></div>
-<p><code>schematic.yaml</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">customization</span><span class="p">:</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">systemExtensions</span><span class="p">:</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">    </span><span class="nt">officialExtensions</span><span class="p">:</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">siderolabs/qemu-guest-agent</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">siderolabs/nvidia-container-toolkit</span>
-</code></pre></div>
-<p>For templated schematics (<code>.yaml.tpl</code>), the full <a href="../configuration-model/#templating">patch context</a> is available:</p>
-<p><code>schematic.yaml.tpl</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">customization</span><span class="p">:</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">  </span><span class="nt">systemExtensions</span><span class="p">:</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">officialExtensions</span><span class="p">:</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">siderolabs/qemu-guest-agent</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">      </span><span class="p p-Indicator">{{</span><span class="nv">- if eq .Node.Role "worker"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">siderolabs/nvidia-container-toolkit</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">      </span><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-</code></pre></div>
-<p>By default, schematic IDs are computed locally without network calls. This works for any schematic that has already been registered with the image factory, since the ID is a deterministic hash of the canonical YAML.</p>
-<p>For <strong>new</strong> schematics that the factory has never seen, you must use <code>--submit-to-factory</code> to register them — the factory cannot build images for an ID it doesn't know about. After the initial submission, local computation works for subsequent runs.</p>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>You can check whether a schematic is already known to the factory:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>curl<span class="w"> </span>https://factory.talos.dev/schematics/&lt;id&gt;
-</code></pre></div>
-<p>Returns the schematic YAML if found, or <code>schematic not found</code> if unknown.</p>
-</div>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Environment Variable</th>
-<th>Default</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--submit-to-factory</code></td>
-<td><code>TOPF_SUBMIT_TO_FACTORY</code></td>
-<td><code>false</code></td>
-<td>Submit schematics to the image factory API (default: compute IDs locally)</td>
-</tr>
-</tbody>
-</table>
-<h2 id="global-flags">Global Flags</h2>
-<p>TOPF supports the following global flags that can be used with any command:</p>
-<table>
-<thead>
-<tr>
-<th>Flag</th>
-<th>Environment Variable</th>
-<th>Default</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>--topfconfig</code></td>
-<td><code>TOPFCONFIG</code></td>
-<td><code>topf.yaml</code></td>
-<td>Path to the topf.yaml configuration file</td>
-</tr>
-<tr>
-<td><code>--nodes-filter</code></td>
-<td><code>TOPF_NODES_FILTER</code></td>
-<td>-</td>
-<td>Regex pattern to filter which nodes to operate on</td>
-</tr>
-<tr>
-<td><code>--log-level</code></td>
-<td><code>LOG_LEVEL</code></td>
-<td><code>info</code></td>
-<td>Logging level (debug, info, warn, error)</td>
-</tr>
-<tr>
-<td><code>--json-log</code></td>
-<td><code>TOPF_JSON_LOG</code></td>
-<td><code>false</code></td>
-<td>Emit JSON logs instead of human-readable text</td>
-</tr>
-<tr>
-<td><code>--confirm</code></td>
-<td><code>TOPF_CONFIRM</code></td>
-<td><code>true</code></td>
-<td>Confirm any changes before applying them</td>
-</tr>
-<tr>
-<td><code>--redact</code></td>
-<td><code>TOPF_REDACT</code></td>
-<td><code>true</code></td>
-<td>Redact secrets and private keys from output</td>
-</tr>
-<tr>
-<td><code>--submit-to-factory</code></td>
-<td><code>TOPF_SUBMIT_TO_FACTORY</code></td>
-<td><code>false</code></td>
-<td>Submit schematics to the image factory API (default: compute IDs locally)</td>
-</tr>
-</tbody>
-</table>
-<h3 id="filtering-nodes">Filtering Nodes</h3>
-<p>The <code>--nodes-filter</code> flag accepts a <strong>Go regular expression</strong> and applies to all commands. Only nodes whose <code>host</code> matches the pattern will be targeted. This is useful for operating on a subset of your cluster.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="c1"># Target a single node</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>topf<span class="w"> </span>apply<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s2">"node1"</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="c1"># Target nodes 1 through 3</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>topf<span class="w"> </span>apply<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s2">"node[1-3]"</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>
-<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="c1"># Target all control plane nodes by naming convention</span>
-<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>topf<span class="w"> </span>reset<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s2">"cp-.*"</span>
-<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>
-<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="c1"># Target a specific FQDN</span>
-<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>topf<span class="w"> </span>upgrade<span class="w"> </span>--nodes-filter<span class="w"> </span><span class="s2">"node1.company.tld"</span>
-</code></pre></div>
-<p>The filter can also be set via the <code>TOPF_NODES_FILTER</code> environment variable:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">TOPF_NODES_FILTER</span><span class="o">=</span><span class="s2">"node[1-3]"</span>
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>topf<span class="w"> </span>apply
-</code></pre></div>
-<h3 id="redacting-sensitive-output">Redacting Sensitive Output</h3>
-<p>When <code>--redact</code> is enabled (the default), topf replaces secrets and private keys with <code>*** redacted ***</code> in any command output. The following values are redacted:</p>
-<ul>
-<li><strong>Talos secrets bundle</strong>: private keys, bootstrap tokens, encryption secrets, and trustd tokens from <code>secrets.yaml</code></li>
-<li><strong>SOPS-encrypted values</strong>: any value that was encrypted with SOPS in <code>topf.yaml</code> or in patch files is decrypted internally and its plaintext is redacted from output</li>
-<li><strong>vals-resolved values</strong>: any value that was resolved from a <a href="https://github.com/helmfile/vals">vals</a> reference (e.g. <code>ref+vault://</code>, <code>ref+file://</code>) has its plaintext redacted from output</li>
-</ul>
-<p>Disable it only when you need to inspect the raw diff for debugging:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>topf<span class="w"> </span>apply<span class="w"> </span>--dry-run<span class="w"> </span>--redact<span class="o">=</span><span class="nb">false</span>
+<h2 id="full-example">Full Example</h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.37.1</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Talos version and system extensions</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nt">schematicId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># Optional: Custom image factory and platform (defaults: factory.talos.dev, metal)</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="c1"># factory: factory.talos.dev</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1"># platform: metal</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># secureboot: false</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="c1"># Optional: Talos API endpoints routing to the nodes, e.g. a load balancer</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="c1"># talosEndpoints:</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="c1">#   - talos.example.com</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="c1"># Optional: Directory containing patches (default: same directory as topf.yaml)</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="c1"># patchesDir: .</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="c1"># Optional: Path to secrets.yaml (default: &lt;dir of topf.yaml&gt;/secrets.yaml)</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="c1"># Relative paths are resolved against the directory containing topf.yaml.</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="c1"># secretsPath: secrets.yaml</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="c1"># Optional: Provider binaries for dynamic configuration</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="c1"># secretsProvider: /path/to/secrets-provider</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="c1"># nodesProvider: /path/to/nodes-provider</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="c1"># healthcheckProvider: /path/to/healthcheck-provider</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="c1"># Optional: Arbitrary data for use in patch templates</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="nt">data</span><span class="p">:</span>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">  </span><span class="nt">region</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">us-west-2</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="w">  </span><span class="nt">environment</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">production</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="c1"># Node definitions</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="nt">nodes</span><span class="p">:</span>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">172.20.10.2</span>
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">control-plane</span>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="w">    </span><span class="nt">data</span><span class="p">:</span>
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="w">      </span><span class="nt">uuid</span><span class="p">:</span><span class="w"> </span><span class="s">"550e8400-e29b-41d4-a716-446655440000"</span>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node2</span>
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">172.20.10.3</span>
+<a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a><span class="w">    </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">127.0.0.1:50002</span><span class="w">  </span><span class="c1"># per-node Talos API endpoint override</span>
+<a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">worker</span>
+<a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cloud-node1</span>
+<a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.1.5</span>
+<a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">worker</span>
+<a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a><span class="w">    </span><span class="nt">platform</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">aws</span><span class="w">  </span><span class="c1"># per-node platform override</span>
 </code></pre></div>
 
 

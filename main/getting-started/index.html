@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../assets/logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -51,7 +51,9 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+      <link rel="stylesheet" href="../assets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -347,82 +349,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#supported-versions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Supported Versions
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#installation" class="md-nav__link">
     <span class="md-ellipsis">
       
         Installation
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Installation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#homebrew" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Homebrew
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#go-install" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Go Install
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#binary-download" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Binary Download
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#container-image" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Container Image
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#optional-dependencies" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Optional Dependencies
       
     </span>
   </a>
@@ -442,10 +372,43 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#set-the-node-hostname" class="md-nav__link">
+  <a href="#1-describe-the-cluster" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Set the node hostname
+        1. Describe the cluster
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-add-a-patch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Add a patch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-create-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Create the cluster
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-access-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Access the cluster
       
     </span>
   </a>
@@ -482,9 +445,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../configuration/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -498,7 +472,191 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    topf.yaml
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patches
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../talos-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talos Version & Image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -528,7 +686,7 @@
   <span class="md-ellipsis">
     
   
-    Commands
+    Operations
   
 
     
@@ -544,11 +702,177 @@
             <span class="md-nav__icon md-icon"></span>
             
   
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading-talos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Talos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kubernetes-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../production-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
     Commands
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/global-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global Flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -697,6 +1021,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../commands/schematic-ids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schematic IDs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../commands/clusterinfo/" class="md-nav__link">
         
   
@@ -815,15 +1167,26 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../configuration-model/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
     
   
-    Configuration Model
+    More
   
 
     
@@ -831,94 +1194,22 @@
   
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../providers/" class="md-nav__link">
+            <span class="md-nav__icon md-icon"></span>
+          </label>
         
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
   
-  
-  <span class="md-ellipsis">
-    
-  
-    Dynamic Providers
-  
-
-    
-  </span>
-  
+    More
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes-upgrade/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kubernetes Upgrade
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../production-usage/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production Usage
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
   
   
   
@@ -931,7 +1222,7 @@
   <span class="md-ellipsis">
     
   
-    Migration from talhelper
+    Coming from talhelper
   
 
     
@@ -943,63 +1234,10 @@
     </li>
   
 
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../comparison/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Comparison with talhelper
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../alternatives/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Alternatives
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -1024,9 +1262,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -1048,6 +1287,14 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1079,82 +1326,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#supported-versions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Supported Versions
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#installation" class="md-nav__link">
     <span class="md-ellipsis">
       
         Installation
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Installation">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#homebrew" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Homebrew
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#go-install" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Go Install
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#binary-download" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Binary Download
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#container-image" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Container Image
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#optional-dependencies" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Optional Dependencies
       
     </span>
   </a>
@@ -1174,10 +1349,43 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#set-the-node-hostname" class="md-nav__link">
+  <a href="#1-describe-the-cluster" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Set the node hostname
+        1. Describe the cluster
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#2-add-a-patch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Add a patch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#3-create-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Create the cluster
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#4-access-the-cluster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Access the cluster
       
     </span>
   </a>
@@ -1221,69 +1429,48 @@
 
 
 <h1 id="getting-started">Getting Started</h1>
-<h2 id="supported-versions">Supported Versions</h2>
-<table>
-<thead>
-<tr>
-<th>TOPF Version</th>
-<th>Talos Version</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>v0.x (latest)</td>
-<td>v1.13.x</td>
-</tr>
-</tbody>
-</table>
-<p>TOPF is built against the Talos v1.13 machinery libraries.</p>
 <h2 id="installation">Installation</h2>
-<h3 id="homebrew">Homebrew</h3>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Homebrew</label><label for="__tabbed_1_2">Go</label><label for="__tabbed_1_3">Binary</label><label for="__tabbed_1_4">Container</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>brew<span class="w"> </span>install<span class="w"> </span>postfinance/tap/topf
 </code></pre></div>
-<h3 id="go-install">Go Install</h3>
+</div>
+<div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>go<span class="w"> </span>install<span class="w"> </span>github.com/postfinance/topf/cmd/topf@latest
 </code></pre></div>
-<h3 id="binary-download">Binary Download</h3>
-<p>Download the latest binary from <a href="https://github.com/postfinance/topf/releases/latest">GitHub Releases</a>.</p>
-<h3 id="container-image">Container Image</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>docker<span class="w"> </span>pull<span class="w"> </span>ghcr.io/postfinance/topf
+</div>
+<div class="tabbed-block">
+<p>Download the archive for your platform from <a href="https://github.com/postfinance/topf/releases/latest">GitHub Releases</a>, unpack it and move <code>topf</code> to a directory in your <code>PATH</code>.</p>
+</div>
+<div class="tabbed-block">
+<p>Run it in the folder of your cluster:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>docker<span class="w"> </span>run<span class="w"> </span>--rm<span class="w"> </span>-it<span class="w"> </span>-u<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>id<span class="w"> </span>-u<span class="k">)</span><span class="s2">"</span><span class="w"> </span>-v<span class="w"> </span><span class="s2">"</span><span class="nv">$PWD</span><span class="s2">:/cluster"</span><span class="w"> </span>-w<span class="w"> </span>/cluster<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>ghcr.io/postfinance/topf<span class="w"> </span>apply
 </code></pre></div>
-<h2 id="optional-dependencies">Optional Dependencies</h2>
-<table>
-<thead>
-<tr>
-<th>Tool</th>
-<th>Purpose</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="https://github.com/getsops/sops">SOPS</a> + <a href="https://github.com/FiloSottile/age">age</a></td>
-<td>Decrypt SOPS-encrypted config and patch files</td>
-</tr>
-<tr>
-<td><a href="https://github.com/helmfile/vals">vals</a></td>
-<td>Resolve vals references (<code>ref+&lt;provider&gt;://</code>) in config and patches</td>
-</tr>
-</tbody>
-</table>
-<p>These are only needed if your configuration uses SOPS encryption or vals references. Without them, plaintext configs work normally.</p>
+<p>The image contains only <code>topf</code>, without <code>sops</code> and <code>vals</code>.</p>
+</div>
+</div>
+</div>
+<p>To encrypt <a href="../secrets/">secrets</a> or load them from an external store, you also need <a href="https://github.com/getsops/sops">SOPS</a> or <a href="https://github.com/helmfile/vals">vals</a>.</p>
 <h2 id="quickstart">Quickstart</h2>
-<p>Boot at least one Talos machine to maintenance mode.</p>
-<p>Create a new folder for your cluster with a <code>topf.yaml</code> file:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.35.5</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.13.4</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
+<h3 id="1-describe-the-cluster">1. Describe the cluster</h3>
+<p><a href="https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started">Boot at least one machine</a> with the Talos ISO, so that it waits in maintenance mode. Create a new folder for your cluster with a <a href="../configuration/"><code>topf.yaml</code></a> file:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.37.1</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nt">nodes</span><span class="p">:</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.100</span>
 <a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">control-plane</span>
 </code></pre></div>
-<p>Create a new patch to specify the install disk.</p>
-<p>For Talos &gt;= 1.14, <code>all/00-installation.yaml</code>:</p>
+<p>With a single control-plane node, <code>clusterEndpoint</code> is the address of that node. With several, use a virtual IP or a load balancer in front of them, as it is tedious to change later.</p>
+<p>See <a href="../talos-image/">Talos Version &amp; Image</a> to add system extensions.</p>
+<h3 id="2-add-a-patch">2. Add a patch</h3>
+<p><a href="../configuration-model/">Patches</a> are small pieces of Talos machine configuration. Those in <code>all/</code> apply to every node. The Talos documentation lists <a href="https://docs.siderolabs.com/talos/v1.14/reference/configuration/overview">everything you can configure</a>.</p>
+<p>Set the <a href="../configuration-model/#install-disk">install disk</a> in <code>all/00-installation.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">provisioning</span><span class="p">:</span>
@@ -1291,29 +1478,33 @@
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div>
-<p>For Talos &lt; 1.14:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">machine</span><span class="p">:</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span><span class="nt">install</span><span class="p">:</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">    </span><span class="nt">disk</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/dev/vda</span>
+<p>Replace <code>/dev/vda</code> with the disk of your machine, e.g. <code>/dev/sda</code> or <code>/dev/nvme0n1</code>. To list the disks:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>talosctl<span class="w"> </span>get<span class="w"> </span>disks<span class="w"> </span>--insecure<span class="w"> </span>--nodes<span class="w"> </span><span class="m">192</span>.168.1.100
 </code></pre></div>
-<blockquote>
-<p>Talos v1.14 deprecated <code>.machine.install</code> in favor of the
-<code>UnattendedInstallConfig</code> multi-document config; the two are mutually
-exclusive — a node rejects a config containing both.</p>
-</blockquote>
-<h3 id="set-the-node-hostname">Set the node hostname</h3>
-<p>By default, Talos generates hostnames automatically (e.g. <code>talos-XXX-XXX</code>). The <code>host</code> value in <code>topf.yaml</code> is used by TOPF for display, logging, and node selection — it is <strong>not</strong> automatically applied as the Talos hostname.</p>
-<p>To use the configured <code>host</code> value as the hostname, add a <code>HostnameConfig</code> patch. Create <code>all/01-hostname.yaml.tpl</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HostnameConfig</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nt">auto</span><span class="p">:</span><span class="w"> </span><span class="s">"off"</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Node.Host</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<h3 id="3-create-the-cluster">3. Create the cluster</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>topf<span class="w"> </span>apply<span class="w"> </span>--auto-bootstrap
 </code></pre></div>
-<p>This patch is applied to every node and sets the hostname from <code>nodes[].host</code>. For details on how patches are layered, see <a href="../configuration-model/">Configuration Model</a>.</p>
-<p>Then run <code>topf apply --auto-bootstrap</code> to provision the cluster.</p>
-<p>Once finished use <code>topf kubeconfig</code> to create an admin kubeconfig for the cluster and use <code>topf talosconfig</code> to create a valid talosconfig.</p>
+<p><a href="../commands/apply/"><code>topf apply</code></a> generates the <a href="../secrets/#secrets-bundle">secrets bundle</a> <code>secrets.yaml</code>, installs Talos on the node and bootstraps etcd. It asks for confirmation before generating the secrets and before applying the configuration.</p>
+<p>It takes a few minutes until the cluster is up. Check the state of the node with <a href="../commands/nodes/"><code>topf nodes</code></a>.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><code>secrets.yaml</code> gives full access to the cluster. Don't commit it unencrypted. To commit it safely, <a href="../secrets/#encrypt-the-bundle">encrypt it with SOPS</a>.</p>
+</div>
+<h3 id="4-access-the-cluster">4. Access the cluster</h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>topf<span class="w"> </span>kubeconfig<span class="w"> </span>&gt;<span class="w"> </span>kubeconfig
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kubectl<span class="w"> </span>--kubeconfig<span class="w"> </span>kubeconfig<span class="w"> </span>get<span class="w"> </span>nodes
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>topf<span class="w"> </span>talosconfig<span class="w"> </span>&gt;<span class="w"> </span>talosconfig
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>talosctl<span class="w"> </span>--talosconfig<span class="w"> </span>talosconfig<span class="w"> </span>version
+</code></pre></div>
+<p>The <a href="../commands/kubeconfig/">kubeconfig</a> is valid for 12 hours and the <a href="../commands/talosconfig/">talosconfig</a> for 1 year. Both give full admin access by default.</p>
 <h2 id="next-steps">Next Steps</h2>
-<p>Learn how to structure and layer your cluster configuration in the <a href="../configuration-model/">Configuration Model</a>.</p>
+<ul>
+<li>Add more nodes to <a href="../configuration/"><code>topf.yaml</code></a> and structure your <a href="../configuration-model/">patches</a></li>
+<li>Change a patch and review the effect with <a href="../commands/apply/"><code>topf apply --dry-run</code></a></li>
+<li><a href="../upgrading-talos/">Upgrade Talos</a></li>
+<li>See the <a href="https://github.com/postfinance/topf/tree/main/example">example cluster</a> for a larger configuration with several nodes, templates and encrypted secrets</li>
+</ul>
 
 
 

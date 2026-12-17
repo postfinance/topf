@@ -19,7 +19,7 @@
       
       
       <link rel="icon" href="assets/logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -49,7 +49,9 @@
       
     
     
-    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+      <link rel="stylesheet" href="assets/extra.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -318,21 +320,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-topf-does" class="md-nav__link">
+  <a href="#why-topf" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What TOPF does
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#philosophy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Philosophy
+        Why TOPF
       
     </span>
   </a>
@@ -344,6 +335,17 @@
     <span class="md-ellipsis">
       
         Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives
       
     </span>
   </a>
@@ -391,9 +393,20 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="configuration/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -407,7 +420,191 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    topf.yaml
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="configuration-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patches
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="talos-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talos Version & Image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -437,7 +634,7 @@
   <span class="md-ellipsis">
     
   
-    Commands
+    Operations
   
 
     
@@ -453,11 +650,177 @@
             <span class="md-nav__icon md-icon"></span>
             
   
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="upgrading-talos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Talos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kubernetes-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="production-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
     Commands
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="commands/global-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global Flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -606,6 +969,34 @@
   
   
     <li class="md-nav__item">
+      <a href="commands/schematic-ids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schematic IDs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="commands/clusterinfo/" class="md-nav__link">
         
   
@@ -724,15 +1115,26 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="configuration-model/" class="md-nav__link">
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
     
   
-    Configuration Model
+    More
   
 
     
@@ -740,94 +1142,22 @@
   
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="providers/" class="md-nav__link">
+            <span class="md-nav__icon md-icon"></span>
+          </label>
         
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
   
-  
-  <span class="md-ellipsis">
-    
-  
-    Dynamic Providers
-  
-
-    
-  </span>
-  
+    More
   
 
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="kubernetes-upgrade/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kubernetes Upgrade
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="production-usage/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production Usage
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
   
   
   
@@ -840,7 +1170,7 @@
   <span class="md-ellipsis">
     
   
-    Migration from talhelper
+    Coming from talhelper
   
 
     
@@ -852,63 +1182,10 @@
     </li>
   
 
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="comparison/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Comparison with talhelper
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="alternatives/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Alternatives
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -933,9 +1210,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -957,6 +1235,14 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -988,21 +1274,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#what-topf-does" class="md-nav__link">
+  <a href="#why-topf" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What TOPF does
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#philosophy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Philosophy
+        Why TOPF
       
     </span>
   </a>
@@ -1014,6 +1289,17 @@
     <span class="md-ellipsis">
       
         Non-goals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Alternatives
       
     </span>
   </a>
@@ -1047,32 +1333,40 @@
   <img src="assets/logo.svg" alt="TOPF logo" width="200">
 </p>
 
-<p><a href="https://go.dev/"><img alt="Go Version" src="https://img.shields.io/github/go-mod/go-version/postfinance/topf" /></a>
-<a href="https://github.com/postfinance/topf/blob/main/LICENSE"><img alt="License" src="https://img.shields.io/github/license/postfinance/topf" /></a>
-<a href="https://goreportcard.com/report/github.com/postfinance/topf"><img alt="Go Report Card" src="https://goreportcard.com/badge/github.com/postfinance/topf" /></a>
-<a href="https://github.com/postfinance/topf/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/postfinance/topf" /></a></p>
-<p>TOPF is managing <a href="https://www.talos.dev/">Talos</a> based Kubernetes clusters. It provides functionality for bootstrapping new clusters, resetting existing ones, and applying configuration changes.</p>
-<p>Feedback and contributions are welcome — see <a href="contributing/">Contributing</a> for development setup and conventions, and please open an <a href="https://github.com/postfinance/topf/issues">issue</a> if you run into problems or have suggestions.</p>
+<p>TOPF manages <a href="https://www.talos.dev/">Talos</a> clusters from a folder of small YAML files that you keep in Git. A single binary bootstraps, configures, upgrades and resets all nodes of a cluster.</p>
+<p>Tested with Talos 1.13 and 1.14.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mycluster
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── topf.yaml          # cluster, versions, nodes
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>├── all/               # patches for all nodes
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>├── control-plane/     # patches by role
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>├── worker/
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>├── class/gpu/         # patches for a group of nodes
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>└── node/node1/        # patches for a single node
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>topf<span class="w"> </span>apply<span class="w"> </span>--dry-run<span class="w">   </span><span class="c1"># review the changes</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>topf<span class="w"> </span>apply<span class="w">             </span><span class="c1"># apply them node by node</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>topf<span class="w"> </span>upgrade<span class="w">           </span><span class="c1"># upgrade Talos</span>
+</code></pre></div>
 <p><a class="md-button md-button--primary" href="getting-started/">Get Started</a></p>
-<h2 id="what-topf-does">What TOPF does</h2>
-<p>TOPF is a single binary that handles the full lifecycle of a Talos cluster:</p>
+<h2 id="why-topf">Why TOPF</h2>
 <ul>
-<li><strong>Apply configurations</strong> with pre-flight health checks, dry-run diffs, confirmation prompts, and post-apply stabilization — no need to juggle <code>talosctl</code> commands per node</li>
-<li><strong>Upgrade Talos</strong> across all nodes with version comparison, so only nodes that actually need updating are touched</li>
-<li><strong>Bootstrap and reset</strong> clusters with built-in safety checks</li>
-<li><strong>Generate kubeconfig and talosconfig</strong> from the secrets bundle</li>
+<li><strong>Made for Git</strong>: the folder describes the whole cluster, and <a href="secrets/">secrets</a> can be encrypted or kept in an external store. Review changes in pull requests, preview them with <code>topf apply --dry-run</code> and <a href="production-usage/">apply them from CI</a> or your machine.</li>
+<li><strong>Layered patches</strong>: compose the machine config from <a href="configuration-model/">small files</a> per cluster, role, class or node. They are easy to share between clusters.</li>
+<li><strong>Safe changes</strong>: see a diff and confirm it before anything is applied. TOPF waits until a node is healthy before it continues with the next one.</li>
+<li><strong>Close to Talos</strong>: TOPF uses the Talos Go libraries and does what you would do with <code>talosctl</code>, with the same flags wherever possible.</li>
 </ul>
-<p>Configuration is built from <a href="configuration-model/">layered patches</a> — small, composable YAML files organized by scope (all nodes, role, individual host). This makes cluster config easy to review, version, and share across environments.</p>
-<h2 id="philosophy">Philosophy</h2>
-<p>TOPF doesn't reinvent the wheel. Under the hood it uses the Talos Go libraries directly — the same operations you would run manually with <code>talosctl</code>, but automated with health checks, diffs, and safety prompts on top. There are no intermediate config files to manage and no dependency on <code>talosctl</code> for day-to-day operations.</p>
-<p>Where TOPF really shines is its <a href="configuration-model/">configuration model</a>. Instead of managing one monolithic machine config per node, you compose small, scoped patches — per cluster, per role, or per host. This layered approach keeps configurations DRY, easy to review in pull requests, and straightforward to share across environments.</p>
 <h2 id="non-goals">Non-goals</h2>
-<p>TOPF is intentionally limited in scope:</p>
 <ul>
-<li><strong>Single cluster</strong>: TOPF manages one cluster at a time. Multi-cluster orchestration is out of scope — for managing many clusters, run TOPF in a pipeline per cluster (see <a href="production-usage/">Production Usage</a>).</li>
-<li><strong>Not an operator</strong>: TOPF is a static tool that runs when you invoke it. It performs a single reconciliation pass, not a continuous control loop. This is by design — you decide when changes are applied.</li>
-<li><strong>No Kubernetes upgrades</strong>: TOPF does not orchestrate Kubernetes version upgrades with proper validation. Use <code>talosctl upgrade-k8s</code> for that (see <a href="kubernetes-upgrade/">Kubernetes Upgrade</a>).</li>
+<li><strong>Multiple clusters</strong>: TOPF manages one cluster at a time. For many clusters, <a href="production-usage/">run it in CI</a>, once per cluster.</li>
+<li><strong>Continuous reconciliation</strong>: TOPF is not an operator. Changes are applied when you run it.</li>
+<li><strong>Kubernetes upgrades</strong>: use <code>talosctl upgrade-k8s</code>, see <a href="kubernetes-upgrade/">Upgrade Kubernetes</a>.</li>
 </ul>
+<h2 id="alternatives">Alternatives</h2>
+<ul>
+<li><strong><a href="https://www.talos.dev/">talosctl</a></strong>: the official CLI. Can do everything, but you manage the configs and each node yourself.</li>
+<li><strong><a href="https://www.siderolabs.com/omni/">Omni</a></strong>: the management platform by Sidero Labs with a UI, as SaaS or self-hosted (requires a commercial license for production use).</li>
+</ul>
+<p>Feedback and contributions are welcome, see <a href="contributing/">Contributing</a> or open an <a href="https://github.com/postfinance/topf/issues">issue</a>.</p>
 
 
 

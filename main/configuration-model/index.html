@@ -11,21 +11,21 @@
         <link rel="canonical" href="https://postfinance.github.io/topf/main/configuration-model/">
       
       
-        <link rel="prev" href="../commands/talosconfig/">
+        <link rel="prev" href="../configuration/">
       
       
-        <link rel="next" href="../providers/">
+        <link rel="next" href="../templates/">
       
       
         
       
       
       <link rel="icon" href="../assets/logo.svg">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
-        <title>Configuration Model - TOPF</title>
+        <title>Patches - TOPF</title>
       
     
     
@@ -51,7 +51,9 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+      <link rel="stylesheet" href="../assets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -76,7 +78,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#configuration-model" class="md-skip">
+        <a href="#patches" class="md-skip">
           Skip to content
         </a>
       
@@ -115,7 +117,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Configuration Model
+              Patches
             
           </span>
         </div>
@@ -311,11 +313,24 @@
       
   
   
+    
   
   
-    <li class="md-nav__item">
-      <a href="../configuration/" class="md-nav__link">
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
         
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
@@ -329,7 +344,310 @@
   
   
 
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Configuration
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    topf.yaml
+  
+
+    
+  </span>
+  
+  
+
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patches
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Patches
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#merge-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Merge Order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#patch-files" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Patch Files
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deleting-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deleting Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#common-patches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Common Patches
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Common Patches">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#install-disk" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install disk
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#hostname" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hostname
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../templates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Templates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../talos-image/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Talos Version & Image
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Providers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -359,7 +677,7 @@
   <span class="md-ellipsis">
     
   
-    Commands
+    Operations
   
 
     
@@ -375,11 +693,177 @@
             <span class="md-nav__icon md-icon"></span>
             
   
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading-talos/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Talos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kubernetes-upgrade/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrade Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../production-usage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Commands
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
     Commands
   
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../commands/global-flags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Global Flags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -528,6 +1012,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../commands/schematic-ids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Schematic IDs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../commands/clusterinfo/" class="md-nav__link">
         
   
@@ -644,26 +1156,28 @@
       
   
   
+  
+  
     
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
       
         
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
           
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
   
   
   <span class="md-ellipsis">
     
   
-    Configuration Model
+    More
   
 
     
@@ -671,204 +1185,22 @@
   
   
 
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
+            <span class="md-nav__icon md-icon"></span>
+          </label>
         
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
   
-  
-  <span class="md-ellipsis">
-    
-  
-    Configuration Model
-  
-
-    
-  </span>
-  
+    More
   
 
-      </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#merge-order" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Merge Order
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#patch-formats" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Patch Formats
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#secret-resolution" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Secret Resolution
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#templating" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Templating
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Templating">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#template-functions" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Template Functions
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Examples
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../providers/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Dynamic Providers
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../kubernetes-upgrade/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Kubernetes Upgrade
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../production-usage/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Production Usage
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
   
   
   
@@ -881,7 +1213,7 @@
   <span class="md-ellipsis">
     
   
-    Migration from talhelper
+    Coming from talhelper
   
 
     
@@ -893,63 +1225,10 @@
     </li>
   
 
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../comparison/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Comparison with talhelper
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../alternatives/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Alternatives
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -974,9 +1253,10 @@
     </li>
   
 
-    
-      
-      
+              
+            
+              
+                
   
   
   
@@ -998,6 +1278,14 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -1040,10 +1328,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#patch-formats" class="md-nav__link">
+  <a href="#patch-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Patch Formats
+        Patch Files
       
     </span>
   </a>
@@ -1051,10 +1339,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#secret-resolution" class="md-nav__link">
+  <a href="#deleting-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Secret Resolution
+        Deleting Configuration
       
     </span>
   </a>
@@ -1062,22 +1350,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#templating" class="md-nav__link">
+  <a href="#common-patches" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Templating
+        Common Patches
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Templating">
+    <nav class="md-nav" aria-label="Common Patches">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#template-functions" class="md-nav__link">
+  <a href="#install-disk" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Template Functions
+        Install disk
       
     </span>
   </a>
@@ -1085,10 +1373,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
+  <a href="#hostname" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Examples
+        Hostname
       
     </span>
   </a>
@@ -1120,8 +1408,8 @@
   
 
 
-<h1 id="configuration-model">Configuration Model</h1>
-<p>The final machine configuration for each node is assembled from a series of configuration documents (patches) which are merged together. This is similar to how <code>talosctl</code> applies <code>--config-patch</code> flags — each patch is a partial Talos machine configuration that gets strategically merged into the result.</p>
+<h1 id="patches">Patches</h1>
+<p>The final machine configuration for each node is assembled from a series of configuration documents (patches) which are merged together. This is similar to how <code>talosctl</code> applies <code>--config-patch</code> flags — each patch is a partial Talos machine configuration that gets strategically merged into the result. See the Talos documentation on <a href="https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching">patches</a> and the <a href="https://docs.siderolabs.com/talos/v1.14/reference/configuration/overview">configuration reference</a>.</p>
 <h2 id="merge-order">Merge Order</h2>
 <p>Patches are applied in the following order:</p>
 <ol>
@@ -1130,12 +1418,8 @@
 <li><strong><code>class/&lt;class&gt;/</code></strong> — applied to nodes listing that class in their <code>classes</code>, in the order listed</li>
 <li><strong><code>node/&lt;host&gt;/</code></strong> — applied only to that specific node</li>
 </ol>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>The per-host directory is <code>node/</code> (singular), not <code>nodes/</code> as each <code>&lt;host&gt;/</code> subfolder targets a single node at a time.</p>
-</div>
-<p>Classes group nodes that share traits beyond their role, e.g. a hardware type or the presence of a GPU. Unlike the other folders, a class folder must exist: a class without a matching <code>class/&lt;class&gt;/</code> folder is reported as an error, to catch typos.</p>
-<p>Within each folder, patches are applied in <strong>lexicographical order</strong>. Later patches take precedence over earlier ones when the same field is set. This layering is useful for per-node overrides — for example, pinning a different <a href="../commands/upgrade/#installer-image">installer image</a> on a single host.</p>
+<p>Classes group nodes that share traits beyond their role, e.g. a hardware type or the presence of a GPU.</p>
+<p>Within each folder, patches are applied in <strong>lexicographical order</strong>. Later patches take precedence over earlier ones when the same field is set. This layering is useful for per-node overrides — for example, pinning a different <a href="../talos-image/#per-node-override">Talos version</a> on a single host.</p>
 <p>A typical cluster folder looks like this:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>.
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>├── all
@@ -1158,193 +1442,41 @@
 <p class="admonition-title">Tip</p>
 <p>Prefix patch filenames with a number (e.g. <code>01-</code>, <code>02-</code>) to make the merge order explicit and predictable.</p>
 </div>
-<h2 id="patch-formats">Patch Formats</h2>
-<p>Patches can be provided in several formats:</p>
-<table>
-<thead>
-<tr>
-<th>Extension</th>
-<th>Format</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>.yaml</code> / <code>.yml</code></td>
-<td>Strategic merge patch</td>
-</tr>
-<tr>
-<td><code>.yaml.tpl</code> / <code>.yml.tpl</code></td>
-<td>Go-templated strategic merge patch</td>
-</tr>
-</tbody>
-</table>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>JSON patches (RFC 6902) are <strong>not supported</strong>. They have been deprecated in Talos starting from v1.12.</p>
-</div>
-<p>Empty patches (comments only, whitespace, <code>{}</code>, <code>[]</code>, <code>null</code>) are automatically skipped.</p>
-<h2 id="secret-resolution">Secret Resolution</h2>
-<p>TOPF reads all non-template files (including <code>topf.yaml</code> itself) through a two-stage pipeline:</p>
-<ol>
-<li><strong>SOPS decryption</strong> — if a file is SOPS-encrypted, it is decrypted automatically. If SOPS is not installed, unencrypted files are read as-is.</li>
-<li><strong>vals evaluation</strong> — after decryption, any <a href="https://github.com/helmfile/vals">vals</a> references (e.g. <code>ref+vault://</code>, <code>ref+file://</code>) are resolved. If no vals references are present, this step is skipped. The <code>vals</code> binary must be on <code>PATH</code> when vals references are used.</li>
-</ol>
-<p>Nodes provider output is passed through vals as well; SOPS does not apply.</p>
-<p>Templates (<code>.tpl</code>) are not SOPS-decrypted; SOPS-encrypted templates are rejected. They are rendered first, then the output is passed through vals, so references can be built dynamically (e.g. <code>ref+sops://secrets.yaml#/{{ .Node.Host }}/token</code>). To use secrets in templates, use data in a SOPS-encrypted <code>topf.yaml</code> or vals references.</p>
-<p>This is useful for keeping sensitive values (e.g. private keys, credentials, tokens) out of version control — either by encrypting the entire file with SOPS, or by referencing secrets from an external store via <a href="https://github.com/helmfile/vals">vals</a>.</p>
-<h2 id="templating">Templating</h2>
-<p>Templates (<code>.yaml.tpl</code> patches and <code>.tpl</code> schematics) receive the complete <code>topf.yaml</code> configuration plus the node being rendered. Use Go field names, not YAML keys (e.g. <code>.Node.SchematicID</code>, not <code>.Node.schematicId</code>).</p>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>.ClusterName</code></td>
-<td>Cluster name</td>
-</tr>
-<tr>
-<td><code>.ClusterEndpoint</code></td>
-<td>Cluster endpoint URL. Prints as a string; use <code>.ClusterEndpoint.String</code> with string functions or <code>eq</code>, <code>.ClusterEndpoint.Host</code> for <code>host:port</code></td>
-</tr>
-<tr>
-<td><code>.KubernetesVersion</code></td>
-<td>Kubernetes version (if set)</td>
-</tr>
-<tr>
-<td><code>.TalosVersion</code></td>
-<td>Cluster Talos version (if set)</td>
-</tr>
-<tr>
-<td><code>.SchematicID</code></td>
-<td>Cluster schematic ID as written in <code>topf.yaml</code> (may be an <code>@file</code> reference or empty)</td>
-</tr>
-<tr>
-<td><code>.Factory</code>, <code>.Platform</code>, <code>.SecureBoot</code></td>
-<td>Cluster-level settings (if set)</td>
-</tr>
-<tr>
-<td><code>.Data.&lt;key&gt;</code></td>
-<td>Global data</td>
-</tr>
-<tr>
-<td><code>.Nodes</code></td>
-<td>All configured nodes, including provider nodes; not limited by <code>--nodes-filter</code>. Each has the configuration fields of <code>.Node</code></td>
-</tr>
-<tr>
-<td><code>.Node.Host</code>, <code>.Node.Role</code>, <code>.Node.IP</code>, <code>.Node.Classes</code>, <code>.Node.Data.&lt;key&gt;</code></td>
-<td>Node configuration</td>
-</tr>
-<tr>
-<td><code>.Node.TalosVersion</code>, <code>.Node.SchematicID</code>, <code>.Node.Factory</code>, <code>.Node.Platform</code>, <code>.Node.SecureBoot</code></td>
-<td>Per-node overrides as written in <code>topf.yaml</code> (empty if not set)</td>
-</tr>
-<tr>
-<td><code>.Node.ResolvedSchematicID</code></td>
-<td>Effective schematic ID (node → cluster → default, <code>@file</code> resolved). Empty in schematic templates</td>
-</tr>
-<tr>
-<td><code>.Node.RuntimeData.TalosVersion</code></td>
-<td>Talos version reported by the <strong>live node</strong> (no <code>v</code> prefix; empty when rendering offline or before the node was contacted)</td>
-</tr>
-<tr>
-<td><code>.Node.RuntimeData.SchematicID</code></td>
-<td>Schematic ID reported by the live node</td>
-</tr>
-<tr>
-<td><code>.Node.RuntimeData.Stage</code></td>
-<td>Machine stage reported by the live node (<code>booting</code>, <code>installing</code>, <code>maintenance</code>, <code>running</code>, <code>rebooting</code>, <code>shutting down</code>, <code>resetting</code>, <code>upgrading</code>)</td>
-</tr>
-</tbody>
-</table>
-<p>Runtime data is collected from live nodes by <code>apply</code>, <code>upgrade</code>, <code>reset</code>, and <code>render --online</code>. When rendering offline (<code>render</code> without <code>--online</code>), all runtime fields are empty.</p>
-<h3 id="template-functions">Template Functions</h3>
-<p>In addition to the <a href="https://pkg.go.dev/text/template#hdr-Functions">built-in Go template functions</a>, the functions of sprout's <a href="https://docs.atom.codes/sprout/groups/all"><code>all</code> registry group</a> are available, with the <a href="https://docs.atom.codes/sprout/registries/regex"><code>regex</code></a> registry in place of <code>regexp</code>.</p>
-<p>A few commonly used functions:</p>
-<table>
-<thead>
-<tr>
-<th>Function</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>env "VAR"</code></td>
-<td>Value of the environment variable <code>VAR</code>, or an empty string if unset</td>
-</tr>
-<tr>
-<td><code>default "x" .Val</code></td>
-<td><code>.Val</code>, or <code>"x"</code> if <code>.Val</code> is empty</td>
-</tr>
-<tr>
-<td><code>toYAML</code>, <code>toJSON</code></td>
-<td>Serialize a value</td>
-</tr>
-<tr>
-<td><code>indent N</code>, <code>nindent N</code></td>
-<td>Indent every line by <code>N</code> spaces; <code>nindent</code> adds a leading newline</td>
-</tr>
-<tr>
-<td><code>base64Encode</code>, <code>base64Decode</code></td>
-<td>Base64 encode / decode</td>
-</tr>
-<tr>
-<td><code>semverCompare "&lt;constraint&gt;" &lt;version&gt;</code></td>
-<td><a href="https://docs.atom.codes/sprout/registries/semver">Semver constraint comparison</a>; use a prerelease floor like <code>"&gt;= 1.14.0-0"</code> to also match RCs</td>
-</tr>
-</tbody>
-</table>
-<h3 id="examples">Examples</h3>
-<p>Use per-node data in a patch:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">machine</span><span class="p">:</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">kubelet</span><span class="p">:</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">extraArgs</span><span class="p">:</span>
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">provider-id</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Node.Data.uuid</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<h2 id="patch-files">Patch Files</h2>
+<p>Patches are files ending in <code>.yaml</code> or <code>.yml</code>. Add <code>.tpl</code> (e.g. <code>01-hostname.yaml.tpl</code>) to use them as <a href="../templates/">templates</a>. A file can contain several documents, separated by <code>---</code>.</p>
+<p>All other files are ignored. To disable a patch, rename it, e.g. to <code>01-vip.yaml.bak</code>. Empty patches are skipped, e.g. if a template renders to nothing.</p>
+<h2 id="deleting-configuration">Deleting Configuration</h2>
+<p>Patches can also remove something from the configuration with <code>$patch: delete</code>, either a whole document or a single field. For example, to use another CNI than Flannel:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KubeFlannelCNIConfig</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">$patch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete</span>
 </code></pre></div>
-<p>Render a map from <code>data:</code> as node labels:</p>
+<p>Or to remove a label that Talos sets on control-plane nodes by default:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">KubeNodeConfig</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">get "labels" .Node.Data | default dict | toYAML | nindent 2</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nt">labels</span><span class="p">:</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">node.kubernetes.io/exclude-from-external-load-balancers</span><span class="p">:</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">    </span><span class="nt">$patch</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">delete</span>
 </code></pre></div>
-<p>Add all control-plane hosts as certificate SANs:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">machine</span><span class="p">:</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">certSANs</span><span class="p">:</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="p p-Indicator">{{</span><span class="nv">- range .Nodes</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="p p-Indicator">{{</span><span class="nv">- if eq .Role "control-plane"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Host</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<p>See the <a href="https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching#patch-machine-configuration-using-strategic-merge-patches">Talos documentation</a> for details.</p>
+<h2 id="common-patches">Common Patches</h2>
+<h3 id="install-disk">Install disk</h3>
+<p>For example <code>all/00-installation.yaml</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">provisioning</span><span class="p">:</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">diskSelector</span><span class="p">:</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div>
-<p>Use the <code>env</code> function in a multi-document template to conditionally configure a registry mirror:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if env "REGISTRY_MIRROR" -</span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">RegistryMirrorConfig</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nt">endpoints</span><span class="p">:</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">url</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">env "REGISTRY_MIRROR"</span><span class="w"> </span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<h3 id="hostname">Hostname</h3>
+<p>By default, Talos generates hostnames automatically (e.g. <code>talos-XXX-XXX</code>). The <code>host</code> value in <code>topf.yaml</code> is used by TOPF for display, logging, and node selection — it is <strong>not</strong> automatically applied as the Talos hostname.</p>
+<p>To use the configured <code>host</code> value as the hostname, add a <code>HostnameConfig</code> patch. Create <code>all/01-hostname.yaml.tpl</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">HostnameConfig</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">auto</span><span class="p">:</span><span class="w"> </span><span class="s">"off"</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nt">hostname</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">.Node.Host</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 </code></pre></div>
-<p>Branch on the node's <strong>running</strong> Talos version — useful for mixed-version clusters during the Talos 1.13 → 1.14 transition, where the install disk is configured via <code>UnattendedInstallConfig</code> on &gt;= 1.14 and via the deprecated <code>.machine.install</code> on older nodes:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if semverCompare "&gt;= 1.14.0-0" .Node.RuntimeData.TalosVersion -</span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nt">provisioning</span><span class="p">:</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="nt">diskSelector</span><span class="p">:</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">else -</span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="nt">machine</span><span class="p">:</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">  </span><span class="nt">install</span><span class="p">:</span>
-<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="w">    </span><span class="nt">disk</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/dev/vda</span>
-<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">end -</span><span class="p p-Indicator">}}</span>
-</code></pre></div>
-<blockquote>
-<p><strong>Note:</strong> <code>UnattendedInstallConfig</code> and <code>.machine.install</code> are mutually exclusive — Talos &gt;= 1.14 rejects a config containing both, and <code>.machine.install</code> is deprecated. Branching templates like the one above are the recommended way to express the install disk while a cluster straddles versions.</p>
-</blockquote>
 
 
 
