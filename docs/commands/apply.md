@@ -23,7 +23,7 @@ The `apply` command is the primary way to apply configuration changes to a runni
      - Show diff (if `--confirm` enabled, see [global flags](../configuration.md#global-flags))
      - Ask for confirmation (if `--confirm` enabled)
      - Apply configuration
-   - If config applied: Stabilize (unless `--skip-stabilization`) (wait for static pods to roll out, then `--stabilization-duration`, default 5s, for node to stay ready), then run the [healthcheck provider](../providers.md#healthcheck-provider) if configured
+   - If config applied: Stabilize (unless `--skip-stabilization`) (wait for static pods to roll out, then `--stabilization-duration`, default 30s, for node to stay ready), then run the [healthcheck provider](../providers.md#healthcheck-provider) if configured
 
 1. **Bootstrap** (if `--auto-bootstrap` enabled):
    - Select first control plane node
@@ -42,7 +42,7 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--skip-problematic-nodes` | `false` | Continue with healthy nodes if some fail pre-flight checks         |
 | `--skip-stabilization` | `false` | Don't wait for the node to stabilize after applying. The healthcheck provider still runs, unless `--skip-healthcheck-provider` is set |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
-| `--stabilization-duration` | `5s` | How long a node must stay ready after applying before it is considered stable |
+| `--stabilization-duration` | `30s` | How long a node must stay ready after applying before it is considered stable |
 | `--allow-not-ready`        | `false` | Allow applying to nodes that are not ready (have unmet conditions) |
 | `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`); control-plane nodes are always applied to one at a time |
 | `--colored`                | `auto`  | Colorize the reported diff: `auto` (color when stdout is a terminal, honoring `NO_COLOR`), `always`, `never` |
@@ -98,7 +98,7 @@ After applying configuration to a node, the command waits until its static
 pods (e.g. the control-plane components) run their updated manifests: kubelet
 restarts a changed static pod only on its next poll, tens of seconds after the
 apply, while the node still reports ready. Then the node must stay ready for
-`--stabilization-duration` (default: 5 seconds) with:
+`--stabilization-duration` (default: 30 seconds) with:
 
 - Report as ready
 - Have no unmet conditions
