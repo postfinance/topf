@@ -4,47 +4,40 @@ Keep the folder of your cluster in Git, and let a pipeline apply changes instead
 
 ## Pipeline
 
-In merge requests, show the diff:
+In merge requests, show the diff. On the main branch, apply it:
 
 ```bash
-topf apply --dry-run
+topf apply --dry-run        # merge requests
+topf apply --confirm=false  # main branch
 ```
 
-On the main branch, apply it:
+`--dry-run` exits with code `2` if there are changes, `0` if there are none, and `1` on errors, e.g. to detect drift in a scheduled job.
 
-```bash
-topf apply --confirm=false
-```
+Run only one job per cluster at a time, e.g. with `resource_group` in GitLab or `concurrency` in GitHub Actions.
 
-`--dry-run` exits with code `2` if there are changes, `0` if there are none, and `1` on errors. Use it e.g. to mark merge requests with changes, or to detect drift in a scheduled job. The same works for `topf upgrade`.
+## Runner
 
-## What the runner needs
+The runner needs:
 
-- **No prompts**: `--confirm=false`, or the environment variable `TOPF_CONFIRM=false`.
-- **Access to the Talos API** of the nodes, port `50000`, see [Talos API endpoints](configuration.md#talos-api-endpoints). `topf upgrade` also needs the Kubernetes API at `clusterEndpoint`, to drain the nodes.
-- **The secrets**: for [SOPS](secrets.md) with age, the key in a secret variable, e.g. `SOPS_AGE_KEY`. Or a [secrets provider](providers.md#secrets-provider) with its own credentials.
-- **TOPF**: download it from [GitHub Releases](https://github.com/postfinance/topf/releases/latest), or copy it into your runner image from `ghcr.io/postfinance/topf`. That image only contains `topf` and has no shell, so it can't run the CI scripts itself:
+- **TOPF**: download it from [GitHub Releases](https://github.com/postfinance/topf/releases/latest), or copy it into your runner image. The image `ghcr.io/postfinance/topf` has no shell, so it can't run CI scripts itself:
 
     ```dockerfile
     COPY --from=ghcr.io/postfinance/topf:v0.6.2 /usr/local/bin/topf /usr/local/bin/topf
     ```
 
-Secrets are [redacted](secrets.md#redaction) in the output by default, so they don't end up in the job log.
+- **Access to the nodes**: the [Talos API](configuration.md#talos-api-endpoints) on port `50000`. `topf upgrade` also needs the Kubernetes API at `clusterEndpoint` to drain nodes.
+- **The secrets**: for [SOPS](secrets.md) with age the key in a secret variable, e.g. `SOPS_AGE_KEY`, or a [secrets provider](providers.md#secrets-provider).
 
-## More ideas
+Secrets are [redacted](secrets.md#redaction) in the job log. For `talosctl` or `kubectl` in a job, create short-lived configs with `topf talosconfig --validity 1h` and `topf kubeconfig --validity 1h`, and don't keep them as artifacts.
 
-- **Talos upgrades:** run [`topf upgrade --confirm=false`](upgrading-talos.md) after `topf apply`. It only upgrades nodes whose version or schematic differs, so it can run every time.
-- **One job per cluster at a time:** two pipelines working on the same cluster get in each other's way. Prevent it e.g. with `resource_group` in GitLab or `concurrency` in GitHub Actions.
-- **`talosctl` and `kubectl`:** create short-lived configs in the job, and don't keep them as artifacts:
+## Example: PostFinance
 
-    ```bash
-    topf talosconfig --validity 1h > talosconfig
-    topf kubeconfig --validity 1h > kubeconfig
-    ```
+At PostFinance, TOPF runs in GitLab CI with:
 
-## Example: Shared patches
-
-Several clusters can share their patches from another Git repository. The pipeline clones it into `patchesDir` before running TOPF, at a version that you set per cluster in `data`:
+- A [nodes provider](providers.md#nodes-provider) that reads the nodes from Terraform
+- A [secrets provider](providers.md#secrets-provider) that keeps the secrets bundle in HashiCorp Vault
+- Per-cluster `topf.yaml` files without any nodes, but with a lot of `data` for cluster-specific settings, which the shared patches use as [templates](templates.md)
+- Shared patches in their own repository. The pipeline clones them into `patchesDir`, at the version set in `data`, so a change is rolled out cluster by cluster:
 
 ```yaml
 # topf.yaml
@@ -64,14 +57,3 @@ git clone --branch "$(yq '.data.configSource.ref' topf.yaml)" \
   "https://$(yq '.data.configSource.repo' topf.yaml)" config
 topf apply --confirm=false
 ```
-
-To roll out a change of the shared patches, update `ref` cluster by cluster.
-
-## Example: PostFinance
-
-At PostFinance, TOPF runs in a GitLab CI pipeline with:
-
-- A [nodes provider](providers.md#nodes-provider) that reads the nodes from Terraform
-- A [secrets provider](providers.md#secrets-provider) that keeps the secrets bundle in HashiCorp Vault
-- [Shared patches](#example-shared-patches) in their own repository, at the version set in `data.configSource`
-- Per-cluster `topf.yaml` files without any nodes, but with a lot of `data` for cluster-specific settings, which the shared patches use as [templates](templates.md)
