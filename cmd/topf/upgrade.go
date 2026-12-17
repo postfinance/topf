@@ -37,7 +37,7 @@ func newUpgradeCmd() *cli.Command {
 			&cli.StringFlag{
 				Name:    "max-parallel",
 				Value:   "1",
-				Usage:   "number of worker nodes to upgrade concurrently, as an integer (e.g. \"5\") or a percentage of the total node count (e.g. \"25%\"); control-plane nodes are always upgraded one at a time",
+				Usage:   "number of worker nodes to upgrade concurrently, as an integer (e.g. \"5\") or a percentage of the worker nodes (e.g. \"25%\"); control-plane nodes are always upgraded one at a time",
 				Sources: cli.EnvVars("TOPF_MAX_PARALLEL"),
 			},
 			&cli.StringFlag{
@@ -68,8 +68,14 @@ func newUpgradeCmd() *cli.Command {
 			&cli.DurationFlag{
 				Name:    "stabilization-duration",
 				Usage:   "how long a node must stay ready after rebooting before it is considered stable",
-				Value:   time.Second * 5,
+				Value:   time.Second * 30,
 				Sources: cli.EnvVars("TOPF_STABILIZATION_DURATION"),
+			},
+			&cli.BoolFlag{
+				Name:        "skip-stabilization",
+				Usage:       "don't wait for nodes to stabilize after rebooting; with --drain, nodes stay cordoned",
+				Sources:     cli.EnvVars("TOPF_SKIP_STABILIZATION"),
+				DefaultText: defaultTextFalse,
 			},
 			&cli.BoolFlag{
 				Name:        "skip-healthcheck-provider",
@@ -79,7 +85,7 @@ func newUpgradeCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "force",
-				Usage:       "skip etcd health checks during upgrade; only applies to nodes running Talos < 1.13 (legacy MachineService.Upgrade RPC); has no effect on Talos >= 1.13, where the LifecycleService.Upgrade RPC validates etcd health server-side",
+				Usage:       "skip the etcd health check before upgrading a control-plane node; has no effect on Talos >= 1.13",
 				Sources:     cli.EnvVars("TOPF_FORCE"),
 				DefaultText: defaultTextFalse,
 			},
@@ -144,6 +150,7 @@ func newUpgradeCmd() *cli.Command {
 				Drain:                   c.Bool("drain"),
 				DrainTimeout:            c.Duration("drain-timeout"),
 				StabilizationDuration:   c.Duration("stabilization-duration"),
+				SkipStabilization:       c.Bool("skip-stabilization"),
 				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),
 				DeleteIfEvictionFails:   c.Bool("delete-if-eviction-fails"),
 				Stage:                   c.Bool("stage"),

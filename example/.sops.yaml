@@ -1,0 +1,4 @@
+# topf encrypts secrets.yaml with this rule when it generates it
+creation_rules:
+  - path_regex: secrets\.yaml$
+    age: <your age public key>

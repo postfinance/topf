@@ -1,56 +1,68 @@
-# Production Usage
+# Run in CI
 
-For larger environments, the configuration directory should be versioned and TOPF should be run from a CI/CD pipeline rather than locally.
+Keep the folder of your cluster in Git, and let a pipeline apply changes instead of running TOPF on your machine. Changes are then reviewed in merge requests, and the job log shows what was applied.
 
-## Versioned Configuration
+## Pipeline
 
-TOPF does not manage configuration fetching itself, but since the `data` field in `topf.yaml` accepts arbitrary key-value pairs, you can use it to store metadata about where your configuration lives. A CI script can then read those values and pull the configuration before running `topf apply`.
+In merge requests, show the diff. On the main branch, apply it:
 
-For example, patches and configuration can be maintained in a dedicated Git repository, separate from the per-cluster `topf.yaml`. This allows you to:
+```bash
+topf apply --dry-run        # merge requests
+topf apply --confirm=false  # main branch
+```
 
-- Share a common configuration baseline across multiple clusters
-- Pin clusters to a specific config version
-- Roll out configuration changes progressively (update `ref` per cluster)
+`--dry-run` exits with code `2` if there are changes, `0` if there are none, and `1` on errors, e.g. to detect drift in a scheduled job.
 
-Here's one way to set this up:
+Run only one job per cluster at a time, e.g. with `resource_group` in GitLab or `concurrency` in GitHub Actions.
+
+## Runner
+
+The runner needs:
+
+- **TOPF**: download it from [GitHub Releases](https://github.com/postfinance/topf/releases/latest), or copy it into your runner image. The image `ghcr.io/postfinance/topf` has no shell, so it can't run CI scripts itself:
+
+    ```dockerfile
+    COPY --from=ghcr.io/postfinance/topf:v0.6.2 /usr/local/bin/topf /usr/local/bin/topf
+    ```
+
+- **Access to the nodes**: the [Talos API](configuration.md#talos-api-endpoints) on port `50000`. `topf upgrade` also needs the Kubernetes API at `clusterEndpoint` to drain nodes.
+- **The secrets**: for [SOPS](secrets.md) with age the key in a secret variable, e.g. `SOPS_AGE_KEY`, or a [secrets provider](providers.md#secrets-provider).
+
+Secrets are [redacted](secrets.md#redaction) in the job log. For `talosctl` or `kubectl` in a job, create short-lived configs with `topf talosconfig --validity 1h` and `topf kubeconfig --validity 1h`, and don't keep them as artifacts.
+
+## Tips
+
+### Keep generated files out of Git
+
+Commit `secrets.yaml` only [encrypted](secrets.md), and never commit generated configs. A `.gitignore` like the one of the [example cluster](https://github.com/postfinance/topf/tree/main/example):
+
+```gitignore
+output/
+kubeconfig
+talosconfig
+```
+
+### Share patches between clusters
+
+Keep shared patches in their own repository, and let the pipeline clone them into `patchesDir`, at a version set per cluster in `data`. A change of the shared patches is then rolled out cluster by cluster:
 
 ```yaml
 # topf.yaml
 clusterName: prod-cluster-01
 clusterEndpoint: https://10.0.0.100:6443
-kubernetesVersion: 1.32.8
-
-nodesProvider: custom-binary
-secretsProvider: custom-binary
+kubernetesVersion: 1.37.1
+patchesDir: config
 
 data:
   configSource:
-    repo: git.company.tld/kubernetes/talos/config
-    ref: main
-
-nodes:
-  - host: cp-01
-    ip: 10.0.0.1
-    role: control-plane
+    repo: git.example.com/kubernetes/talos-config
+    ref: v1.4.0
 ```
 
-A CI step clones the referenced config repo before `topf apply` runs:
-
 ```bash
-# Pull versioned configuration
-git clone --branch "${CONFIG_REF}" "https://${CONFIG_REPO}" .
-
-# Apply
+git clone --branch "$(yq '.data.configSource.ref' topf.yaml)" \
+  "https://$(yq '.data.configSource.repo' topf.yaml)" config
 topf apply --confirm=false
 ```
 
-This way, each cluster's `topf.yaml` is minimal — it defines the cluster identity, nodes, and a pointer to the shared configuration. The actual patches live in the config repository and can be updated independently.
-
-## Example: PostFinance
-
-At PostFinance, TOPF runs in a GitLab CI pipeline with:
-
-- A **nodes provider** binary that fetches the node list from an internal inventory system
-- A **secrets provider** binary that retrieves the secrets bundle from the corporate secrets management tool
-- A **shared config repository** referenced via `data.configSource`, pulled by the pipeline before apply
-- Per-cluster `topf.yaml` files that only contain cluster identity, node definitions, and the config version to use
+Add `config/` to the `.gitignore` as well.

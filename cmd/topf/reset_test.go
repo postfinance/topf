@@ -99,39 +99,6 @@ func TestSystemLabelsCommaSeparated(t *testing.T) {
 	}
 }
 
-func TestShutdownFlagRemoved(t *testing.T) {
-	tests := []struct {
-		name string
-		args []string
-		env  string
-		want string
-	}{
-		{name: "shutdown", args: []string{"--shutdown"}, want: "use --reboot=false"},
-		{name: "shutdown false", args: []string{"--shutdown=false"}, want: "use --reboot instead"},
-		{name: "env true", env: "true", want: "use --reboot=false"},
-		{name: "env false", env: "false", want: "use --reboot instead"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if tt.env != "" {
-				t.Setenv("TOPF_SHUTDOWN", tt.env)
-			}
-
-			cmd := &cli.Command{
-				Name:   "reset",
-				Flags:  newResetCmd().Flags,
-				Action: func(context.Context, *cli.Command) error { return nil },
-			}
-
-			err := cmd.Run(context.Background(), append([]string{"reset"}, tt.args...))
-			if err == nil || !strings.Contains(err.Error(), tt.want) {
-				t.Fatalf("err = %v, want containing %q", err, tt.want)
-			}
-		})
-	}
-}
-
 func TestResolveReboot(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -141,11 +108,11 @@ func TestResolveReboot(t *testing.T) {
 		reboot  bool
 		wantErr bool
 	}{
-		{name: "default", isSet: false, reboot: true},
+		{name: "default shuts down", isSet: false, reboot: false},
 		{name: "explicit true", args: []string{"--reboot"}, isSet: true, reboot: true},
 		{name: "explicit false", args: []string{"--reboot=false"}, isSet: true, reboot: false},
 		{name: "env false", env: map[string]string{"TOPF_REBOOT": "false"}, isSet: true, reboot: false},
-		{name: "default with wait", args: []string{"--wait-for-maintenance"}, isSet: false, reboot: true},
+		{name: "wait implies reboot", args: []string{"--wait-for-maintenance"}, isSet: false, reboot: true},
 		{name: "false with wait", args: []string{"--reboot=false", "--wait-for-maintenance"}, isSet: true, wantErr: true},
 	}
 

@@ -7,9 +7,11 @@
 [![Go Report Card](https://goreportcard.com/badge/github.com/postfinance/topf)](https://goreportcard.com/report/github.com/postfinance/topf)
 [![Latest Release](https://img.shields.io/github/v/release/postfinance/topf)](https://github.com/postfinance/topf/releases/latest)
 
-TOPF is managing [Talos](https://www.talos.dev/) based Kubernetes
-clusters. It provides functionality for bootstrapping new clusters,
-resetting existing ones, and applying configuration changes.
+TOPF manages [Talos](https://www.talos.dev/) clusters from a folder of small
+YAML files that you keep in Git. A single binary bootstraps, configures,
+upgrades and resets all nodes of a cluster.
+
+Tested with Talos 1.14 and 1.15.
 
 **[Full Documentation](https://postfinance.github.io/topf)**
 
@@ -39,78 +41,7 @@ Download the latest binary from [GitHub Releases](https://github.com/postfinance
 docker pull ghcr.io/postfinance/topf
 ```
 
-## Quickstart
+## Getting Started
 
-Boot at least one Talos machine to maintenance mode.
-
-Create a new folder for your cluster with a `topf.yaml` file:
-
-```yaml
-kubernetesVersion: 1.35.3
-talosVersion: 1.13.4
-clusterEndpoint: https://192.168.1.100:6443
-clusterName: mycluster
-
-nodes:
-- host: node1
-  ip: 172.20.10.2
-  role: control-plane
-```
-
-TOPF generates the installer image from `talosVersion` (and the optional `schematicId`) in `topf.yaml`. Create a patch to specify the install disk.
-
-For Talos >= 1.14, `all/00-installation.yaml`:
-
-```yaml
-apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-provisioning:
-  diskSelector:
-    match: disk.dev_path == "/dev/sda"
-  wipe: false
-```
-
-For Talos < 1.14:
-
-```yaml
-machine:
-  install:
-    disk: /dev/sda
-```
-
-> Talos v1.14 deprecated `.machine.install` in favor of the
-> `UnattendedInstallConfig` multi-document config; the two are mutually
-> exclusive — a node rejects a config containing both.
-
-### Set the node hostname
-
-By default, Talos generates hostnames automatically (e.g. `talos-XXX-XXX`). The `host` value in `topf.yaml` is used by TOPF for display, logging, and node selection — it is **not** automatically applied as the Talos hostname.
-
-To use the configured `host` value as the hostname, add a `HostnameConfig` patch. Create `all/01-hostname.yaml.tpl`:
-
-```yaml
-apiVersion: v1alpha1
-kind: HostnameConfig
-auto: "off"
-hostname: {{ .Node.Host }}
-```
-
-This patch is applied to every node and sets the hostname from `nodes[].host`.
-
-Then run `topf apply --auto-bootstrap` to provision the cluster.
-
-Once finished use `topf kubeconfig` to create an admin kubeconfig for the
-cluster and use `topf talosconfig` to create a valid talosconfig.
-
-For detailed documentation on configuration, commands, patches, and more, visit
-the **[full documentation site](https://postfinance.github.io/topf)**.
-
-## Alternatives
-
-- **[talosctl](https://www.talos.dev/)** — the official Talos CLI; fully
-featured but lower-level, requires managing configs and node operations
-manually
-- **[Omni](https://www.siderolabs.com/omni/)** — SideroLabs' management
-platform for Talos clusters with a UI, multi-environment support, and GitOps
-workflows; available as SaaS or self-hosted (requires a commercial license for
-production use)
+Follow the [Getting Started](https://postfinance.github.io/topf/latest/getting-started/)
+guide to create your first cluster, or have a look at the [example](example/).

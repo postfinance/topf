@@ -1,120 +1,137 @@
-# Dynamic Providers
+# Providers
 
-TOPF supports external provider binaries to dynamically supply nodes and secrets instead of relying solely on static configuration, and to check health between nodes.
+Providers are your own binaries or scripts that TOPF runs: to get nodes, to store the secrets bundle, or to check the health of the cluster. They can be written in any language. For all of them:
+
+- TOPF passes the cluster name and other values as arguments
+- A non-zero exit code is an error and stops TOPF
+- stderr is shown to the user
+
+Set a provider in `topf.yaml` in one of three ways:
+
+| Value | Example | Runs |
+| ----- | ------- | ---- |
+| Name | `my-provider` | `my-provider` from `PATH` |
+| Relative path | `./my-provider`, `bin/my-provider` | The file relative to the directory of `topf.yaml` |
+| Absolute path | `/opt/topf/my-provider` | The file at that path |
 
 ## Nodes Provider
 
-By default, nodes are defined statically in `topf.yaml`. When `nodesProvider` is set, TOPF executes the binary to fetch additional nodes which are **merged** with the static ones.
-
-### Binary Contract
-
-The binary is invoked as:
+Gets the nodes from somewhere else, e.g. a cloud API, Terraform state or a CMDB. Use it instead of `nodes` in `topf.yaml`, or to add more nodes to them. A host may only be listed once.
 
 ```bash
 <binary> nodes <clusterName>
 ```
 
-It must output a YAML list of nodes to **stdout**:
+Prints a YAML list of nodes to stdout, with the same [fields](configuration.md#node-fields) as `nodes` in `topf.yaml`. Values may contain [vals](secrets.md#with-vals) references:
 
 ```yaml
-- host: dynamic-node-01
-  ip: 192.168.1.10
-  role: worker
-  data:
-    uuid: "550e8400-e29b-41d4-a716-446655440000"
-    rack: "A3"
-- host: dynamic-node-02
+- host: node2
   ip: 192.168.1.11
   role: worker
   data:
-    uuid: "6ba7b810-9dad-11d1-80b4-00c04fd430c8"
-    rack: "B1"
+    rack: A3
 ```
-
-- Exit code `0` on success, non-zero on failure
-- **stderr** is passed through to the user for diagnostics
-- The `data` field is optional and can carry arbitrary key-value pairs for use in [patch templates](configuration-model.md#templating) via `.Node.Data.<key>`
-- Values may contain [vals](https://github.com/helmfile/vals) references (e.g. `ref+vault://…`), resolved like in `topf.yaml`
-
-### Merging
-
-Nodes from the binary are appended to nodes defined in `topf.yaml`. All nodes (static + dynamic) are then subject to `--nodes-filter`.
-
-### Configuration
 
 ```yaml
 # topf.yaml
-nodesProvider: /path/to/nodes-provider
-nodes:
-  - host: static-node-01
-    ip: 192.168.1.1
-    role: control-plane
+nodesProvider: ./nodes.sh
+```
+
+### Example: Terraform
+
+Takes the nodes from Terraform or OpenTofu, e.g. if you create your servers there. Add an output with the list of nodes to the Terraform code, here for servers on Hetzner Cloud with the role as a label:
+
+```hcl
+output "nodes" {
+  value = [
+    for name, server in hcloud_server.nodes : {
+      host = name
+      ip   = server.ipv4_address
+      role = server.labels.role
+    }
+  ]
+}
+```
+
+The provider prints this output. JSON is valid YAML, so TOPF can read it directly:
+
+```bash
+#!/bin/sh
+# called as: nodes.sh nodes <clusterName>
+# prints the output "nodes" of the Terraform code in infra/ next to this script
+cd "$(dirname "$0")/infra" && exec tofu output -json nodes
 ```
 
 ## Secrets Provider
 
-The secrets provider manages the Talos secrets bundle (`secrets.yaml`) which contains cluster certificates, keys, and tokens.
-
-### Default Behavior (no provider)
-
-Without a `secretsProvider`, TOPF reads from and writes to a local `secrets.yaml` file. The location defaults to `secrets.yaml` next to the config file and can be overridden with `secretsPath`. It automatically attempts SOPS decryption on read and SOPS encryption on write. If SOPS is not installed, or no `.sops.yaml` creation rule matches the file, it falls back to plaintext and logs a warning. Any other SOPS error (for example an unavailable key) aborts the write, so the secrets are never silently stored unencrypted. [vals](https://github.com/helmfile/vals) references in the secrets file are also resolved if present.
-
-### Binary Contract
-
-When `secretsProvider` is set, the binary is invoked with two subcommands:
-
-**Get secrets:**
+Reads and stores the [secrets bundle](secrets.md#secrets-bundle) instead of the local `secrets.yaml`, e.g. in Vault or a secrets management platform of your company.
 
 ```bash
 <binary> secrets get <clusterName>
-```
-
-- Output the secrets bundle as YAML to **stdout**
-- Empty output means secrets don't exist yet (not an error)
-
-**Put secrets:**
-
-```bash
 <binary> secrets put <clusterName>
 ```
 
-- The secrets bundle is passed as YAML via **stdin**
-- Called when TOPF generates a new secrets bundle
+- `get` prints the bundle as YAML to stdout, or nothing if there is none yet
+- `put` reads the bundle from stdin. TOPF calls it after generating a new bundle
 
-For both commands:
-
-- Exit code `0` on success, non-zero on failure
-- **stderr** is passed through to the user
-
-### Configuration
+!!! warning
+    If `get` prints nothing, TOPF generates a new bundle and passes it to `put`. If the binary can't read the bundle, e.g. because the store isn't reachable, it must exit with an error. Otherwise it overwrites the secrets of your cluster.
 
 ```yaml
 # topf.yaml
-secretsProvider: /path/to/secrets-provider
+secretsProvider: ./vault-secrets.sh
+```
+
+### Example: Vault
+
+Stores the bundle in Vault, in the KV secrets engine `secret` at `topf/<clusterName>`. Requires the `vault` CLI, logged in to Vault.
+
+```bash
+#!/usr/bin/env bash
+# called as: vault-secrets.sh secrets get|put <clusterName>
+# stores the bundle in the KV engine "secret" of Vault, at topf/<clusterName>
+set -euo pipefail
+
+path="topf/$3"
+
+case "$2" in
+  get)
+    err=$(mktemp)
+    trap 'rm -f "$err"' EXIT
+
+    if vault kv get -mount=secret -field=bundle "$path" 2>"$err"; then
+      exit 0
+    fi
+
+    # no bundle yet: print nothing, so that topf generates one
+    if grep -q '^No value found at ' "$err"; then
+      exit 0
+    fi
+
+    # any other error must fail, or topf would overwrite the bundle
+    cat "$err" >&2
+    exit 1
+    ;;
+  put)
+    vault kv put -mount=secret "$path" bundle=- > /dev/null
+    ;;
+esac
 ```
 
 ## Healthcheck Provider
 
-`topf apply` and `topf upgrade` wait for each changed node to become stable, but that says nothing about the workloads, e.g. whether your storage has finished rebuilding its replicas. When `healthcheckProvider` is set, TOPF runs the binary after each changed node and only continues with the next one if it succeeds.
-
-### Binary Contract
+Checks the health of the cluster after each changed node, e.g. that your storage has finished rebuilding its replicas or that no alerts are firing. `topf apply` and `topf upgrade` wait for each changed node to become stable, but that says nothing about the workloads.
 
 ```bash
 <binary> healthcheck <clusterName> <nodeName>
 ```
 
 - `<nodeName>` is the `host` of the node that was just changed
-- Exit code `0` continues with the next node, non-zero stops the run
-- Retries and timeouts are up to the binary, TOPF waits until it exits
-- **stderr** is passed through to the user, stdout is ignored
+- Exit code `0` continues with the next node. Retries and timeouts are up to the binary
 
-It runs once the node is stable and, for `topf upgrade`, uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage`, `--skip-post-apply-checks` or `--skip-healthcheck-provider`, or when applying to a new cluster (all nodes in maintenance mode).
-
-If the health check failed, make sure the cluster is healthy before running TOPF again.
+It runs once the node is stable and, for `topf upgrade`, uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-healthcheck-provider`, or when applying to a new cluster (all nodes in maintenance mode).
 
 With `--max-parallel` greater than 1, other workers may be changing while the check runs. Keep the default of 1 if your check has to protect storage replicas.
-
-### Configuration
 
 ```yaml
 # topf.yaml
@@ -133,6 +150,7 @@ set -euo pipefail
 KUBECONFIG=$(mktemp)
 export KUBECONFIG
 trap 'rm -f "$KUBECONFIG"' EXIT
+# uses topf.yaml in the current folder, pass --topfconfig if it is elsewhere
 topf kubeconfig > "$KUBECONFIG"
 
 # detached volumes are unused and always report "unknown"
@@ -152,24 +170,34 @@ until healthy; do
 done
 ```
 
-## Use Cases
+### Example: Prometheus alerts
 
-The provider interface is intentionally simple (a binary with arguments and stdin/stdout) so it can be implemented in any language or as a wrapper around existing tools.
+Waits up to 30 minutes until no alerts with the label `severity: critical` are firing. Your alert rules already know what healthy means for your workloads. Requires `curl` and `jq`, and Prometheus reachable at `PROMETHEUS_URL`.
 
-**Nodes provider ideas:**
+```bash
+#!/usr/bin/env bash
+# called as: prometheus.sh healthcheck <clusterName> <nodeName>
+# waits until no critical alerts are firing
+set -euo pipefail
 
-- Query a cloud API (AWS, GCP, Azure) to discover instances by tag
-- Read Terraform state to extract node IPs and metadata
-- Query a CMDB or inventory system
+: "${PROMETHEUS_URL:?set PROMETHEUS_URL, e.g. https://prometheus.example.com}"
 
-**Healthcheck provider ideas:**
+firing() {
+  curl -fsS --max-time 10 "$PROMETHEUS_URL/api/v1/alerts" | jq -r '
+    .data.alerts[]
+    | select(.state == "firing" and .labels.severity == "critical")
+    | .labels.alertname'
+}
 
-- Wait for Longhorn or Rook/Ceph to finish rebuilding
-- Query Prometheus for firing alerts
-- Probe an application endpoint
+# errors when querying Prometheus count as unhealthy
+deadline=$((SECONDS + ${TIMEOUT:-1800}))
+until alerts=$(firing) && [[ -z $alerts ]]; do
+  if ((SECONDS >= deadline)); then
+    echo "critical alerts still firing: ${alerts:-unknown, query failed}" >&2
+    exit 1
+  fi
+  sleep "${INTERVAL:-15}"
+done
+```
 
-**Secrets provider ideas:**
-
-- Store and retrieve the secrets bundle from OpenBao
-- Use a database or key-value store as backend
-- Integrate with a corporate secrets management platform
+Many alerts only fire after some minutes, set with `for` in the rule. To catch them, wait before the first check, e.g. with a `sleep` at the start of the script.

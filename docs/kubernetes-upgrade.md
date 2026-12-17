@@ -1,31 +1,47 @@
-# Kubernetes Upgrade
+# Upgrade Kubernetes
 
-There are two ways to upgrade the Kubernetes version of your cluster.
+Upgrade Kubernetes with `talosctl upgrade-k8s`, as described in the Talos guide [Upgrading Kubernetes](https://docs.siderolabs.com/kubernetes-guides/advanced-guides/upgrading-kubernetes). It checks the versions and removed APIs, and upgrades the control plane, kube-proxy and the kubelet of each node one after the other. Afterwards, update `topf.yaml`.
 
-## Option 1: `talosctl upgrade-k8s` (recommended)
+Before you start:
 
-The recommended upgrade path is to use `talosctl upgrade-k8s`, which performs a full orchestrated upgrade with compatibility checks, version skew validation, and component-by-component rollout:
+- Upgrade one minor version at a time, see the Kubernetes [version skew policy](https://kubernetes.io/releases/version-skew-policy/).
+- Check in the [support matrix](https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix) that your Talos version supports the new Kubernetes version.
+- Read the [release notes](https://kubernetes.io/releases/) and the [deprecated API migration guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/).
 
-```bash
-talosctl upgrade-k8s --to 1.33.0
-```
+## Steps
 
-After the upgrade completes, update the `kubernetesVersion` field in `topf.yaml` to match:
+1. Create a talosconfig for `talosctl`:
 
-```yaml
-kubernetesVersion: 1.33.0
-```
+    ```bash
+    topf talosconfig > talosconfig
+    ```
 
-This ensures `topf apply` won't revert the version on the next run.
+1. Check what will be upgraded. `-n` takes the IP of one control-plane node, but all nodes are upgraded:
 
-## Option 2: `topf apply`
+    ```bash
+    talosctl --talosconfig talosconfig -n 192.168.1.100 upgrade-k8s --to 1.37.1 --dry-run
+    ```
 
-Alternatively, you can update `kubernetesVersion` in `topf.yaml` and run `topf apply`. This will update the static pod manifests on each node to the specified version.
+1. Upgrade:
 
-```bash
-# Edit topf.yaml: kubernetesVersion: 1.33.0
-topf apply
-```
+    ```bash
+    talosctl --talosconfig talosconfig -n 192.168.1.100 upgrade-k8s --to 1.37.1
+    ```
 
-!!! warning
-    This approach does **not** validate version compatibility, API version skew, or component readiness. It blindly applies whatever version you set. This may work well for patch-level updates (e.g. `1.33.0` → `1.33.1`), but should not be relied upon for minor or major version upgrades.
+1. Set the new version in `topf.yaml`:
+
+    ```yaml
+    kubernetesVersion: 1.37.1
+    ```
+
+    `talosctl upgrade-k8s` changes the machine config of the nodes. Without this step, the next `topf apply` sets the old version again and downgrades Kubernetes.
+
+1. Check that the configuration matches. There should be no changes:
+
+    ```bash
+    topf apply --dry-run
+    ```
+
+## Without talosctl
+
+Changing only `kubernetesVersion` and running `topf apply` isn't enough: it updates the kubelet and the control plane, but not kube-proxy and the other manifests in the cluster, and it checks nothing. Use `talosctl upgrade-k8s`, also for patch versions.

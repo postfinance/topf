@@ -136,7 +136,16 @@ and https://docs.siderolabs.com/talos/v1.14/reference/configuration/kubernetes/k
 | `machine.nodeAnnotations` | `KubeNodeConfig` | `annotations` |
 | `machine.nodeTaints` | `KubeNodeConfig` | `taints` |
 
-**Note**: `$patch: delete` on a label key has no multi-doc equivalent. Keep as v1alpha1.
+`$patch: delete` works on a key of these maps, e.g. to remove a default label:
+
+```yaml
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.kubernetes.io/exclude-from-external-load-balancers:
+    $patch: delete
+```
 
 ---
 
@@ -232,7 +241,7 @@ content: |
 
 | v1alpha1 path | New kind | New field |
 |---|---|---|
-| `machine.time.disabled` | `TimeSyncConfig` | (disable via document absence) |
+| `machine.time.disabled: true` | `TimeSyncConfig` | `enabled: false` |
 | `machine.time.servers` | `TimeSyncConfig` | `servers` |
 | `machine.time.bootTimeout` | `TimeSyncConfig` | `bootTimeout` |
 
@@ -373,10 +382,9 @@ $patch: delete
 
 | v1alpha1 path | New kind | New field |
 |---|---|---|
-| `cluster.apiServer.certSANs` | `KubeAPIServerConfig` | `certExtraSANs` | **Renamed** |
+| `cluster.apiServer.certSANs` | `KubeAPIServerConfig` | `certExtraSANs` (**renamed**) |
 | `cluster.apiServer.extraArgs` | `KubeAPIServerConfig` | `extraArgs` |
 | `cluster.apiServer.image` | `KubeAPIServerConfig` | `image` |
-| `cluster.apiServer.extraVolumes` | `KubeAPIServerConfig` | `extraVolumes` |
 | `cluster.apiServer.env` | `KubeAPIServerConfig` | `env` |
 | `cluster.apiServer.admissionControl` | `KubeAdmissionControlConfig` | |
 | `cluster.apiServer.auditPolicy` | `KubeAuditPolicyConfig` | |
@@ -495,7 +503,6 @@ v1alpha1 form:
 | `cluster.token` | Not deprecated. |
 | `cluster.externalCloudProvider` | Not deprecated. |
 | `cluster.adminKubeconfig` | Not deprecated. |
-| `machine.nodeLabels` with `$patch: delete` | Strategic-merge `$patch: delete` has no multi-doc equivalent. |
 
 ---
 
@@ -503,7 +510,7 @@ v1alpha1 form:
 
 | Pattern | Issue |
 |---|---|
-| `machine.nodeLabels.<key>: { $patch: delete }` | `KubeNodeConfig.labels` is `map[string]string`, cannot express deletion. Keep v1alpha1. |
+| `cluster.apiServer.extraVolumes` | `KubeAPIServerConfig` has no volumes field. Review case-by-case. |
 | `machine.kubelet.extraMounts` | Removed in multi-doc, no direct replacement. |
 | `machine.install.extraKernelArgs` | Deprecated, use Image Factory/imager instead. |
 | `machine.install.extensions` | Deprecated, use custom install image. |

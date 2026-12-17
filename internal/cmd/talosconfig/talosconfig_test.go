@@ -8,6 +8,7 @@ import (
 	"encoding/base64"
 	"encoding/pem"
 	"net/netip"
+	"regexp"
 	"slices"
 	"testing"
 	"time"
@@ -23,11 +24,14 @@ type fakeTopf struct {
 	topf.Topf
 	cfg     *config.TopfConfig
 	secrets *secrets.Bundle
+	filter  *regexp.Regexp
 }
 
 func (f *fakeTopf) Config() *config.TopfConfig { return f.cfg }
 
 func (f *fakeTopf) Secrets() (*secrets.Bundle, error) { return f.secrets, nil }
+
+func (f *fakeTopf) MatchesNodesFilter(host string) bool { return f.filter.MatchString(host) }
 
 func newFakeTopf(t *testing.T) *fakeTopf {
 	t.Helper()
@@ -40,6 +44,7 @@ func newFakeTopf(t *testing.T) *fakeTopf {
 	return &fakeTopf{
 		cfg:     &config.TopfConfig{ClusterName: "test"},
 		secrets: bundle,
+		filter:  regexp.MustCompile(".*"),
 	}
 }
 
@@ -127,10 +132,13 @@ func TestGenerateEndpointsAndNodes(t *testing.T) {
 
 	tests := map[string]struct {
 		talosEndpoints []string
+		filter         string
 		wantEndpoints  []string
+		wantNodes      []string
 	}{
-		"control-plane endpoints": {nil, []string{"127.0.0.1:50001", "cp2"}},
-		"talosEndpoints":          {[]string{"talos.example.com"}, []string{"talos.example.com"}},
+		"control-plane endpoints": {nil, ".*", []string{"127.0.0.1:50001", "cp2"}, []string{"10.0.0.1", "cp2", "w1"}},
+		"talosEndpoints":          {[]string{"talos.example.com"}, ".*", []string{"talos.example.com"}, []string{"10.0.0.1", "cp2", "w1"}},
+		"filter keeps endpoints":  {nil, "^w", []string{"127.0.0.1:50001", "cp2"}, []string{"w1"}},
 	}
 
 	for name, tc := range tests {
@@ -138,6 +146,7 @@ func TestGenerateEndpointsAndNodes(t *testing.T) {
 			f := newFakeTopf(t)
 			f.cfg.Nodes = nodes
 			f.cfg.TalosEndpoints = tc.talosEndpoints
+			f.filter = regexp.MustCompile(tc.filter)
 
 			raw, err := Generate(f, []string{"os:admin"}, time.Hour)
 			if err != nil {
@@ -155,9 +164,19 @@ func TestGenerateEndpointsAndNodes(t *testing.T) {
 				t.Errorf("endpoints = %v, want %v", ctx.Endpoints, tc.wantEndpoints)
 			}
 
-			if want := []string{"10.0.0.1", "cp2", "w1"}; !slices.Equal(ctx.Nodes, want) {
-				t.Errorf("nodes = %v, want %v", ctx.Nodes, want)
+			if !slices.Equal(ctx.Nodes, tc.wantNodes) {
+				t.Errorf("nodes = %v, want %v", ctx.Nodes, tc.wantNodes)
 			}
 		})
+	}
+}
+
+func TestGenerateNoMatchingNode(t *testing.T) {
+	f := newFakeTopf(t)
+	f.cfg.Nodes = []config.Node{{Host: "cp1", Role: config.RoleControlPlane}}
+	f.filter = regexp.MustCompile("^none$")
+
+	if _, err := Generate(f, []string{"os:admin"}, time.Hour); err == nil {
+		t.Fatal("Generate() error = nil, want an error")
 	}
 }

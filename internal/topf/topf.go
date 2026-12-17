@@ -54,7 +54,7 @@ type Topf interface {
 
 	// Writer returns a writer targeting os.Stdout. When the runtime was
 	// created with Redact=true, secrets and private keys are replaced with
-	// "*** redacted ***" before being written.
+	// "<redacted>" before being written.
 	Writer() io.Writer
 
 	// AddSecretsToMask registers additional sensitive strings for redaction.
@@ -66,6 +66,9 @@ type Topf interface {
 
 	// TopfVersion returns the topf version string
 	TopfVersion() string
+
+	// MatchesNodesFilter reports whether host matches the nodes-filter regex.
+	MatchesNodesFilter(host string) bool
 
 	// ResolveSchematic returns the effective schematic ID of node
 	// (node -> cluster -> default). @-prefixed references are resolved
@@ -163,7 +166,7 @@ func NewTopfRuntime(cfg RuntimeConfig) (Topf, error) {
 
 	t.TopfConfig = topfConfig
 	t.patches = &patches.Loader{Dir: topfConfig.PatchesDir, Secrets: secretsResolver}
-	t.secretsProvider = newSecretsProvider(topfConfig, secretsResolver)
+	t.secretsProvider = newSecretsProvider(topfConfig)
 	t.resolver = schematic.NewResolver(filepath.Dir(cfg.ConfigPath), cfg.TopfVersion, secretsResolver,
 		schematic.WithSubmitToFactory(cfg.SubmitToFactory), schematic.WithLogger(cfg.Logger))
 

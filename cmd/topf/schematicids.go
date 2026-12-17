@@ -14,7 +14,7 @@ import (
 func newSchematicIDsCmd() *cli.Command {
 	return &cli.Command{
 		Name:        "schematic-ids",
-		Usage:       "output resolved schematic IDs for all nodes",
+		Usage:       "output resolved schematic IDs of the nodes",
 		Description: `Resolves all schematic IDs (including @-prefixed file references) and prints them to stdout, one per line.`,
 		Before:      noPositionalArgs,
 		Action: func(ctx context.Context, _ *cli.Command) error {

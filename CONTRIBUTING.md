@@ -14,9 +14,10 @@ feature in an issue before starting to implement it. Flags mirror their
 ```sh
 task lint    # go vet + golangci-lint (strict)
 task test    # go test -v -race ./...
+task docs    # serve the documentation locally (first: task docs:install)
 ```
 
-Requires Go 1.26+, [Task](https://taskfile.dev/), and `sops`/`age`/`vals` for secrets tests.
+Requires the Go version from `go.mod`, [Task](https://taskfile.dev/), and `sops`/`age`/`vals` for secrets tests.
 
 ### Integration tests
 
@@ -28,7 +29,7 @@ Settings → Go → Build Tags; elsewhere `export GOFLAGS=-tags=integration`).
 task e2e:cluster                  # local QEMU cluster (talosctl, QEMU, /dev/kvm on Linux)
 task e2e                          # all tests
 task e2e -- -run '^TestUpgrade$'  # single test
-task e2e:destroy
+task e2e:destroy                  # uses sudo
 ```
 
 For another cluster, boot three nodes from the ISO in `test/e2e/cluster.yaml`

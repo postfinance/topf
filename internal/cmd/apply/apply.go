@@ -27,8 +27,8 @@ type Options struct {
 	AutoBootstrap bool
 	// Skip nodes with pre-flight errors and continue with healthy nodes
 	SkipProblematicNodes bool
-	// Skip post-apply stabilization and health checks
-	SkipPostApplyChecks bool
+	// Don't wait for nodes to stabilize after applying
+	SkipStabilization bool
 	// Skip the configured healthcheck provider
 	SkipHealthcheckProvider bool
 	// Allow applying to nodes that are not ready (have unmet conditions)
@@ -57,7 +57,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return nil
 	}
 
-	if t.Confirm() && !opts.DryRun && opts.MaxParallel.Resolve(len(nodes)) > 1 {
+	if t.Confirm() && !opts.DryRun && opts.MaxParallel.Workers(nodes) > 1 {
 		return errors.New("--max-parallel > 1 requires --confirm=false: interactive prompts cannot be answered during concurrent applies")
 	}
 
@@ -126,7 +126,8 @@ func runPreflightChecks(logger *slog.Logger, nodes []*topf.Node, opts *Options) 
 	if maintenanceNodesCnt == len(filteredNodes) {
 		logger.Info("all nodes are in maintenance stage. ignoring the post-apply checks")
 
-		opts.SkipPostApplyChecks = true
+		opts.SkipStabilization = true
+		opts.SkipHealthcheckProvider = true
 	}
 
 	return filteredNodes, nil
@@ -150,7 +151,7 @@ func applyConfigs(ctx context.Context, logger *slog.Logger, nodes []*topf.Node, 
 	}
 
 	if len(workers) > 0 {
-		concurrency := opts.MaxParallel.Resolve(len(nodes))
+		concurrency := opts.MaxParallel.Workers(nodes)
 		logger.Info("applying to worker nodes", "count", len(workers), "concurrency", concurrency)
 
 		return nodepool.RunConcurrent(ctx, workers, concurrency,
@@ -203,14 +204,16 @@ func applyNode(ctx context.Context, node *topf.Node, opts Options, logger *slog.
 	}
 
 	// if nothing was applied or dry-run mode, skip healthchecks
-	if !applied || opts.DryRun || opts.SkipPostApplyChecks {
+	if !applied || opts.DryRun {
 		return nil
 	}
 
 	p := progress.New(logger, nil, node.Node.Host)
 
-	if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
-		return fmt.Errorf("node didn't stabilize: %w", err)
+	if !opts.SkipStabilization {
+		if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
+			return fmt.Errorf("node didn't stabilize: %w", err)
+		}
 	}
 
 	if opts.SkipHealthcheckProvider {

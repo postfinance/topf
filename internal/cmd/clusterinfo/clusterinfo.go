@@ -27,7 +27,12 @@ func Get(t topf.Topf) (*clusterinfo.ClusterInfo, error) {
 		EtcdCA:            base64.StdEncoding.EncodeToString(secretsBundle.Certs.Etcd.Crt),
 		TalosCA:           base64.StdEncoding.EncodeToString(secretsBundle.Certs.OS.Crt),
 		KubernetesVersion: c.KubernetesVersion,
-		Nodes:             t.Config().Nodes,
+	}
+
+	for _, node := range c.Nodes {
+		if t.MatchesNodesFilter(node.Host) {
+			clusterInfo.Nodes = append(clusterInfo.Nodes, node)
+		}
 	}
 
 	return &clusterInfo, nil

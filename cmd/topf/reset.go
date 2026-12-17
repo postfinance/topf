@@ -50,17 +50,9 @@ func newResetCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "reboot",
-				Value:       true,
-				Usage:       "if true, reboot the node after resetting instead of shutting down. the default will change to false in a future release",
+				Usage:       "reboot the node after resetting instead of shutting it down (implied by --wait-for-maintenance)",
 				Sources:     cli.EnvVars("TOPF_REBOOT"),
-				DefaultText: defaultTextTrue,
-			},
-			&cli.BoolFlag{
-				Name:    "shutdown",
-				Usage:   "REMOVED: use --reboot instead",
-				Sources: cli.EnvVars("TOPF_SHUTDOWN"),
-				Hidden:  true,
-				Action:  removedShutdownFlag,
+				DefaultText: defaultTextFalse,
 			},
 			&cli.BoolFlag{
 				Name:        "wait-for-maintenance",
@@ -82,10 +74,6 @@ func newResetCmd() *cli.Command {
 			reboot, err := resolveReboot(c)
 			if err != nil {
 				return err
-			}
-
-			if !c.IsSet("reboot") {
-				t.Logger().Warn("--reboot is not set, defaulting to true. The default will change to false (shut down after reset) in a future release, matching talosctl. Set --reboot explicitly to silence this warning")
 			}
 
 			opts := reset.Options{
@@ -113,26 +101,18 @@ func removedFullFlag(_ context.Context, _ *cli.Command, full bool) error {
 	return errors.New("--full (TOPF_FULL) has been removed: use --system-labels-to-wipe STATE,EPHEMERAL instead of --full=false")
 }
 
-// removedShutdownFlag rejects the removed --shutdown flag (and TOPF_SHUTDOWN).
-// It is kept so that the env var does not get silently ignored, which would
-// reboot nodes that were meant to be shut down.
-func removedShutdownFlag(_ context.Context, _ *cli.Command, shutdown bool) error {
-	if shutdown {
-		return errors.New("--shutdown (TOPF_SHUTDOWN) has been removed: use --reboot=false instead")
+// resolveReboot returns whether nodes should reboot after the reset. Like
+// talosctl, nodes shut down by default. --wait-for-maintenance implies a
+// reboot, as a node that shuts down never reaches maintenance mode, and
+// rejects an explicit --reboot=false.
+func resolveReboot(c *cli.Command) (bool, error) {
+	if !c.Bool("wait-for-maintenance") {
+		return c.Bool("reboot"), nil
 	}
 
-	return errors.New("--shutdown (TOPF_SHUTDOWN) has been removed: use --reboot instead of --shutdown=false")
-}
-
-// resolveReboot returns whether nodes should reboot after the reset. A node
-// that shuts down never reaches maintenance mode, so --reboot=false cannot be
-// combined with --wait-for-maintenance.
-func resolveReboot(c *cli.Command) (bool, error) {
-	reboot := c.Bool("reboot")
-
-	if !reboot && c.Bool("wait-for-maintenance") {
+	if c.IsSet("reboot") && !c.Bool("reboot") {
 		return false, errors.New("--wait-for-maintenance requires --reboot: nodes that shut down never reach maintenance mode")
 	}
 
-	return reboot, nil
+	return true, nil
 }

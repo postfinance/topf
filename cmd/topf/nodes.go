@@ -6,7 +6,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
+	"io"
 	"strings"
 
 	"github.com/jedib0t/go-pretty/v6/table"
@@ -40,9 +40,9 @@ func newNodesCmd() *cli.Command {
 
 			switch outputFormat {
 			case "table":
-				return renderNodesTable(nodes)
+				return renderNodesTable(t.Writer(), nodes)
 			case "yaml":
-				return renderNodesYAML(nodes)
+				return renderNodesYAML(t.Writer(), nodes)
 			default:
 				return fmt.Errorf("unsupported output format: %s (supported: table, yaml)", outputFormat)
 			}
@@ -50,7 +50,7 @@ func newNodesCmd() *cli.Command {
 	}
 }
 
-func renderNodesTable(nodes []*topf.Node) error {
+func renderNodesTable(w io.Writer, nodes []*topf.Node) error {
 	elipsis := func(s string) string {
 		if len(s) > 8 {
 			return s[:8] + "..."
@@ -60,7 +60,7 @@ func renderNodesTable(nodes []*topf.Node) error {
 	}
 
 	tw := table.NewWriter()
-	tw.SetOutputMirror(os.Stdout)
+	tw.SetOutputMirror(w)
 	tw.AppendHeader(table.Row{"Host", "IP", "Role", "Stage", "Ready", "Unmet Conditions", "Schematic", "Talos", "Error"})
 	tw.SetColumnConfigs([]table.ColumnConfig{
 		{Name: "Unmet Conditions", WidthMax: 30},
@@ -109,13 +109,13 @@ func renderNodesTable(nodes []*topf.Node) error {
 	return nil
 }
 
-func renderNodesYAML(nodes []*topf.Node) error {
+func renderNodesYAML(w io.Writer, nodes []*topf.Node) error {
 	yamlBytes, err := yaml.Marshal(nodes)
 	if err != nil {
 		return fmt.Errorf("failed to marshal nodes to YAML: %w", err)
 	}
 
-	fmt.Println(string(yamlBytes))
+	fmt.Fprintln(w, string(yamlBytes))
 
 	return nil
 }
