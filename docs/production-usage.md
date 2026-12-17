@@ -21,7 +21,7 @@ topf apply --confirm=false
 ## What the runner needs
 
 - **No prompts**: `--confirm=false`, or the environment variable `TOPF_CONFIRM=false`.
-- **Access to the Talos API** of the nodes, port `50000`, see [Talos API endpoints](configuration.md#talos-api-endpoints).
+- **Access to the Talos API** of the nodes, port `50000`, see [Talos API endpoints](configuration.md#talos-api-endpoints). `topf upgrade` also needs the Kubernetes API at `clusterEndpoint`, to drain the nodes.
 - **The secrets**: for [SOPS](secrets.md) with age, the key in a secret variable, e.g. `SOPS_AGE_KEY`. Or a [secrets provider](providers.md#secrets-provider) with its own credentials.
 - **TOPF**: e.g. the container image `ghcr.io/postfinance/topf`. It only contains `topf`, so for SOPS or vals, build your own image.
 
