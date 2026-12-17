@@ -31,6 +31,17 @@ topf apply --confirm=false
 
 Secrets are [redacted](secrets.md#redaction) in the output by default, so they don't end up in the job log.
 
+## More ideas
+
+- **Talos upgrades:** run [`topf upgrade --confirm=false`](upgrading-talos.md) after `topf apply`. It only upgrades nodes whose version or schematic differs, so it can run every time.
+- **One job per cluster at a time:** two pipelines working on the same cluster get in each other's way. Prevent it e.g. with `resource_group` in GitLab or `concurrency` in GitHub Actions.
+- **`talosctl` and `kubectl`:** create short-lived configs in the job, and don't keep them as artifacts:
+
+    ```bash
+    topf talosconfig --validity 1h > talosconfig
+    topf kubeconfig --validity 1h > kubeconfig
+    ```
+
 ## Example: Shared patches
 
 Several clusters can share their patches from another Git repository. The pipeline clones it into `patchesDir` before running TOPF, at a version that you set per cluster in `data`:
