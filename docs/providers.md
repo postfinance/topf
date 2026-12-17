@@ -37,6 +37,31 @@ Prints a YAML list of nodes to stdout, with the same [fields](configuration.md#n
 nodesProvider: ./nodes.sh
 ```
 
+### Example: Terraform
+
+Takes the nodes from Terraform or OpenTofu, e.g. if you create your servers there. Add an output with the list of nodes to the Terraform code, here for servers on Hetzner Cloud with the role as a label:
+
+```hcl
+output "nodes" {
+  value = [
+    for name, server in hcloud_server.nodes : {
+      host = name
+      ip   = server.ipv4_address
+      role = server.labels.role
+    }
+  ]
+}
+```
+
+The provider prints this output. JSON is valid YAML, so TOPF can read it directly:
+
+```bash
+#!/bin/sh
+# called as: nodes.sh nodes <clusterName>
+# prints the output "nodes" of the Terraform code in infra/ next to this script
+cd "$(dirname "$0")/infra" && exec tofu output -json nodes
+```
+
 ## Secrets Provider
 
 Reads and stores the [secrets bundle](secrets.md#secrets-bundle) instead of the local `secrets.yaml`, e.g. in Vault or a secrets management platform of your company.
