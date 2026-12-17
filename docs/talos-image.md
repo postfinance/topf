@@ -145,14 +145,9 @@ installer:
   image: ghcr.io/acme/talos-installer:v1.14.7
 ```
 
-The tag must be the Talos version. You can also pin the image by digest (`...:v1.14.7@sha256:...`).
+`topf upgrade` decides from the name of the image whether a node needs an upgrade. It takes the Talos version from the tag, and the schematic ID from the last part of the path, as in `factory.talos.dev/metal-installer/<schematic ID>:v1.14.7`. Both are compared with what the node runs.
 
-!!! warning
-    `topf upgrade` only compares the Talos version of custom images. If the node already runs that version, e.g. because you only rebuilt the image, install it with `talosctl`:
-
-    ```bash
-    talosctl upgrade -n <node> --image ghcr.io/acme/talos-installer:v1.14.7
-    ```
+Custom images usually have no schematic ID in their path, so only the version is compared. The tag must therefore be the Talos version, and a new image with the same version isn't rolled out by `topf upgrade`.
 
 ## Supported versions
 
