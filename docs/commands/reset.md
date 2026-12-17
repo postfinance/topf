@@ -14,8 +14,8 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--system-labels-to-wipe` | - | Only wipe the system partitions with these labels (e.g. `STATE,EPHEMERAL`) and keep the others intact. If unset, all system partitions are wiped |
 | `--user-disks-to-wipe` | - | User disk devices to wipe (e.g. `/dev/sdb`) |
 | `--graceful` | `true` | Attempt to cordon/drain the node and leave etcd before resetting |
-| `--reboot` | `true` | Reboot the machine after reset. If `false`, shut it down instead. The default will change to `false` in a future release (matching `talosctl`); set it explicitly to keep the current behavior |
-| `--wait-for-maintenance` | `false` | Wait for all reset nodes to reach maintenance mode before returning. Requires `--reboot` |
+| `--reboot` | `false` | Reboot the machine after reset instead of shutting it down, like `talosctl reset --reboot`. Implied by `--wait-for-maintenance` |
+| `--wait-for-maintenance` | `false` | Reboot the nodes and wait until all of them are in maintenance mode |
 | [`--nodes-filter`](../configuration.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
 ### Removed flags
@@ -25,7 +25,6 @@ These flags (and their environment variables) have been removed and now fail wit
 | Flag | Replacement |
 |------|-------------|
 | `--full` | Omit `--full` / `--full=true` (wiping all system partitions is the default). Replace `--full=false` with `--system-labels-to-wipe STATE,EPHEMERAL` |
-| `--shutdown` | Replace `--shutdown` with `--reboot=false` and `--shutdown=false` with `--reboot` |
 
 ## Example Usage
 
@@ -42,8 +41,8 @@ topf reset --user-disks-to-wipe /dev/sdb,/dev/sdc
 # Only wipe user disks, leave the system disk untouched
 topf reset --wipe-mode user-disks --user-disks-to-wipe /dev/sdb
 
-# Reset and shut down instead of rebooting
-topf reset --reboot=false
+# Reset and reboot instead of shutting down
+topf reset --reboot
 
 # Reset specific nodes
 topf reset --nodes-filter "node[1-2]"
