@@ -435,24 +435,13 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 		return err
 	}
 
-	if opts.Drain && !uncordonAfterReboot(opts) {
-		p.Warn("node stays cordoned, uncordon it once it's back with kubectl uncordon", "k8s_node", k8sNodeName)
-	}
-
-	if uncordonAfterReboot(opts) {
+	if opts.Drain {
 		if err := uncordonNode(ctx, t, k8sNodeName, p); err != nil {
 			return err
 		}
 	}
 
 	return nil
-}
-
-// uncordonAfterReboot reports whether the drained node is uncordoned after the
-// reboot. Not when stabilization is skipped: the node may still be going down,
-// and pods scheduled on it would be lost.
-func uncordonAfterReboot(opts Options) bool {
-	return opts.Drain && !opts.SkipStabilization
 }
 
 //nolint:staticcheck // the non-deprecated replacement (LifecycleClient.Upgrade) requires Talos >= 1.13
