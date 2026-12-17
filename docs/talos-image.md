@@ -148,7 +148,3 @@ installer:
 `topf upgrade` decides from the name of the image whether a node needs an upgrade. It takes the Talos version from the tag, and the schematic ID from the last part of the path, as in `factory.talos.dev/metal-installer/<schematic ID>:v1.14.7`. Both are compared with what the node runs.
 
 Custom images usually have no schematic ID in their path, so only the version is compared. The tag must therefore be the Talos version, and a new image with the same version isn't rolled out by `topf upgrade`.
-
-## Supported versions
-
-TOPF is built for Talos v1.14. Installing Talos v1.13 and v1.14, and upgrading from v1.13 to v1.14, is covered by end-to-end tests.

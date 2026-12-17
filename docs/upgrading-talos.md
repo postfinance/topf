@@ -1,6 +1,12 @@
 # Upgrade Talos
 
-Upgrade one minor version at a time, check that TOPF [supports](talos-image.md#supported-versions) the new version, and read the [Talos release notes](https://github.com/siderolabs/talos/releases) first.
+Upgrade one minor version at a time, and read the [Talos release notes](https://github.com/siderolabs/talos/releases) first.
+
+## Supported versions
+
+Each TOPF release is built for one Talos minor version, currently 1.14. It's tested with nodes running that version or the one before, including the upgrade between them. To upgrade to a new minor version, first update TOPF to a release built for it.
+
+## Steps
 
 1. Set the new version in `topf.yaml`:
 
