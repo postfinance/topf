@@ -1,23 +1,39 @@
 # Clusterinfo Command
 
-The `clusterinfo` command outputs non-sensitive cluster information in YAML format.
+The `clusterinfo` command prints the public information about the cluster as YAML, without private keys or tokens. Useful for other tooling that needs to know the cluster, e.g. to trust its CAs or to list its nodes. Go programs can parse it with [`clusterinfo.ClusterInfo`](https://pkg.go.dev/github.com/postfinance/topf/pkg/clusterinfo#ClusterInfo).
 
-## Output
+| Field | Description |
+| ----- | ----------- |
+| `clusterName`, `clusterEndpoint`, `kubernetesVersion` | The [cluster fields](../configuration.md#cluster-fields) of the same name |
+| `clusterCA` | Kubernetes CA certificate, PEM and base64-encoded |
+| `etcdCA` | etcd CA certificate, PEM and base64-encoded |
+| `talosCA` | Talos API CA certificate, PEM and base64-encoded |
+| `nodes` | All [node fields](../configuration.md#node-fields) of all nodes. Secrets in `data` are [redacted](../secrets.md#redaction) |
 
-The output includes:
-
-- **clusterName**: Name of the cluster
-- **clusterEndpoint**: Kubernetes API endpoint
-- **kubernetesVersion**: Configured Kubernetes version
-- **clusterCA**: Base64-encoded Kubernetes CA certificate
-- **etcdCA**: Base64-encoded etcd CA certificate
-- **talosCA**: Base64-encoded Talos OS CA certificate
-- **nodes**: Node configuration
-
-No sensitive data (private keys, tokens) is included.
+It ignores [`--nodes-filter`](global-flags.md).
 
 ## Example Usage
 
-```bash
-topf clusterinfo
+```console
+$ topf clusterinfo
+clusterName: topf-e2e
+clusterEndpoint: https://10.5.0.2:6443
+clusterCA: LS0tLS1CRUdJTiBDRVJU...
+etcdCA: LS0tLS1CRUdJTiBDRVJU...
+talosCA: LS0tLS1CRUdJTiBDRVJU...
+kubernetesVersion: 1.37.3
+nodes:
+    - host: controlplane-1
+      ip: 10.5.0.2
+      role: control-plane
+      classes:
+        - special
+    - host: controlplane-2
+      ip: 10.5.0.3
+      role: control-plane
+      data:
+        backlog: "1005"
+    - host: worker-1
+      ip: 10.5.0.4
+      role: worker
 ```
