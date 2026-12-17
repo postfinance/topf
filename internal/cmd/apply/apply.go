@@ -27,8 +27,8 @@ type Options struct {
 	AutoBootstrap bool
 	// Skip nodes with pre-flight errors and continue with healthy nodes
 	SkipProblematicNodes bool
-	// Skip post-apply stabilization and health checks
-	SkipPostApplyChecks bool
+	// Don't wait for nodes to stabilize after applying
+	SkipStabilization bool
 	// Skip the configured healthcheck provider
 	SkipHealthcheckProvider bool
 	// Allow applying to nodes that are not ready (have unmet conditions)
@@ -126,7 +126,8 @@ func runPreflightChecks(logger *slog.Logger, nodes []*topf.Node, opts *Options) 
 	if maintenanceNodesCnt == len(filteredNodes) {
 		logger.Info("all nodes are in maintenance stage. ignoring the post-apply checks")
 
-		opts.SkipPostApplyChecks = true
+		opts.SkipStabilization = true
+		opts.SkipHealthcheckProvider = true
 	}
 
 	return filteredNodes, nil
@@ -203,14 +204,16 @@ func applyNode(ctx context.Context, node *topf.Node, opts Options, logger *slog.
 	}
 
 	// if nothing was applied or dry-run mode, skip healthchecks
-	if !applied || opts.DryRun || opts.SkipPostApplyChecks {
+	if !applied || opts.DryRun {
 		return nil
 	}
 
 	p := progress.New(logger, nil, node.Node.Host)
 
-	if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
-		return fmt.Errorf("node didn't stabilize: %w", err)
+	if !opts.SkipStabilization {
+		if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
+			return fmt.Errorf("node didn't stabilize: %w", err)
+		}
 	}
 
 	if opts.SkipHealthcheckProvider {

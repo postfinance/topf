@@ -72,6 +72,12 @@ func newUpgradeCmd() *cli.Command {
 				Sources: cli.EnvVars("TOPF_STABILIZATION_DURATION"),
 			},
 			&cli.BoolFlag{
+				Name:        "skip-stabilization",
+				Usage:       "don't wait for nodes to stabilize after rebooting; several control-plane nodes can be down at once, only for lab clusters or repairs",
+				Sources:     cli.EnvVars("TOPF_SKIP_STABILIZATION"),
+				DefaultText: defaultTextFalse,
+			},
+			&cli.BoolFlag{
 				Name:        "skip-healthcheck-provider",
 				Usage:       "don't run the configured healthcheckProvider after each changed node",
 				Sources:     cli.EnvVars("TOPF_SKIP_HEALTHCHECK_PROVIDER"),
@@ -144,6 +150,7 @@ func newUpgradeCmd() *cli.Command {
 				Drain:                   c.Bool("drain"),
 				DrainTimeout:            c.Duration("drain-timeout"),
 				StabilizationDuration:   c.Duration("stabilization-duration"),
+				SkipStabilization:       c.Bool("skip-stabilization"),
 				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),
 				DeleteIfEvictionFails:   c.Bool("delete-if-eviction-fails"),
 				Stage:                   c.Bool("stage"),

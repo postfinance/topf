@@ -50,9 +50,9 @@ func newApplyCmd() *cli.Command {
 				DefaultText: defaultTextFalse,
 			},
 			&cli.BoolFlag{
-				Name:        "skip-post-apply-checks",
-				Usage:       "skip post-apply stabilization and health checks",
-				Sources:     cli.EnvVars("TOPF_SKIP_POST_APPLY_CHECKS"),
+				Name:        "skip-stabilization",
+				Usage:       "don't wait for nodes to stabilize after applying",
+				Sources:     cli.EnvVars("TOPF_SKIP_STABILIZATION"),
 				DefaultText: defaultTextFalse,
 			},
 			&cli.BoolFlag{
@@ -115,7 +115,7 @@ func newApplyCmd() *cli.Command {
 				DryRun:                  c.Bool("dry-run"),
 				AutoBootstrap:           c.Bool("auto-bootstrap"),
 				SkipProblematicNodes:    c.Bool("skip-problematic-nodes"),
-				SkipPostApplyChecks:     c.Bool("skip-post-apply-checks"),
+				SkipStabilization:       c.Bool("skip-stabilization"),
 				StabilizationDuration:   c.Duration("stabilization-duration"),
 				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),
 				AllowNotReady:           c.Bool("allow-not-ready"),
