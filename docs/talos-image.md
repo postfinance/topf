@@ -112,15 +112,27 @@ The [example cluster](https://github.com/postfinance/topf/tree/main/example) use
 
 ## Per-node override
 
-`talosVersion`, `schematicId`, `platform`, `secureboot` and `factory` can also be set on a single node, e.g. to try out a new version:
+`talosVersion`, `schematicId`, `platform`, `secureboot` and `factory` can also be set on a single node. The node's value wins over the cluster's. For example, to try out a new Talos version on one node, and to give another one a different schematic:
 
 ```yaml
+talosVersion: 1.14.7
+schematicId: "@schematic.yaml"
+
 nodes:
   - host: node1
     ip: 192.168.1.100
     role: control-plane
-    talosVersion: 1.14.7
+    talosVersion: 1.14.8
+  - host: node2
+    ip: 192.168.1.101
+    role: worker
+    schematicId: "@schematic-gpu.yaml"
+  - host: node3
+    ip: 192.168.1.102
+    role: worker
 ```
+
+Here, `node1` gets Talos 1.14.8, `node2` its own schematic, and `node3` everything from the cluster.
 
 ## Custom images
 
