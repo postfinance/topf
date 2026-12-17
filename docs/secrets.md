@@ -16,7 +16,7 @@ TOPF encrypts the file if SOPS is installed and a rule in `.sops.yaml` matches i
 To take over an existing Talos cluster, create the bundle from the machine config of one of its control-plane nodes with [`talosctl gen secrets`](https://docs.siderolabs.com/talos/v1.14/reference/cli#talosctl-gen-secrets) instead, and encrypt it or store it with the secrets provider:
 
 ```bash
-talosctl -n <control-plane-node> read /system/state/config.yaml > controlplane.yaml
+talosctl -n <control-plane-node> get machineconfig -o jsonpath='{.spec}' > controlplane.yaml
 talosctl gen secrets --from-controlplane-config controlplane.yaml -o secrets.yaml
 rm controlplane.yaml
 ```
