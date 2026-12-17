@@ -14,7 +14,7 @@ The `apply` command applies the configuration to all nodes: the control-plane no
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider). Useful when it fails for a reason the change doesn't affect, or when the change is meant to fix it |
 | `--stabilization-duration` | `30s` | How long a node must stay ready after applying before it is considered stable. Increase it if your nodes take a while to settle |
 | `--allow-not-ready`        | `false` | Also apply to nodes that are not ready (have unmet conditions). Useful when the change fixes the problem, e.g. a wrong network setting. If the node stays not ready, combine it with `--skip-stabilization` |
-| `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`). Control-plane nodes are always applied to one at a time. Above `1` it requires `--confirm=false` |
+| `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the worker nodes (e.g. `25%`). Control-plane nodes are always applied to one at a time. Above `1` it requires `--confirm=false` |
 | `--colored`                | `auto`  | Colorize the reported diff: `auto` (color when stdout is a terminal, honoring `NO_COLOR`), `always`, `never` |
 | [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag)    |
 | [`--redact`](../secrets.md#redaction) | `true` | Redact secrets in the diff (global flag) |
