@@ -13,6 +13,14 @@ The Talos secrets bundle contains the private keys, tokens and certificates of t
 
 TOPF encrypts the file if SOPS is installed and a rule in `.sops.yaml` matches it. Otherwise it is stored in **plain text** and TOPF logs a warning. If the encryption fails, e.g. because of a wrong key, TOPF stops and doesn't write the file.
 
+To take over an existing Talos cluster, create the bundle from the machine config of one of its control-plane nodes with [`talosctl gen secrets`](https://docs.siderolabs.com/talos/v1.14/reference/cli#talosctl-gen-secrets) instead, and encrypt it or store it with the secrets provider:
+
+```bash
+talosctl -n <control-plane-node> read /system/state/config.yaml > controlplane.yaml
+talosctl gen secrets --from-controlplane-config controlplane.yaml -o secrets.yaml
+rm controlplane.yaml
+```
+
 ### Encrypt the bundle
 
 With SOPS, you can commit `secrets.yaml` to Git. For example with an [age](https://github.com/FiloSottile/age) key:
