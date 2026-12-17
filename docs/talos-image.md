@@ -52,7 +52,19 @@ factory: factory.example.com
 
 ## Schematics
 
-A schematic lists what the [image factory](https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory) adds to the Talos image, such as system extensions and kernel arguments. For example, `schematic.yaml` next to `topf.yaml`:
+A schematic lists what the [image factory](https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory) adds to the Talos image, such as system extensions and kernel arguments.
+
+### Use a schematic ID
+
+Select the extensions on the [image factory website](https://factory.talos.dev). It shows the ID of the schematic, which you can use directly:
+
+```yaml
+schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
+```
+
+### Use a schematic file
+
+To see in Git what the image contains, or to use different schematics per node, write the schematic into a file instead, e.g. `schematic.yaml` next to `topf.yaml`:
 
 ```yaml
 customization:
@@ -70,7 +82,7 @@ Reference it in `topf.yaml` with an `@`:
 schematicId: "@schematic.yaml"
 ```
 
-### Register new schematics
+#### Register new schematics
 
 The image factory can only build images for schematics it knows. Register a schematic once after creating or changing it:
 
@@ -82,7 +94,7 @@ You can also add `--submit-to-factory` to any other command, e.g. `topf apply`. 
 
 To check if the factory knows a schematic, run `curl https://factory.talos.dev/schematics/<id>`.
 
-### Different schematics per node
+#### Different schematics per node
 
 Either set another `schematicId` on the [node](#per-node-override), or use a [template](templates.md), e.g. `schematic.yaml.tpl`:
 
@@ -97,14 +109,6 @@ customization:
 ```
 
 The [example cluster](https://github.com/postfinance/topf/tree/main/example) uses this to install the NVIDIA drivers only on nodes with a GPU.
-
-### Use a schematic ID
-
-If you already have the ID of a schematic, e.g. from the [image factory website](https://factory.talos.dev), you can use it directly:
-
-```yaml
-schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-```
 
 ## Per-node override
 
