@@ -460,7 +460,7 @@ template function). Two options:
 
 - **vals `ref+file://`** in a plain patch (`contents: ref+file://argocd-install.yaml`).
   Needs the `vals` binary, resolves the path against the working directory, and TOPF
-  redacts vals-resolved values, so the manifest shows as `*** redacted ***` in diffs.
+  redacts vals-resolved values, so the manifest shows as `<redacted>` in diffs.
 
 `skipEnvsubst: true` has no equivalent and needs none: plain `.yaml` patches are never
 templated, so `$f`, `${TMP}` and friends survive untouched. The trap is reversed — a

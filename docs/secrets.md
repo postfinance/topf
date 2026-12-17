@@ -116,7 +116,7 @@ password: ref+vault://secret/{{ .Node.Host }}#/password
 
 ## Redaction
 
-When `--redact` is enabled (the default), topf replaces secrets and private keys with `*** redacted ***` in any command output. The following values are redacted:
+When `--redact` is enabled (the default), topf replaces secrets and private keys with `<redacted>` in any command output. The following values are redacted:
 
 - **Talos secrets bundle**: private keys, bootstrap tokens, encryption secrets, and trustd tokens from `secrets.yaml`
 - **SOPS-encrypted values**: any value that was encrypted with SOPS in `topf.yaml` or in patch files is decrypted internally and its plaintext is redacted from output

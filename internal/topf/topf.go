@@ -54,7 +54,7 @@ type Topf interface {
 
 	// Writer returns a writer targeting os.Stdout. When the runtime was
 	// created with Redact=true, secrets and private keys are replaced with
-	// "*** redacted ***" before being written.
+	// "<redacted>" before being written.
 	Writer() io.Writer
 
 	// AddSecretsToMask registers additional sensitive strings for redaction.
