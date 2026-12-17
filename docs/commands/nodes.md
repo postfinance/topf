@@ -19,27 +19,22 @@ The `nodes` command lists the nodes and what they report through the Talos API. 
 | Stage | [Machine stage](https://docs.siderolabs.com/talos/v1.14/reference/api#runtimemachinestage), e.g. `maintenance` or `running`. `unknown` if the node can't be reached |
 | Ready | `✓` or `✗` |
 | Unmet Conditions | Why the node is not ready |
-| Schematic | Running schematic ID, first 8 characters |
+| Schematic | Running schematic ID |
 | Talos | Running Talos version |
 | Error | Why the node couldn't be queried, e.g. because it's unreachable |
 
 ## Example Usage
 
-`worker-1` waits in maintenance mode, `worker-2` can't be reached:
-
 ```console
 $ topf nodes
-+----------+----------+--------+-------------+-------+------------------+-------------+---------+--------------------------------+
-| HOST     | IP       | ROLE   | STAGE       | READY | UNMET CONDITIONS | SCHEMATIC   | TALOS   | ERROR                          |
-+----------+----------+--------+-------------+-------+------------------+-------------+---------+--------------------------------+
-| worker-1 | 10.5.0.4 | worker | maintenance | ✓     |                  | 37656798... | 1.13.13 |                                |
-| worker-2 | 10.5.0.9 | worker | unknown     | ✗     |                  |             |         | failed to create client: conne |
-|          |          |        |             |       |                  |             |         | ction failed: dial tcp 10.5.0. |
-|          |          |        |             |       |                  |             |         | 9:50000: i/o timeout           |
-+----------+----------+--------+-------------+-------+------------------+-------------+---------+--------------------------------+
++----------+----------+--------+-------------+-------+------------------+-------------+---------+-------+
+| HOST     | IP       | ROLE   | STAGE       | READY | UNMET CONDITIONS | SCHEMATIC   | TALOS   | ERROR |
++----------+----------+--------+-------------+-------+------------------+-------------+---------+-------+
+| worker-1 | 10.5.0.4 | worker | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
++----------+----------+--------+-------------+-------+------------------+-------------+---------+-------+
 ```
 
-The YAML output has the same data, but with the full schematic ID, the full error and all [node fields](../configuration.md#node-fields) from `topf.yaml` or the nodes provider:
+The YAML output also has all [node fields](../configuration.md#node-fields) from `topf.yaml` or the nodes provider:
 
 ```console
 $ topf nodes -o yaml
@@ -64,16 +59,4 @@ $ topf nodes -o yaml
         unmetConditions: []
   schematic: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
   talosversion: 1.13.13
-- node:
-    host: worker-2
-    ip: 10.5.0.9
-    role: worker
-  machinestatus:
-    stage: unknown
-    status:
-        ready: false
-        unmetConditions: []
-  schematic: ""
-  talosversion: ""
-  error: 'failed to create client: connection failed: dial tcp 10.5.0.9:50000: i/o timeout'
 ```
