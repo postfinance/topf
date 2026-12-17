@@ -57,7 +57,7 @@ Once all nodes are upgraded, you can remove the old format.
 
 ## Wait for your workloads
 
-TOPF waits until each node has been ready for 5 seconds after rebooting ([`--stabilization-duration`](commands/upgrade.md)). That doesn't tell anything about your workloads, though. If you use replicated storage such as Longhorn or Ceph, configure a [healthcheck provider](providers.md#healthcheck-provider) so that the next node is only upgraded once the storage has recovered.
+TOPF waits until each node has been ready for 30 seconds after rebooting ([`--stabilization-duration`](commands/upgrade.md)). That doesn't tell anything about your workloads, though. If you use replicated storage such as Longhorn or Ceph, configure a [healthcheck provider](providers.md#healthcheck-provider) so that the next node is only upgraded once the storage has recovered.
 
 ## Reboot later
 
