@@ -11,6 +11,8 @@ TOPF manages [Talos](https://www.talos.dev/) clusters from a folder of small
 YAML files that you keep in Git. A single binary bootstraps, configures,
 upgrades and resets all nodes of a cluster.
 
+Tested with Talos 1.13 and 1.14.
+
 **[Full Documentation](https://postfinance.github.io/topf)**
 
 [![demo](https://asciinema.org/a/yg1XKJYpwIJUdJZT.svg)](https://asciinema.org/a/yg1XKJYpwIJUdJZT)
