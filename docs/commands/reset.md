@@ -4,7 +4,7 @@ The `reset` command resets Talos nodes by wiping system partitions and/or user d
 
 By default, the whole system disk is wiped, including the Talos installation: the node only comes back in maintenance mode if it boots from an ISO or PXE. With `--system-labels-to-wipe STATE,EPHEMERAL`, Talos stays installed and the node boots from its disk into maintenance mode.
 
-All selected nodes are reset, one after the other without waiting in between: without [`--nodes-filter`](global-flags.md), the whole cluster. TOPF asks for each node separately and resets it right after you confirm, before asking about the next one. Nodes already in maintenance mode are skipped.
+All selected nodes are reset, one after the other without waiting in between: without [`--nodes-filter`](global-flags.md), the whole cluster. Nodes already in maintenance mode are skipped.
 
 ## Flags
 
