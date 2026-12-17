@@ -64,8 +64,9 @@ type TopfConfig struct {
 	Data map[string]any `yaml:"data"`
 }
 
-// Parse decodes a topf.yaml document. Relative PatchesDir and SecretsPath are
-// resolved against baseDir, the absolute directory containing the config file.
+// Parse decodes a topf.yaml document. Relative PatchesDir, SecretsPath and
+// provider paths are resolved against baseDir, the absolute directory containing
+// the config file.
 // Nodes are sorted control-plane first, then by host.
 // Parse does not access the filesystem.
 func Parse(content []byte, baseDir string) (*TopfConfig, error) {
@@ -90,6 +91,9 @@ func Parse(content []byte, baseDir string) (*TopfConfig, error) {
 
 	cfg.PatchesDir = resolvePath(baseDir, cfg.PatchesDir, ".")
 	cfg.SecretsPath = resolvePath(baseDir, cfg.SecretsPath, "secrets.yaml")
+	cfg.SecretsProvider = resolveBinary(baseDir, cfg.SecretsProvider)
+	cfg.NodesProvider = resolveBinary(baseDir, cfg.NodesProvider)
+	cfg.HealthcheckProvider = resolveBinary(baseDir, cfg.HealthcheckProvider)
 	sortNodes(cfg.Nodes)
 
 	return cfg, nil
@@ -122,6 +126,16 @@ func resolvePath(baseDir, path, fallback string) string {
 	}
 
 	return filepath.Join(baseDir, path)
+}
+
+// resolveBinary resolves a binary path against baseDir. Names without a slash
+// are kept, as they are looked up in PATH.
+func resolveBinary(baseDir, path string) string {
+	if !strings.Contains(path, "/") {
+		return path
+	}
+
+	return resolvePath(baseDir, path, "")
 }
 
 // sortNodes sorts control-plane nodes first, then by host.

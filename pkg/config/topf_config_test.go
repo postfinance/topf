@@ -51,6 +51,30 @@ func TestParse(t *testing.T) {
 		}
 	})
 
+	t.Run("provider paths", func(t *testing.T) {
+		for path, want := range map[string]string{
+			"":              "",
+			"provider":      "provider",
+			"./provider":    "/base/provider",
+			"bin/provider":  "/base/bin/provider",
+			"../provider":   "/provider",
+			"/abs/provider": "/abs/provider",
+		} {
+			yaml := "secretsProvider: " + path + "\nnodesProvider: " + path + "\nhealthcheckProvider: " + path + "\n"
+
+			cfg, err := Parse([]byte(testConfig+yaml), "/base")
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			for _, got := range []string{cfg.SecretsProvider, cfg.NodesProvider, cfg.HealthcheckProvider} {
+				if got != want {
+					t.Errorf("provider %q = %q, want %q", path, got, want)
+				}
+			}
+		}
+	})
+
 	t.Run("relative base dir is an error", func(t *testing.T) {
 		if _, err := Parse([]byte(testConfig), "base"); err == nil {
 			t.Fatal("expected error for relative base dir")

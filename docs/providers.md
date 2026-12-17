@@ -2,6 +2,8 @@
 
 Providers are your own binaries or scripts that TOPF runs: to get nodes, to store the secrets bundle, or to check the health of the cluster. They can be written in any language.
 
+A provider is either a name that is looked up in `PATH` (`my-provider`) or a path. Relative paths (`./my-provider`) are resolved against the directory of `topf.yaml`.
+
 ## Nodes Provider
 
 Gets the nodes from somewhere else, e.g. a cloud API, Terraform state or a CMDB. Use it instead of `nodes` in `topf.yaml`, or to add more nodes to them. A host may only be listed once.
