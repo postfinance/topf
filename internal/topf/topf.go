@@ -67,6 +67,9 @@ type Topf interface {
 	// TopfVersion returns the topf version string
 	TopfVersion() string
 
+	// MatchesNodesFilter reports whether host matches the nodes-filter regex.
+	MatchesNodesFilter(host string) bool
+
 	// ResolveSchematic returns the effective schematic ID of node
 	// (node -> cluster -> default). @-prefixed references are resolved
 	// relative to the directory containing topf.yaml.
