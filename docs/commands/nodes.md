@@ -21,7 +21,7 @@ The `nodes` command lists the nodes and what they report through the Talos API. 
 | Unmet Conditions | Why the node is not ready |
 | Schematic | Running schematic ID |
 | Talos | Running Talos version |
-| Error | Why the node couldn't be queried, e.g. because it's unreachable |
+| Error | Errors while querying the node |
 
 ## Example Usage
 
@@ -44,7 +44,7 @@ The YAML output has one entry per node with these fields:
 | `machineStatus` | What Talos reports: `stage` and `status` with `ready` and `unmetConditions` (`name` and `reason` each), see [MachineStatusSpec](https://pkg.go.dev/github.com/siderolabs/talos/pkg/machinery/resources/runtime#MachineStatusSpec) |
 | `runningSchematicId` | Schematic ID the node runs, unlike `node.schematicId`, which is the configured one |
 | `runningTalosVersion` | Talos version the node runs, unlike `node.talosVersion`, which is the configured one |
-| `error` | Why the node couldn't be queried. Omitted if there was no error |
+| `error` | Errors while querying the node. Omitted if there were none |
 
 ```console
 $ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
