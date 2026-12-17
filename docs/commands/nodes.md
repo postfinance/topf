@@ -13,9 +13,9 @@ The `nodes` command lists the nodes and what they report through the Talos API. 
 
 | Column | Description |
 | ------ | ----------- |
-| Host | Node hostname |
-| IP | Node IP address |
-| Role | `control-plane` or `worker` |
+| Host | The node's [`host`](../configuration.md#node-fields) |
+| IP | The node's [`ip`](../configuration.md#node-fields), empty if unset |
+| Role | The node's [`role`](../configuration.md#node-fields) |
 | Stage | Machine stage, e.g. `maintenance` or `running` |
 | Ready | `✓` or `✗` |
 | Unmet Conditions | Why the node is not ready |
