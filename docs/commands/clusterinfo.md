@@ -8,9 +8,7 @@ The `clusterinfo` command prints the public information about the cluster as YAM
 | `clusterCA` | Kubernetes CA certificate, PEM and base64-encoded |
 | `etcdCA` | etcd CA certificate, PEM and base64-encoded |
 | `talosCA` | Talos API CA certificate, PEM and base64-encoded |
-| `nodes` | All [node fields](../configuration.md#node-fields) of all nodes. Secrets in `data` are [redacted](../secrets.md#redaction) |
-
-It ignores [`--nodes-filter`](global-flags.md).
+| `nodes` | All [node fields](../configuration.md#node-fields) of the nodes, or only of the ones matching [`--nodes-filter`](global-flags.md). Secrets in `data` are [redacted](../secrets.md#redaction) |
 
 ## Example Usage
 

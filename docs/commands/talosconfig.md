@@ -10,7 +10,7 @@ The generated talosconfig:
 - Grants the `os:admin` role (configurable via `--roles`)
 - Is signed by the cluster's Talos CA
 - Uses `talosEndpoints` as endpoints, or the [endpoints](../configuration.md#talos-api-endpoints) of all control-plane nodes if not set
-- Lists all nodes by `ip`, or `host` if not set
+- Lists the nodes by `ip`, or `host` if not set. With [`--nodes-filter`](global-flags.md), only the matching ones, so `talosctl` without `-n` only acts on them. The endpoints stay the same
 
 ## Example Usage
 
