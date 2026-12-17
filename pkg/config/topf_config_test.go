@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const testConfig = "clusterName: test\nclusterEndpoint: https://1.2.3.4:6443\n"
+const testConfig = "clusterName: test\nclusterEndpoint: https://1.2.3.4:6443\nkubernetesVersion: 1.37.1\n"
 
 func hosts(nodes []Node) []string {
 	out := make([]string, 0, len(nodes))
@@ -72,6 +72,13 @@ func TestParse(t *testing.T) {
 					t.Errorf("provider %q = %q, want %q", path, got, want)
 				}
 			}
+		}
+	})
+
+	t.Run("missing kubernetesVersion is an error", func(t *testing.T) {
+		_, err := Parse([]byte("clusterName: test\nclusterEndpoint: https://1.2.3.4:6443\n"), "/base")
+		if err == nil || !strings.Contains(err.Error(), "kubernetesVersion") {
+			t.Fatalf("expected missing kubernetesVersion error, got %v", err)
 		}
 	})
 

@@ -165,7 +165,7 @@ func (t *topf) generateNodeConfig(ctx context.Context, node *Node) error {
 			&bundle.InputOptions{
 				ClusterName: t.Config().ClusterName,
 				Endpoint:    t.Config().ClusterEndpoint.String(),
-				KubeVersion: node.KubernetesVersion(),
+				KubeVersion: strings.TrimPrefix(t.Config().KubernetesVersion, "v"),
 				GenOptions: []generate.Option{
 					generate.WithSecretsBundle(secretsBundle),
 					generate.WithVersionContract(versionContract),

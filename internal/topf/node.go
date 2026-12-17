@@ -48,12 +48,6 @@ func (n *Node) TalosVersion() string {
 	return strings.TrimPrefix(cmp.Or(n.runtimeData.TalosVersion, n.Node.TalosVersion, n.t.Config().TalosVersion, version.Tag), "v")
 }
 
-// KubernetesVersion returns the Kubernetes version to use for config generation.
-// Fallback chain: topf.yaml -> bundled default (constants.DefaultKubernetesVersion).
-func (n *Node) KubernetesVersion() string {
-	return strings.TrimPrefix(cmp.Or(n.t.Config().KubernetesVersion, constants.DefaultKubernetesVersion), "v")
-}
-
 // RunningVersion returns the Talos version reported by the live node.
 // Empty if collectNodeInfo has not been called.
 func (n *Node) RunningVersion() string {
