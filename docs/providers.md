@@ -110,7 +110,7 @@ secretsProvider: /path/to/secrets-provider
 - Retries and timeouts are up to the binary, TOPF waits until it exits
 - **stderr** is passed through to the user, stdout is ignored
 
-It runs once the node is stable and, for `topf upgrade`, uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage`, `--skip-post-apply-checks` or `--skip-healthcheck-provider`, or when applying to a new cluster (all nodes in maintenance mode).
+It runs once the node is stable and, for `topf upgrade`, uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-healthcheck-provider`, or when applying to a new cluster (all nodes in maintenance mode).
 
 If the health check failed, make sure the cluster is healthy before running TOPF again.
 

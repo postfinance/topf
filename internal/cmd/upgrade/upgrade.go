@@ -65,6 +65,9 @@ type Options struct {
 	// rebooting before it is considered stable.
 	StabilizationDuration time.Duration
 
+	// SkipStabilization doesn't wait for nodes to stabilize after rebooting.
+	SkipStabilization bool
+
 	// SkipHealthcheckProvider skips the configured healthcheck provider.
 	SkipHealthcheckProvider bool
 
@@ -412,13 +415,9 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 
 	p.Running("reboot initiated")
 
-	if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
-		p.Fail("node didn't stabilize")
-
-		return fmt.Errorf("node didn't stabilize: %w", err)
+	if err = stabilize(ctx, node, opts, p); err != nil {
+		return err
 	}
-
-	p.Done("node stable")
 
 	if opts.Drain {
 		uncordonClientset, err := newK8sClientset(ctx, t, p)
@@ -468,13 +467,9 @@ func upgradeNodeLegacy(ctx context.Context, node *topf.Node, opts Options, p pro
 
 	p.Running("upgrade initiated")
 
-	if err = node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
-		p.Fail("node didn't stabilize")
-
-		return fmt.Errorf("node didn't stabilize: %w", err)
+	if err = stabilize(ctx, node, opts, p); err != nil {
+		return err
 	}
-
-	p.Done("node stable")
 
 	return nil
 }
@@ -750,4 +745,24 @@ func extractSchematicAndVersion(image string) (schematic, version string, err er
 // image, whose schematic is unknown (empty), only the version is compared.
 func needsUpgrade(runningSchematic, runningVersion, schematic, version string) bool {
 	return runningVersion != version || (schematic != "" && runningSchematic != schematic)
+}
+
+// stabilize waits until the node is stable after its reboot, unless
+// opts.SkipStabilization.
+func stabilize(ctx context.Context, node *topf.Node, opts Options, p progress.Progress) error {
+	if opts.SkipStabilization {
+		p.Warn("not waiting for the node to stabilize")
+
+		return nil
+	}
+
+	if err := node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
+		p.Fail("node didn't stabilize")
+
+		return fmt.Errorf("node didn't stabilize: %w", err)
+	}
+
+	p.Done("node stable")
+
+	return nil
 }

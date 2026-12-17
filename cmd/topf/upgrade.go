@@ -68,8 +68,14 @@ func newUpgradeCmd() *cli.Command {
 			&cli.DurationFlag{
 				Name:    "stabilization-duration",
 				Usage:   "how long a node must stay ready after rebooting before it is considered stable",
-				Value:   time.Second * 5,
+				Value:   time.Second * 30,
 				Sources: cli.EnvVars("TOPF_STABILIZATION_DURATION"),
+			},
+			&cli.BoolFlag{
+				Name:        "skip-stabilization",
+				Usage:       "don't wait for nodes to stabilize after rebooting",
+				Sources:     cli.EnvVars("TOPF_SKIP_STABILIZATION"),
+				DefaultText: defaultTextFalse,
 			},
 			&cli.BoolFlag{
 				Name:        "skip-healthcheck-provider",
@@ -144,6 +150,7 @@ func newUpgradeCmd() *cli.Command {
 				Drain:                   c.Bool("drain"),
 				DrainTimeout:            c.Duration("drain-timeout"),
 				StabilizationDuration:   c.Duration("stabilization-duration"),
+				SkipStabilization:       c.Bool("skip-stabilization"),
 				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),
 				DeleteIfEvictionFails:   c.Bool("delete-if-eviction-fails"),
 				Stage:                   c.Bool("stage"),
