@@ -8,9 +8,9 @@ The `upgrade` command upgrades Talos on each node to its configured [version and
 | ------ | --------- | ------------- |
 | `--dry-run` | `false` | Only show which nodes would be upgraded |
 | `--max-parallel` | `1` | Number of worker nodes to upgrade concurrently, as an integer (e.g. `5`) or a percentage of the worker nodes (e.g. `25%`). Control-plane nodes are always upgraded one at a time. Above `1` it requires `--confirm=false`. If a node fails, the nodes already being upgraded finish, but no new ones start |
-| `--drain` | `true` | Cordon and drain the Kubernetes node before rebooting, and uncordon it afterwards. On Talos 1.12 and older, Talos always drains and uncordons the node itself |
-| `--drain-timeout` | `5m` | How long draining may take, including cordoning and evicting the pods. If it isn't done in time, the upgrade stops: the node stays cordoned, with the new version installed but not booted, so uncordon or reboot it yourself |
-| `--delete-if-eviction-fails` | `false` | If draining fails, retry by deleting the pods instead of evicting them, which ignores PodDisruptionBudgets. This gets another `--drain-timeout`. Useful when a PodDisruptionBudget would block the upgrade forever, e.g. for a single-replica deployment |
+| `--drain` | `true` | Cordon and drain the Kubernetes node before rebooting, and uncordon it afterwards. Only for Talos 1.13 and newer |
+| `--drain-timeout` | `5m` | How long draining may take, including cordoning and evicting the pods. If it isn't done in time, the upgrade stops: the node stays cordoned, with the new version installed but not booted, so uncordon or reboot it yourself. Only for Talos 1.13 and newer |
+| `--delete-if-eviction-fails` | `false` | If draining fails, retry by deleting the pods instead of evicting them, which ignores PodDisruptionBudgets. This gets another `--drain-timeout`. Useful when a PodDisruptionBudget would block the upgrade forever, e.g. for a single-replica deployment. Only for Talos 1.13 and newer |
 | `--reboot-mode` | `default` | `default` reboots with kexec, `powercycle` does a full reboot. Useful when kexec causes problems on your hardware |
 | `--stabilization-duration` | `30s` | How long a node must stay ready after rebooting before it is considered stable |
 | `--skip-stabilization` | `false` | Don't wait for the node to stabilize after rebooting, and go on with the next node right away |
