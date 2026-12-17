@@ -16,6 +16,8 @@ Nodes already in maintenance mode are automatically skipped.
 | `--wait-for-maintenance` | `false` | Wait for all reset nodes to reach maintenance mode before returning. Requires `--reboot` |
 | [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
+Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--wipe-mode` → `TOPF_WIPE_MODE`.
+
 ### Removed flags
 
 These flags (and their environment variables) have been removed and now fail with an error:

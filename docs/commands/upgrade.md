@@ -23,6 +23,8 @@ The `upgrade` command upgrades Talos OS on each node to its configured [version 
 | `--progress` | `AUTO` | Per-node progress rendering: `AUTO` uses the Talos console reporter when stderr is a terminal and upgrades run sequentially, `PLAIN` always logs via slog |
 | [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
+Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--drain-timeout` → `TOPF_DRAIN_TIMEOUT`.
+
 ## Behavior
 
 1. **Pre-flight checks**: Ensures all nodes are reachable, in a processable stage (`running` or `booting`; a node in `maintenance` needs its config applied first — see `topf apply`), and ready (readiness check skipped with `--allow-not-ready`)

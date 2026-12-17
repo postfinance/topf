@@ -19,6 +19,8 @@ The `apply` command applies the configuration to all nodes, one after the other.
 | [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag)    |
 | [`--redact`](../secrets.md#redaction) | `true` | Redact Talos secrets, private keys, SOPS-encrypted values, and vals-resolved values from output (global flag) |
 
+Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--dry-run` → `TOPF_DRY_RUN`.
+
 ## Behavior
 
 1. **Generate** the configuration of all nodes from `topf.yaml` and the patches

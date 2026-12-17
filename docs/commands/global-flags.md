@@ -12,8 +12,6 @@ These flags work with every command, before or after its name (`topf --nodes-fil
 | `--redact`             | `TOPF_REDACT`            | `true`      | Redact [secrets and private keys](../secrets.md#redaction) from output               |
 | `--submit-to-factory`  | `TOPF_SUBMIT_TO_FACTORY` | `false`     | Submit [schematics](../talos-image.md#schematics) to the image factory API (default: compute IDs locally) |
 
-The flags of `apply`, `upgrade` and `reset` can also be set via environment variables, using the `TOPF_` prefix and the flag name in uppercase (e.g. `--dry-run` → `TOPF_DRY_RUN`).
-
 ## Filtering Nodes
 
 `--nodes-filter` takes a Go regular expression and selects the nodes whose `host` matches. It matches any part of the name: `node1` also matches `node10`, use `^node1$` for an exact match.
