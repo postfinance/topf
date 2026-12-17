@@ -40,7 +40,7 @@ The YAML output has one entry per node with these fields:
 
 | Field | Description |
 | ----- | ----------- |
-| `node` | All [node fields](../configuration.md#node-fields) from `topf.yaml` or the nodes provider |
+| `node` | All [node fields](../configuration.md#node-fields) from `topf.yaml` or the nodes provider. Secrets in `data` are [redacted](../secrets.md#redaction) |
 | `machineStatus` | What Talos reports: `stage` and `status` with `ready` and `unmetConditions` (`name` and `reason` each), see [MachineStatusSpec](https://pkg.go.dev/github.com/siderolabs/talos/pkg/machinery/resources/runtime#MachineStatusSpec) |
 | `runningSchematicId` | Schematic ID the node runs, unlike `node.schematicId`, which is the configured one |
 | `runningTalosVersion` | Talos version the node runs, unlike `node.talosVersion`, which is the configured one |
