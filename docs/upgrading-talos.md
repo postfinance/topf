@@ -2,6 +2,8 @@
 
 Upgrade one minor version at a time, and read the [Talos release notes](https://github.com/siderolabs/talos/releases) first. Before upgrading to a new minor version, update TOPF to a release that is [tested](index.md) with it.
 
+Upgrading Talos doesn't upgrade Kubernetes. Check in the [support matrix](https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix) that the new Talos version supports your Kubernetes version, and [upgrade Kubernetes](kubernetes-upgrade.md) first if needed.
+
 1. Set the new version in `topf.yaml`:
 
     ```yaml
@@ -14,11 +16,13 @@ Upgrade one minor version at a time, and read the [Talos release notes](https://
     topf upgrade --dry-run
     ```
 
-1. Upgrade. Nodes are upgraded one after the other, control-plane nodes first. Each one is drained, rebooted and uncordoned:
+1. Upgrade. TOPF first checks that the nodes are reachable, running and ready, and stops otherwise. Then it upgrades the control-plane nodes one after the other, and then the workers, with `--max-parallel` several at a time. Each node is drained, rebooted and uncordoned:
 
     ```bash
     topf upgrade
     ```
+
+    To try it on one node first, add `--nodes-filter '^node1$'`.
 
 1. Apply the configuration. TOPF generates it for the version a node is running, so it can change after an upgrade:
 
@@ -50,12 +54,6 @@ machine:
 Don't check `.TalosVersion` alone: that's the new version from `topf.yaml`, even for nodes that aren't upgraded yet. It's only the fallback for `topf render`, which doesn't connect to the nodes.
 
 Once all nodes are upgraded, you can remove the old format.
-
-## Try it on one node first
-
-```bash
-topf upgrade --nodes-filter '^node1$'
-```
 
 ## Wait for your workloads
 
