@@ -14,7 +14,7 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--drain` | `true` | Cordon and drain the Kubernetes node before rebooting, then uncordon after stabilization *(modern flow only; ignored on legacy nodes, where Talos drains and uncordons server-side)* |
 | `--drain-timeout` | `5m` | Maximum time to wait for pod evictions (and, with `--delete-if-eviction-fails`, deletions) to complete during drain *(modern flow only)* |
 | `--stabilization-duration` | `30s` | How long a node must stay ready after rebooting before it is considered stable |
-| `--skip-stabilization` | `false` | Don't wait for the node to stabilize after rebooting, and go on with the next node right away. Several control-plane nodes can then be down at the same time and etcd can lose quorum: only for lab clusters, or to repair a broken one |
+| `--skip-stabilization` | `false` | Don't wait for the node to stabilize after rebooting, and go on with the next node right away. Several control-plane nodes can then be down at the same time |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
 | `--delete-if-eviction-fails` | `false` | If graceful drain fails (e.g. a PodDisruptionBudget blocks eviction), retry by deleting pods directly (DELETE instead of EVICT, bypassing PDBs); reuses `--drain-timeout` for the delete fallback *(modern flow only)* |
 | `--force` | `false` | Skip etcd health checks; only applies to nodes running Talos < 1.13 (legacy `MachineService.Upgrade` RPC); has no effect on Talos >= 1.13, where the `LifecycleService.Upgrade` RPC validates etcd health server-side |
