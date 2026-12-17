@@ -1,28 +1,30 @@
 # Talosconfig Command
 
-The `talosconfig` command generates a Talos client configuration from the cluster's secrets bundle.
+The `talosconfig` command generates a talosconfig for `talosctl` with a new client certificate, signed by the cluster's Talos CA. It doesn't connect to the cluster.
 
-## Behavior
+- **Endpoints**, how `talosctl` reaches the cluster: `talosEndpoints`, or the [endpoints](../configuration.md#talos-api-endpoints) of all control-plane nodes
+- **Nodes**, what `talosctl` acts on without `-n`: the `ip` or `host` of the nodes
 
-The generated talosconfig:
+Like in Kubernetes, the certificate can't be revoked: it stays valid until it expires or the CA changes. The default is a full admin for a year, the same as `talosctl gen config`, so use a shorter validity or fewer roles for anything but your own use.
 
-- Uses a client certificate valid for **1 year** (configurable via `--validity`)
-- Grants the `os:admin` role (configurable via `--roles`)
-- Is signed by the cluster's Talos CA
-- Uses `talosEndpoints` as endpoints, or the [endpoints](../configuration.md#talos-api-endpoints) of all control-plane nodes if not set
-- Lists the nodes by `ip`, or `host` if not set. With [`--nodes-filter`](global-flags.md), only the matching ones, so `talosctl` without `-n` only acts on them. The endpoints stay the same
+## Flags
+
+| Flag | Default | Description |
+| ---- | ------- | ----------- |
+| `--validity` | `8760h` (1 year) | How long the certificate is valid |
+| `--roles` | `os:admin` | [Talos roles](https://docs.siderolabs.com/talos/v1.14/security/rbac) of the certificate, e.g. `os:operator` or `os:reader`. Can be repeated |
+| [`--nodes-filter`](global-flags.md) | - | Only list the matching nodes. The endpoints stay the same (global flag) |
 
 ## Example Usage
 
 ```bash
-# Output talosconfig to stdout
-topf talosconfig
-
-# Save and use with talosctl
 topf talosconfig > talosconfig
 export TALOSCONFIG=$(pwd)/talosconfig
 talosctl version
 
-# Short-lived, read-only talosconfig
+# Short-lived and read-only, e.g. for a pipeline
 topf talosconfig --validity 1h --roles os:reader > talosconfig
+
+# talosctl without -n only acts on the workers
+topf talosconfig --nodes-filter '^worker-' > talosconfig
 ```
