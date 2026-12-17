@@ -36,7 +36,15 @@ $ topf nodes
 +----------------+----------+---------------+-------------+-------+------------------+-------------+---------+-------+
 ```
 
-The YAML output also has all [node fields](../configuration.md#node-fields) from `topf.yaml` or the nodes provider:
+The YAML output has one entry per node with these fields:
+
+| Field | Description |
+| ----- | ----------- |
+| `node` | All [node fields](../configuration.md#node-fields) from `topf.yaml` or the nodes provider |
+| `machineStatus` | What Talos reports: `stage` and `status` with `ready` and `unmetConditions` (`name` and `reason` each), see [MachineStatusSpec](https://pkg.go.dev/github.com/siderolabs/talos/pkg/machinery/resources/runtime#MachineStatusSpec) |
+| `runningSchematicId` | Schematic ID the node runs, unlike `node.schematicId`, which is the configured one |
+| `runningTalosVersion` | Talos version the node runs, unlike `node.talosVersion`, which is the configured one |
+| `error` | Why the node couldn't be queried. Omitted if there was no error |
 
 ```console
 $ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
@@ -46,13 +54,13 @@ $ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
     role: control-plane
     data:
         rack: r12
-  machinestatus:
+  machineStatus:
     stage: maintenance
     status:
         ready: true
         unmetConditions: []
-  schematic: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-  talosversion: 1.13.13
+  runningSchematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
+  runningTalosVersion: 1.13.13
 - node:
     host: worker-1
     ip: 10.5.0.4
@@ -67,11 +75,11 @@ $ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
     factory: factory.talos.dev
     platform: metal
     secureboot: true
-  machinestatus:
+  machineStatus:
     stage: maintenance
     status:
         ready: true
         unmetConditions: []
-  schematic: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-  talosversion: 1.13.13
+  runningSchematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
+  runningTalosVersion: 1.13.13
 ```
