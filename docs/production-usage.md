@@ -60,7 +60,7 @@ To roll out a change of the shared patches, update `ref` cluster by cluster.
 
 At PostFinance, TOPF runs in a GitLab CI pipeline with:
 
-- A **nodes provider** binary that fetches the node list from an internal inventory system
-- A **secrets provider** binary that retrieves the secrets bundle from the corporate secrets management tool
-- A **shared config repository** referenced via `data.configSource`, pulled by the pipeline before apply
-- Per-cluster `topf.yaml` files that only contain cluster identity, node definitions, and the config version to use
+- A [nodes provider](providers.md#nodes-provider) that reads the nodes from Terraform
+- A [secrets provider](providers.md#secrets-provider) that keeps the secrets bundle in HashiCorp Vault
+- [Shared patches](#example-shared-patches) in their own repository, at the version set in `data.configSource`
+- Per-cluster `topf.yaml` files without any nodes, but with a lot of `data` for cluster-specific settings, which the shared patches use as [templates](templates.md)
