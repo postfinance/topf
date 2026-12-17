@@ -1,24 +1,20 @@
 # Schematic IDs Command
 
-The `schematic-ids` command resolves and prints the schematic IDs for all configured nodes. This is useful for external tooling that needs the resolved hashes — e.g. downloading installer ISOs from the image factory or embedding IDs in CI artifacts.
+The `schematic-ids` command prints the [schematic](../talos-image.md#schematics) IDs of all nodes, one per line, deduplicated and sorted. Schematic files (`@schematic.yaml`) are resolved to their ID. Only the IDs go to stdout, so the output can be used in scripts, e.g. to download an image from the [image factory](https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory).
 
-## Output
+It ignores [`--nodes-filter`](global-flags.md). With [`--submit-to-factory`](global-flags.md), it also [registers](../talos-image.md#register-new-schematics) the schematics with the image factory.
 
-One schematic ID per line, deduplicated and sorted. Plain stdout, no logging noise, so it composes cleanly in shell pipelines:
+## Example Usage
 
-```bash
+```console
 $ topf schematic-ids
 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
 ```
 
-It always uses all nodes. The [`--submit-to-factory`](global-flags.md) global flag is also honored — when set, new schematics are submitted to the image factory API.
-
-## Example Usage
-
 ```bash
-# Print all resolved schematic IDs
-topf schematic-ids
+# Register new or changed schematics with the image factory
+topf schematic-ids --submit-to-factory
 
 # Download the ISO, with one schematic for all nodes
 ID=$(topf schematic-ids)
