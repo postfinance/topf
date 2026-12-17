@@ -1,6 +1,6 @@
 # Global Flags
 
-TOPF supports the following global flags that can be used with any command:
+These flags work with every command, before or after its name (`topf --nodes-filter x apply` or `topf apply --nodes-filter x`):
 
 | Flag                   | Environment Variable     | Default     | Description                                               |
 | ---------------------- | ------------------------ | ----------- | --------------------------------------------------------- |
@@ -16,25 +16,14 @@ The flags of `apply`, `upgrade` and `reset` can also be set via environment vari
 
 ## Filtering Nodes
 
-The `--nodes-filter` flag accepts a **Go regular expression** and applies to all commands. Only nodes whose `host` matches the pattern will be targeted. The pattern can match any part of the name: `node1` also matches `node10`, use `^node1$` for an exact match. This is useful for operating on a subset of your cluster.
+`--nodes-filter` takes a Go regular expression and selects the nodes whose `host` matches. It matches any part of the name: `node1` also matches `node10`, use `^node1$` for an exact match.
 
 ```bash
-# Target a single node
+# A single node
 topf apply --nodes-filter "^node1$"
 
-# Target nodes 1 through 3
-topf apply --nodes-filter "node[1-3]"
-
-# Target all control plane nodes by naming convention
-topf reset --nodes-filter "cp-.*"
-
-# Target a specific FQDN
-topf upgrade --nodes-filter "^node1.company.tld$"
+# Nodes 1 to 3
+topf upgrade --nodes-filter "^node[1-3]$"
 ```
 
-The filter can also be set via the `TOPF_NODES_FILTER` environment variable:
-
-```bash
-export TOPF_NODES_FILTER="node[1-3]"
-topf apply
-```
+It applies to `apply`, `upgrade`, `reset`, `render` and `nodes`. The other commands always use all nodes.
