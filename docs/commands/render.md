@@ -1,6 +1,6 @@
 # Render Command
 
-The `render` command generates the machine config of each node from `topf.yaml` and the patches, without connecting to the nodes, and writes it to `<output>/<hostname>.yaml`. Useful to check the final merged config. To see what would change on the running nodes instead, use [`topf apply --dry-run`](apply.md).
+The `render` command generates the machine config of each node from `topf.yaml` and the patches and writes it to `<output>/<hostname>.yaml`. Useful to check the final merged config, or to apply it with other tooling instead of TOPF. To see what would change on the running nodes instead, use [`topf apply --dry-run`](apply.md).
 
 The files contain secrets in plaintext: the cluster PKI, tokens and every decrypted [SOPS or vals value](../secrets.md#secrets-in-your-configuration). Keep them [out of Git](../production-usage.md#keep-generated-files-out-of-git).
 
