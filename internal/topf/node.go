@@ -83,7 +83,7 @@ func (n *Node) InstallerImage() string {
 	talosVersion := strings.TrimPrefix(cmp.Or(n.Node.TalosVersion, cfg.TalosVersion, version.Tag), "v")
 
 	installer := platform + "-installer"
-	if n.Node.SecureBoot || cfg.SecureBoot {
+	if n.Node.SecureBootEnabled(cfg.SecureBoot) {
 		installer += "-secureboot"
 	}
 
