@@ -69,16 +69,16 @@ fields below — translate each field the same way, just target the role directo
 | `imageSchematic`                 | flag for manual handling                                | no direct equivalent; used for ISO/boot image only |
 | `talosImageURL`                  | derive from `factory` + `schematicId` + `talosVersion`  | flag if a specific pinned URL must be preserved |
 | `machineSpec`                    | flag for manual handling                                | only used by talhelper `genurl image`; TOPF uses `platform`/`secureboot`/`talosVersion` |
-| `volumes`                        | **patch** `node/<host>/`: `machine.volumes`             | Talos v1.13 block volume config |
-| `userVolumes`                    | **patch** `node/<host>/`: `machine.userVolumes`         | |
-| `ingressFirewall`                | **patch** `node/<host>/`: `machine.ingressFirewall`     | |
-| `extensionServices`              | **patch** `node/<host>/`: `machine.extensionServices`   | |
+| `volumes` | **patch** `node/<host>/`: `VolumeConfig` documents | talhelper renders separate documents, not a `machine:` field; copy them from the talhelper render |
+| `userVolumes` | **patch** `node/<host>/`: `UserVolumeConfig` documents | talhelper renders separate documents, not a `machine:` field; copy them from the talhelper render |
+| `ingressFirewall` | **patch** `node/<host>/`: `NetworkDefaultActionConfig` + `NetworkRuleConfig` documents | talhelper renders separate documents, not a `machine:` field; copy them from the talhelper render |
+| `extensionServices` | **patch** `node/<host>/`: `ExtensionServiceConfig` documents | talhelper renders separate documents, not a `machine:` field; copy them from the talhelper render |
 | `patches`                        | **patch** `node/<host>/` (one file per entry)           | split inline `|-` blocks; `@./file.yaml` includes → copy the file in |
 | `extraManifests`                 | **patch** `node/<host>/`                                | deprecated in talhelper; treat like `patches` |
 | `overridePatches`                | no equivalent                                           | TOPF always appends; use `$patch: delete` to override |
 | `overrideExtraManifests`         | no equivalent                                           | as above |
 | `overrideMachineCertSANs`        | no equivalent                                           | as above |
-| `ignoreHostname`                 | **patch** `node/<host>/`: `machine.network.hostname: ""` + stable hostname | |
+| `ignoreHostname` | no hostname patch for this node | e.g. skip the node in the hostname template (`{{ if ne .Node.Host "…" }}`) |
 | `noSchematicValidate`            | no equivalent                                           | drop |
 
 ### Node `NodeConfigs` fields (apply to `controlPlane:` / `worker:` blocks too)
@@ -92,8 +92,8 @@ entries and role blocks. They all map to patch files as shown above.
 
 | talhelper file             | TOPF equivalent                              | Notes |
 | -------------------------- | -------------------------------------------- | ----- |
-| `talsecret.sops.yaml`      | `secrets.yaml` (SOPS-encrypted)              | same format, renamed; default path next to `topf.yaml` |
-| `talsecret.yaml`           | `secrets.yaml`                               | same, unencrypted |
+| `talsecret.sops.yaml`      | `secretsPath: talsecret.sops.yaml`, or rename to `secrets.yaml` | same format; TOPF decrypts it with SOPS on load |
+| `talsecret.yaml`           | same                                         | unencrypted |
 | `talenv.sops.yaml`         | `data:` in `topf.yaml` (SOPS-encrypted)      | no envsubst in TOPF; reference via `{{ .Data.<key> }}` in `.tpl` patches; encrypt only `data` (`encrypted_regex: ^data$`, `mac_only_encrypted: true`) so the rest stays diffable |
 | `talenv.yaml`              | `data:` in `topf.yaml`                       | same, unencrypted |
 
@@ -101,15 +101,15 @@ entries and role blocks. They all map to patch files as shown above.
 
 ## Templating context
 
+talhelper has no templates in patches, only envsubst (its Go templates are limited to
+image factory URLs and output filenames). Replace envsubst with TOPF templates:
+
 | talhelper                    | TOPF template                 |
 | ---------------------------- | ----------------------------- |
-| `{{ .ClusterName }}`         | `{{ .ClusterName }}`          |
-| `{{ .Hostname }}`            | `{{ .Node.Host }}`            |
-| `{{ .IPAddress }}`           | `{{ .Node.IP }}`              |
-| `{{ .Role }}`                | `{{ .Node.Role }}`            |
-| `{{ .MachineConfig.… }}`     | not available — use a patch   |
 | envsubst `${VAR}`            | `{{ .Data.VAR }}`             |
 | node-specific envsubst var   | `{{ .Node.Data.<key> }}`      |
+| node `hostname`              | `{{ .Node.Host }}`            |
+| node `ipAddress`             | `{{ .Node.IP }}`              |
 
 TOPF templates use the [sprout](https://docs.atom.codes/sprout) function library
 and `missingkey=error`. A `.tpl` file suffix triggers template rendering; plain
@@ -119,10 +119,11 @@ and `missingkey=error`. A `.tpl` file suffix triggers template rendering; plain
 
 ## Patch file conventions
 
-- One strategic-merge document per file (v1.13 `machine:` / `cluster:` format).
-- Directories: `all/`, `control-plane/`, `worker/`, `node/<host>/`.
+- Strategic-merge patches (v1.13 `machine:` / `cluster:` format); a file can hold several
+  documents separated by `---`.
+- Directories: `all/`, `control-plane/`, `worker/`, `class/<class>/`, `node/<host>/`.
 - Applied in lexicographic order per directory — prefix `01-`, `02-` to control ordering.
-- `*.yaml` / `*.yml` = plain; `*.tpl` = Go template, parsed in full — a literal `{{` in a
+- `*.yaml` / `*.yml` = plain; `*.yaml.tpl` = Go template, parsed in full — a literal `{{` in a
   YAML comment breaks the render.
 - Keyed lists (`cluster.inlineManifests` by `name`, `machine.files` by `path`) merge across
   scopes; a `control-plane/` patch appends to the `all/` list.
