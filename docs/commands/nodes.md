@@ -27,17 +27,32 @@ The `nodes` command lists the nodes and what they report through the Talos API. 
 
 ```console
 $ topf nodes
-+----------+----------+--------+-------------+-------+------------------+-------------+---------+-------+
-| HOST     | IP       | ROLE   | STAGE       | READY | UNMET CONDITIONS | SCHEMATIC   | TALOS   | ERROR |
-+----------+----------+--------+-------------+-------+------------------+-------------+---------+-------+
-| worker-1 | 10.5.0.4 | worker | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
-+----------+----------+--------+-------------+-------+------------------+-------------+---------+-------+
++----------------+----------+---------------+-------------+-------+------------------+-------------+---------+-------+
+| HOST           | IP       | ROLE          | STAGE       | READY | UNMET CONDITIONS | SCHEMATIC   | TALOS   | ERROR |
++----------------+----------+---------------+-------------+-------+------------------+-------------+---------+-------+
+| controlplane-1 | 10.5.0.2 | control-plane | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
+| controlplane-2 | 10.5.0.3 | control-plane | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
+| worker-1       | 10.5.0.4 | worker        | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
++----------------+----------+---------------+-------------+-------+------------------+-------------+---------+-------+
 ```
 
 The YAML output also has all [node fields](../configuration.md#node-fields) from `topf.yaml` or the nodes provider:
 
 ```console
-$ topf nodes -o yaml
+$ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
+- node:
+    host: controlplane-2
+    ip: 10.5.0.3
+    role: control-plane
+    data:
+        rack: r12
+  machinestatus:
+    stage: maintenance
+    status:
+        ready: true
+        unmetConditions: []
+  schematic: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
+  talosversion: 1.13.13
 - node:
     host: worker-1
     ip: 10.5.0.4
@@ -46,7 +61,7 @@ $ topf nodes -o yaml
     classes:
         - gpu
     data:
-        rack: r12
+        rack: r14
     talosVersion: 1.14.7
     schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
     factory: factory.talos.dev
