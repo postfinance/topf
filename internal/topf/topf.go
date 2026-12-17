@@ -166,7 +166,7 @@ func NewTopfRuntime(cfg RuntimeConfig) (Topf, error) {
 
 	t.TopfConfig = topfConfig
 	t.patches = &patches.Loader{Dir: topfConfig.PatchesDir, Secrets: secretsResolver}
-	t.secretsProvider = newSecretsProvider(topfConfig, secretsResolver)
+	t.secretsProvider = newSecretsProvider(topfConfig)
 	t.resolver = schematic.NewResolver(filepath.Dir(cfg.ConfigPath), cfg.TopfVersion, secretsResolver,
 		schematic.WithSubmitToFactory(cfg.SubmitToFactory), schematic.WithLogger(cfg.Logger))
 
