@@ -194,6 +194,11 @@ func (t *topf) generateNodeConfig(ctx context.Context, node *Node) error {
 
 // filterNodes returns topf.Node wrappers for all configured nodes matching
 // the nodes-filter regex.
+// MatchesNodesFilter reports whether host matches the nodes-filter regex.
+func (t *topf) MatchesNodesFilter(host string) bool {
+	return t.nodesFilter.MatchString(host)
+}
+
 func (t *topf) filterNodes() []*Node {
 	cfg := t.Config()
 
@@ -202,7 +207,7 @@ func (t *topf) filterNodes() []*Node {
 	for i := range cfg.Nodes {
 		nodeCfg := &cfg.Nodes[i]
 
-		if !t.nodesFilter.MatchString(nodeCfg.Host) {
+		if !t.MatchesNodesFilter(nodeCfg.Host) {
 			continue
 		}
 
