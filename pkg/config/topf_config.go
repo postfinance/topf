@@ -94,6 +94,11 @@ func Parse(content []byte, baseDir string) (*TopfConfig, error) {
 	cfg.SecretsProvider = resolveBinary(baseDir, cfg.SecretsProvider)
 	cfg.NodesProvider = resolveBinary(baseDir, cfg.NodesProvider)
 	cfg.HealthcheckProvider = resolveBinary(baseDir, cfg.HealthcheckProvider)
+
+	if err := checkUniqueHosts(cfg.Nodes); err != nil {
+		return nil, err
+	}
+
 	sortNodes(cfg.Nodes)
 
 	return cfg, nil
@@ -109,10 +114,32 @@ func ParseNodes(content []byte) ([]Node, error) {
 	return nodes, nil
 }
 
-// AddNodes appends nodes and restores the node order.
-func (t *TopfConfig) AddNodes(nodes []Node) {
-	t.Nodes = append(t.Nodes, nodes...)
+// AddNodes appends nodes and restores the node order. A host may only be listed once.
+func (t *TopfConfig) AddNodes(nodes []Node) error {
+	all := slices.Concat(t.Nodes, nodes)
+	if err := checkUniqueHosts(all); err != nil {
+		return err
+	}
+
+	t.Nodes = all
 	sortNodes(t.Nodes)
+
+	return nil
+}
+
+// checkUniqueHosts returns an error if a host is listed more than once.
+func checkUniqueHosts(nodes []Node) error {
+	seen := make(map[string]bool, len(nodes))
+
+	for _, n := range nodes {
+		if seen[n.Host] {
+			return fmt.Errorf("node %s is listed more than once", n.Host)
+		}
+
+		seen[n.Host] = true
+	}
+
+	return nil
 }
 
 // resolvePath resolves path against baseDir, using fallback if path is empty.

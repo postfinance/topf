@@ -116,6 +116,30 @@ func TestParse(t *testing.T) {
 	})
 }
 
+func TestDuplicateHosts(t *testing.T) {
+	t.Run("in topf.yaml", func(t *testing.T) {
+		_, err := Parse([]byte(testConfig+"nodes:\n  - {host: n1, role: control-plane}\n  - {host: n1, role: worker}\n"), "/base")
+		if err == nil || !strings.Contains(err.Error(), "n1") {
+			t.Fatalf("expected duplicate host error, got %v", err)
+		}
+	})
+
+	t.Run("in topf.yaml and added nodes", func(t *testing.T) {
+		cfg, err := Parse([]byte(testConfig+"nodes:\n  - {host: n1, role: control-plane}\n"), "/base")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if err := cfg.AddNodes([]Node{{Host: "n2", Role: RoleWorker}, {Host: "n1", Role: RoleWorker}}); err == nil {
+			t.Fatal("expected duplicate host error")
+		}
+
+		if got := hosts(cfg.Nodes); !slices.Equal(got, []string{"n1"}) {
+			t.Errorf("nodes = %v, want them unchanged", got)
+		}
+	})
+}
+
 func TestAddNodes(t *testing.T) {
 	cfg, err := Parse([]byte(testConfig+"nodes:\n  - {host: w2, role: worker}\n  - {host: c1, role: control-plane}\n"), "/base")
 	if err != nil {
@@ -127,7 +151,9 @@ func TestAddNodes(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cfg.AddNodes(nodes)
+	if err := cfg.AddNodes(nodes); err != nil {
+		t.Fatal(err)
+	}
 
 	if got, want := hosts(cfg.Nodes), []string{"c0", "c1", "w1", "w2"}; !slices.Equal(got, want) {
 		t.Errorf("nodes = %v, want %v", got, want)
