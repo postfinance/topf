@@ -1,10 +1,10 @@
 # Providers
 
-TOPF supports external provider binaries to dynamically supply nodes and secrets instead of relying solely on static configuration, and to check health between nodes.
+Providers are your own binaries or scripts that TOPF runs: to get nodes, to store the secrets bundle, or to check the health of the cluster. They can be written in any language.
 
 ## Nodes Provider
 
-By default, nodes are defined statically in `topf.yaml`. When `nodesProvider` is set, TOPF executes the binary to fetch additional nodes which are **merged** with the static ones.
+Gets the nodes from somewhere else, e.g. a cloud API, Terraform state or a CMDB. Use it instead of `nodes` in `topf.yaml`, or to add more nodes to them. A host may only be listed once.
 
 ### Binary Contract
 
@@ -36,9 +36,7 @@ It must output a YAML list of nodes to **stdout**:
 - The `data` field is optional and can carry arbitrary key-value pairs for use in [patch templates](templates.md) via `.Node.Data.<key>`
 - Values may contain [vals](https://github.com/helmfile/vals) references (e.g. `ref+vault://…`), resolved like in `topf.yaml`
 
-### Merging
-
-Nodes from the binary are appended to nodes defined in `topf.yaml`. All nodes (static + dynamic) are then subject to `--nodes-filter`.
+`--nodes-filter` applies to all nodes, from `topf.yaml` and from the provider.
 
 ### Configuration
 
@@ -53,9 +51,7 @@ nodes:
 
 ## Secrets Provider
 
-The secrets provider manages the Talos secrets bundle (`secrets.yaml`) which contains cluster certificates, keys, and tokens.
-
-Without a `secretsProvider`, the bundle is stored in a local `secrets.yaml` file, see [Secrets](secrets.md#secrets-bundle).
+Reads and stores the [secrets bundle](secrets.md#secrets-bundle) instead of the local `secrets.yaml`, e.g. in OpenBao or a secrets management platform of your company.
 
 ### Binary Contract
 
@@ -69,6 +65,9 @@ When `secretsProvider` is set, the binary is invoked with two subcommands:
 
 - Output the secrets bundle as YAML to **stdout**
 - Empty output means secrets don't exist yet (not an error)
+
+!!! warning
+    On empty output, TOPF generates a new bundle and passes it to `put`. If the binary can't read the bundle, e.g. because the store isn't reachable, it must exit with an error instead of printing nothing. Otherwise it overwrites the secrets of your cluster.
 
 **Put secrets:**
 
@@ -93,7 +92,7 @@ secretsProvider: /path/to/secrets-provider
 
 ## Healthcheck Provider
 
-`topf apply` and `topf upgrade` wait for each changed node to become stable, but that says nothing about the workloads, e.g. whether your storage has finished rebuilding its replicas. When `healthcheckProvider` is set, TOPF runs the binary after each changed node and only continues with the next one if it succeeds.
+Checks the health of the cluster after each changed node, e.g. that your storage has finished rebuilding its replicas or that no alerts are firing. `topf apply` and `topf upgrade` wait for each changed node to become stable, but that says nothing about the workloads. TOPF only continues with the next node if the binary succeeds.
 
 ### Binary Contract
 
@@ -131,6 +130,7 @@ set -euo pipefail
 KUBECONFIG=$(mktemp)
 export KUBECONFIG
 trap 'rm -f "$KUBECONFIG"' EXIT
+# uses topf.yaml in the current folder, pass --topfconfig if it is elsewhere
 topf kubeconfig > "$KUBECONFIG"
 
 # detached volumes are unused and always report "unknown"
@@ -149,25 +149,3 @@ until healthy; do
   sleep "${INTERVAL:-15}"
 done
 ```
-
-## Use Cases
-
-The provider interface is intentionally simple (a binary with arguments and stdin/stdout) so it can be implemented in any language or as a wrapper around existing tools.
-
-**Nodes provider ideas:**
-
-- Query a cloud API (AWS, GCP, Azure) to discover instances by tag
-- Read Terraform state to extract node IPs and metadata
-- Query a CMDB or inventory system
-
-**Healthcheck provider ideas:**
-
-- Wait for Longhorn or Rook/Ceph to finish rebuilding
-- Query Prometheus for firing alerts
-- Probe an application endpoint
-
-**Secrets provider ideas:**
-
-- Store and retrieve the secrets bundle from OpenBao
-- Use a database or key-value store as backend
-- Integrate with a corporate secrets management platform
