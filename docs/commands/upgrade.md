@@ -16,7 +16,7 @@ All flags can also be set via environment variables using the `TOPF_` prefix and
 | `--stabilization-duration` | `5s` | How long a node must stay ready after rebooting before it is considered stable |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
 | `--delete-if-eviction-fails` | `false` | If graceful drain fails (e.g. a PodDisruptionBudget blocks eviction), retry by deleting pods directly (DELETE instead of EVICT, bypassing PDBs); reuses `--drain-timeout` for the delete fallback *(modern flow only)* |
-| `--force` | `false` | Skip etcd health checks; only applies to nodes running Talos < 1.13 (legacy `MachineService.Upgrade` RPC); has no effect on Talos >= 1.13, where the `LifecycleService.Upgrade` RPC validates etcd health server-side |
+| `--force` | `false` | Skip the etcd health check before upgrading a control-plane node. It has no effect on Talos 1.13 and newer |
 | `--allow-not-ready` | `false` | Allow upgrading nodes that are not ready (have unmet conditions) |
 | `--stage` | `false` | Install upgrade artifacts without rebooting; the node is left running and can be labeled/annotated/tainted (see `--stage-label`/`--stage-annotation`/`--stage-taint`) so an external controller or human reboots it later |
 | `--stage-label` | - | Kubernetes node label to apply after staging (`key=value`); can be repeated; requires `--stage` |

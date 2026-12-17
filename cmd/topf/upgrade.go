@@ -79,7 +79,7 @@ func newUpgradeCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "force",
-				Usage:       "skip etcd health checks during upgrade; only applies to nodes running Talos < 1.13 (legacy MachineService.Upgrade RPC); has no effect on Talos >= 1.13, where the LifecycleService.Upgrade RPC validates etcd health server-side",
+				Usage:       "skip the etcd health check before upgrading a control-plane node; has no effect on Talos >= 1.13",
 				Sources:     cli.EnvVars("TOPF_FORCE"),
 				DefaultText: defaultTextFalse,
 			},

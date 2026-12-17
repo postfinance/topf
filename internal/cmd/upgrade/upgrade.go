@@ -45,10 +45,8 @@ type Options struct {
 	// RebootMode controls how the node is rebooted after the upgrade.
 	RebootMode machine.RebootRequest_Mode
 
-	// Force skips etcd health checks on the legacy MachineService.Upgrade
-	// RPC (Talos < 1.13). Has no effect on nodes running Talos >= 1.13,
-	// where the LifecycleService.Upgrade RPC validates etcd health
-	// server-side and has no force knob.
+	// Force skips the etcd health check of the legacy MachineService.Upgrade
+	// RPC (Talos < 1.13). Has no effect on Talos >= 1.13.
 	Force bool
 
 	// AllowNotReady allows upgrading nodes that are not ready (have unmet conditions).
