@@ -79,6 +79,12 @@ func Parse(content []byte, baseDir string) (*TopfConfig, error) {
 		return nil, fmt.Errorf("failed to decode config: %w", err)
 	}
 
+	// a default would change with every topf release and upgrade Kubernetes
+	// with the next apply
+	if cfg.KubernetesVersion == "" {
+		return nil, errors.New("'kubernetesVersion' is required")
+	}
+
 	if cfg.ConfigDir != "" {
 		return nil, errors.New("deprecated field 'configDir' found: use 'patchesDir' instead")
 	}

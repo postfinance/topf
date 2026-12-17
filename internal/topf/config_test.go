@@ -12,7 +12,7 @@ import (
 	"github.com/postfinance/topf/internal/secrets"
 )
 
-const testConfig = "clusterName: test\nclusterEndpoint: https://1.2.3.4:6443\n"
+const testConfig = "clusterName: test\nclusterEndpoint: https://1.2.3.4:6443\nkubernetesVersion: 1.37.1\n"
 
 func writeFile(t *testing.T, path, content string, perm os.FileMode) {
 	t.Helper()
