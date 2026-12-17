@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -64,6 +65,37 @@ func TestHasValsRefs(t *testing.T) {
 			got := hasValsRefs([]byte(tt.content))
 			if got != tt.want {
 				t.Errorf("hasValsRefs() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSingleRef(t *testing.T) {
+	const ref = "ref+vault://secret/data/foo#/bar"
+
+	tests := []struct {
+		name    string
+		content string
+		want    bool
+	}{
+		{"only a ref", ref, true},
+		{"quoted with comment", "# comment\n\"" + ref + "\"\n", true},
+		{"ref in map", "foo: " + ref, false},
+		{"ref in list", "- " + ref, false},
+		{"several documents", ref + "\n---\nfoo: bar\n", false},
+		{"plain string", "foo", false},
+		{"empty", "", false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, ok := singleRef([]byte(tt.content))
+			if ok != tt.want {
+				t.Fatalf("singleRef() ok = %v, want %v", ok, tt.want)
+			}
+
+			if ok && got != ref {
+				t.Errorf("singleRef() = %q, want %q", got, ref)
 			}
 		})
 	}
@@ -156,6 +188,45 @@ func TestEvalContent(t *testing.T) {
 
 		if len(secrets) != 1 || secrets[0] != "list-secret" {
 			t.Errorf("secrets = %v, want [list-secret]", secrets)
+		}
+	})
+
+	t.Run("single ref is replaced by the whole content", func(t *testing.T) {
+		secretFile := filepath.Join(t.TempDir(), "bundle")
+		if err := os.WriteFile(secretFile, []byte("foo: secret-1\nbar:\n  baz: secret-2\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		content, secrets, err := EvalContent([]byte("# comment\nref+file://" + secretFile + "\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !strings.Contains(string(content), "baz: secret-2") {
+			t.Errorf("content not resolved, got: %s", content)
+		}
+
+		slices.Sort(secrets)
+
+		if !slices.Equal(secrets, []string{"secret-1", "secret-2"}) {
+			t.Errorf("secrets = %v, want [secret-1 secret-2]", secrets)
+		}
+	})
+
+	t.Run("missing secret is an error", func(t *testing.T) {
+		if _, _, err := EvalContent([]byte("ref+file://" + filepath.Join(t.TempDir(), "missing"))); err == nil {
+			t.Fatal("expected error for missing secret")
+		}
+	})
+
+	t.Run("empty result is an error", func(t *testing.T) {
+		secretFile := filepath.Join(t.TempDir(), "empty")
+		if err := os.WriteFile(secretFile, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		if _, _, err := EvalContent([]byte("ref+file://" + secretFile)); err == nil {
+			t.Fatal("expected error for empty result")
 		}
 	})
 }
