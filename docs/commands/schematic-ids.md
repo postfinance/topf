@@ -12,13 +12,7 @@ $ topf schematic-ids
 ce4c980550dd2ab1b17bbf2b08801c7eb59418eafe8f279833297925d67c7515
 ```
 
-## Flags
-
-| Flag                                                    | Default | Description                                                     |
-| ------------------------------------------------------- | ------- | --------------------------------------------------------------- |
-| [`--nodes-filter`](global-flags.md#filtering-nodes) | -       | Regex pattern to filter which nodes to resolve schematics for (global flag) |
-
-The [`--submit-to-factory`](global-flags.md) global flag is also honored — when set, new schematics are submitted to the image factory API.
+It always uses all nodes. The [`--submit-to-factory`](global-flags.md) global flag is also honored — when set, new schematics are submitted to the image factory API.
 
 ## Example Usage
 
@@ -26,10 +20,7 @@ The [`--submit-to-factory`](global-flags.md) global flag is also honored — whe
 # Print all resolved schematic IDs
 topf schematic-ids
 
-# Filter to a specific node
-topf schematic-ids --nodes-filter "node1"
-
-# Use in a script to download the installer ISO
-ID=$(topf schematic-ids --nodes-filter "^node1$")
-curl -Lo metal-amd64.iso "https://factory.talos.dev/image/${ID}/v1.12.7/metal-amd64.iso"
+# Download the ISO, with one schematic for all nodes
+ID=$(topf schematic-ids)
+curl -Lo metal-amd64.iso "https://factory.talos.dev/image/${ID}/v1.14.7/metal-amd64.iso"
 ```

@@ -21,7 +21,7 @@ The `upgrade` command upgrades Talos OS on each node to its configured [version 
 | `--stage-annotation` | - | Kubernetes node annotation to apply after staging (`key=value`); can be repeated; requires `--stage` |
 | `--stage-taint` | - | Kubernetes node taint to apply after staging (`key=value:Effect`); can be repeated; requires `--stage` |
 | `--progress` | `AUTO` | Per-node progress rendering: `AUTO` uses the Talos console reporter when stderr is a terminal and upgrades run sequentially, `PLAIN` always logs via slog |
-| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
+| [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
 Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--drain-timeout` → `TOPF_DRAIN_TIMEOUT`.
 

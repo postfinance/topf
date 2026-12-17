@@ -45,7 +45,7 @@ Each entry in `nodes` has the following fields:
 
 | Field | Default | Description |
 | ----- | ------- | ----------- |
-| `host` | **required** | Name of the node, short or fully qualified. Used in the output, for [`--nodes-filter`](commands/global-flags.md#filtering-nodes) and for patches in `node/<host>/`. Not set as hostname automatically, see [Hostname](configuration-model.md#hostname) |
+| `host` | **required** | Name of the node, short or fully qualified. Used in the output, for [`--nodes-filter`](commands/global-flags.md) and for patches in `node/<host>/`. Not set as hostname automatically, see [Hostname](configuration-model.md#hostname) |
 | `role` | **required** | `control-plane` or `worker` |
 | `ip` | `host` | IP address of the node. Without it, TOPF connects to `host` via DNS |
 | `classes` | - | Groups the node belongs to, e.g. `[gpu]`. Adds the patches from `class/gpu/`, see [merge order](configuration-model.md#merge-order) |

@@ -16,7 +16,7 @@ The `apply` command applies the configuration to all nodes, one after the other.
 | `--allow-not-ready`        | `false` | Allow applying to nodes that are not ready (have unmet conditions) |
 | `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`); control-plane nodes are always applied to one at a time |
 | `--colored`                | `auto`  | Colorize the reported diff: `auto` (color when stdout is a terminal, honoring `NO_COLOR`), `always`, `never` |
-| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag)    |
+| [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag)    |
 | [`--redact`](../secrets.md#redaction) | `true` | Redact Talos secrets, private keys, SOPS-encrypted values, and vals-resolved values from output (global flag) |
 
 Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--dry-run` → `TOPF_DRY_RUN`.

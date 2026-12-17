@@ -14,7 +14,7 @@ Nodes already in maintenance mode are automatically skipped.
 | `--graceful` | `true` | Attempt to cordon/drain the node and leave etcd before resetting |
 | `--reboot` | `true` | Reboot the machine after reset. If `false`, shut it down instead. The default will change to `false` in a future release (matching `talosctl`); set it explicitly to keep the current behavior |
 | `--wait-for-maintenance` | `false` | Wait for all reset nodes to reach maintenance mode before returning. Requires `--reboot` |
-| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to operate on (global flag) |
+| [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
 Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--wipe-mode` → `TOPF_WIPE_MODE`.
 

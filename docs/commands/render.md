@@ -8,7 +8,7 @@ The `render` command generates machine configuration files for all nodes using l
 | ---------------- | ---------- | ------------------------------------------------ |
 | `--output`, `-o` | `./output` | Directory to write the generated config files    |
 | `--online`       | `false`    | Query live nodes for their running Talos version |
-| [`--nodes-filter`](global-flags.md#filtering-nodes) | - | Regex pattern to filter which nodes to render (global flag) |
+| [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to render (global flag) |
 
 ## Behavior
 
