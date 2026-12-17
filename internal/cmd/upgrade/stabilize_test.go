@@ -19,3 +19,23 @@ func TestStabilizeSkipped(t *testing.T) {
 		t.Fatalf("stabilize() = %v, want nil", err)
 	}
 }
+
+func TestUncordonAfterReboot(t *testing.T) {
+	tests := []struct {
+		name string
+		opts Options
+		want bool
+	}{
+		{name: "drained", opts: Options{Drain: true}, want: true},
+		{name: "not drained", opts: Options{}},
+		{name: "drained, stabilization skipped", opts: Options{Drain: true, SkipStabilization: true}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := uncordonAfterReboot(tt.opts); got != tt.want {
+				t.Errorf("uncordonAfterReboot() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

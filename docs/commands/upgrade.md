@@ -13,7 +13,7 @@ The `upgrade` command upgrades Talos on each node to its configured [version and
 | `--delete-if-eviction-fails` | `false` | If draining fails, retry by deleting the pods instead of evicting them, which ignores PodDisruptionBudgets. This gets another `--drain-timeout`. Useful when a PodDisruptionBudget would block the upgrade forever, e.g. for a single-replica deployment. Only for Talos 1.13 and newer |
 | `--reboot-mode` | `default` | `default` reboots with kexec, `powercycle` does a full reboot. Useful when kexec causes problems on your hardware |
 | `--stabilization-duration` | `30s` | How long a node must stay ready after rebooting before it is considered stable |
-| `--skip-stabilization` | `false` | Don't wait for the node to stabilize after rebooting, and go on with the next node right away |
+| `--skip-stabilization` | `false` | Don't wait for the node to stabilize after rebooting, and go on with the next node right away. With `--drain`, the node stays cordoned |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
 | `--allow-not-ready` | `false` | Also upgrade nodes that are not ready (have unmet conditions). Useful when the upgrade fixes the problem |
 | `--stage` | `false` | Install the new version without rebooting, see [Staged upgrades](#staged-upgrades). Needs Talos 1.13 or newer |
