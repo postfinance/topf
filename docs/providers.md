@@ -2,7 +2,13 @@
 
 Providers are your own binaries or scripts that TOPF runs: to get nodes, to store the secrets bundle, or to check the health of the cluster. They can be written in any language.
 
-A provider is either a name that is looked up in `PATH` (`my-provider`) or a path. Relative paths (`./my-provider`) are resolved against the directory of `topf.yaml`.
+Set a provider in `topf.yaml` in one of three ways:
+
+| Value | Example | Runs |
+| ----- | ------- | ---- |
+| Name | `my-provider` | `my-provider` from `PATH` |
+| Relative path | `./my-provider`, `bin/my-provider` | The file relative to the directory of `topf.yaml` |
+| Absolute path | `/opt/topf/my-provider` | The file at that path |
 
 ## Nodes Provider
 
@@ -90,6 +96,42 @@ For both commands:
 ```yaml
 # topf.yaml
 secretsProvider: /path/to/secrets-provider
+```
+
+### Example: Vault
+
+Stores the bundle in Vault, in the KV secrets engine `secret` at `topf/<clusterName>`. Requires the `vault` CLI, logged in to Vault.
+
+```bash
+#!/usr/bin/env bash
+# called as: vault-secrets.sh secrets get|put <clusterName>
+# stores the bundle in the KV engine "secret" of Vault, at topf/<clusterName>
+set -euo pipefail
+
+path="topf/$3"
+
+case "$2" in
+  get)
+    err=$(mktemp)
+    trap 'rm -f "$err"' EXIT
+
+    if vault kv get -mount=secret -field=bundle "$path" 2>"$err"; then
+      exit 0
+    fi
+
+    # no bundle yet: print nothing, so that topf generates one
+    if grep -q '^No value found at ' "$err"; then
+      exit 0
+    fi
+
+    # any other error must fail, or topf would overwrite the bundle
+    cat "$err" >&2
+    exit 1
+    ;;
+  put)
+    vault kv put -mount=secret "$path" bundle=- > /dev/null
+    ;;
+esac
 ```
 
 ## Healthcheck Provider
