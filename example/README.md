@@ -1,52 +1,54 @@
 # TOPF Example Cluster
 
-This directory contains a complete example TOPF cluster configuration. It demonstrates a multi-node Talos cluster with layered patches, templates, and per-node overrides.
-
-## Layout
+A cluster with three control-plane nodes behind a virtual IP and two workers, one of them with a GPU and an extra disk. It shows every kind of patch, templates, a schematic with system extensions and encrypted secrets.
 
 ```text
 .
-├── topf.yaml                     # Main cluster configuration
-├── manifest.yaml.tpl             # Schematic definition (referenced by schematicId in topf.yaml)
-├── all/                          # Patches applied to every node (v1.14 multi-doc)
-│   ├── 00-install-disk.yaml      # Install disk (UnattendedInstallConfig)
-│   ├── 01-base.yaml.tpl          # Kubelet + node labels (KubeletConfig, KubeNodeConfig)
-│   ├── 05-hostname.yaml.tpl      # Use nodes[].host as Talos hostname (HostnameConfig)
-│   ├── 09-logging.yaml.tpl       # Optional remote logging (env-driven)
-│   └── 10-registry.yaml.tpl      # Optional registry mirror (env-driven)
-├── control-plane/                # Patches applied to control-plane nodes
-│   └── 01-base.yaml              # Talos API access (KubeTalosAPIAccessConfig) + disable discovery
-├── node/                         # Per-node patches
-│   └── node5/
-│       └── 00-local-storage.yaml.tpl  # UserVolumeConfig for node5's storage disk
+├── topf.yaml                       # cluster, versions, nodes
+├── schematic.yaml.tpl              # system extensions, used by schematicId in topf.yaml
+├── .sops.yaml                      # encrypts secrets.yaml
+├── all/                            # patches for all nodes
+│   ├── 00-install-disk.yaml
+│   ├── 01-hostname.yaml.tpl        # host from topf.yaml as hostname
+│   ├── 02-node-labels.yaml.tpl     # cluster-wide data from topf.yaml
+│   └── 10-registry-mirror.yaml.tpl # only if REGISTRY_MIRROR is set
+├── control-plane/
+│   └── 01-vip.yaml                 # virtual IP
+├── worker/
+│   └── 01-max-pods.yaml
+├── class/
+│   └── gpu/                        # nodes with the class "gpu"
+│       └── 01-nvidia.yaml          # kernel modules and a taint
+└── node/
+    └── worker2/                    # a single node
+        └── 01-storage.yaml.tpl     # extra disk, from the data of the node
 ```
 
-## Important: hostnames
+## Try it
 
-The `host` value in `topf.yaml` is used by TOPF for display, logging, and node selection. It is **not** automatically applied as the Talos hostname. Talos defaults to auto-generated hostnames such as `talos-XXX-XXX` unless you override them.
+You need [SOPS](https://github.com/getsops/sops) and [age](https://github.com/FiloSottile/age). Nothing is applied to any machine.
 
-The patch `all/05-hostname.yaml.tpl` sets the Talos hostname from `nodes[].host`:
+1. Create a key and put its public key into `.sops.yaml`. Don't commit the key itself:
 
-```yaml
-apiVersion: v1alpha1
-kind: HostnameConfig
-auto: "off"
-hostname: {{ .Node.Host }}
-```
+   ```bash
+   age-keygen -o ~/my-cluster.agekey
+   export SOPS_AGE_KEY_FILE=~/my-cluster.agekey
+   ```
 
-If you want Kubernetes node names to match the `host` values, keep this patch in your configuration.
+1. Render the machine configs to `output/`. This also generates the encrypted `secrets.yaml`:
 
-## Render the example
+   ```bash
+   topf render
+   ```
 
-To render machine configs without applying them:
+## Use it for your cluster
 
-```bash
-cd example/
-topf render
-```
+1. Change the IPs, the install disk, the network link of the virtual IP and the disk of `worker2` to match your machines
+1. Remove what you don't need, e.g. the GPU class
+1. Create the cluster. `--submit-to-factory` registers the schematics with the image factory and is only needed once:
 
-The generated files in `output/` are ignored by git. Do not commit them.
+   ```bash
+   topf apply --auto-bootstrap --submit-to-factory
+   ```
 
-## Apply the example
-
-This example uses placeholder IPs and secrets. Before applying, update `topf.yaml`, the patches, and generate real secrets with `topf secrets`.
+You can commit everything to Git, including the encrypted `secrets.yaml`. The rendered configs in `output/` contain secrets in plain text and are ignored.

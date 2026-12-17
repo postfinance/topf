@@ -17,9 +17,11 @@ description: >
 
 Talos 1.14 introduces a multi-document configuration model that replaces many
 fields in the legacy v1alpha1 `machine:` / `cluster:` blocks with dedicated
-document kinds (`apiVersion: v1alpha1` + `kind: <Kind>`). The old fields remain
-supported for backwards compatibility, but new features and fields are only
-available in the multi-doc format.
+document kinds (`apiVersion: v1alpha1` + `kind: <Kind>`). The old fields still
+work as long as the config doesn't also contain the matching document. But a config
+generated for v1.14 (by `talosctl gen config` or topf) already contains many of them,
+so for those fields the migration is required, not optional (see Gotchas). New
+features and fields are only available in the multi-doc format.
 
 This skill migrates config patches from the old format to the new one. It works
 for any Talos deployment — topf patch directories, raw `talosctl gen config`
@@ -60,9 +62,9 @@ field names and types.
 ### 1. Inventory all config files
 
 Read every patch/config file in the target directory (or the single machine
-config). Record each v1alpha1 field path in use. Common locations for topf:
-`patches/` (global), `control-plane/`, `worker/`, `node/<hostname>/`. For raw
-talosctl: a single `controlplane.yaml` / `worker.yaml`.
+config). Record each v1alpha1 field path in use. For topf: `all/`,
+`control-plane/`, `worker/`, `class/<class>/` and `node/<host>/` in the patches
+directory. For raw talosctl: a single `controlplane.yaml` / `worker.yaml`.
 
 ### 2. Classify each field
 
@@ -93,8 +95,11 @@ for the list.
 
 - Re-read every rewritten file to confirm the YAML is valid and the document
   kinds/fields match the reference pages.
-- If using topf, run `topf nodes` to confirm the config compiles, then
-  `topf apply` (with user approval) to push to nodes.
+- If using topf, run `topf render` and validate each file with
+  `talosctl validate --config output/<host>.yaml --mode metal`: `render` alone
+  doesn't catch conflicts between v1alpha1 fields and documents. Then review
+  `topf apply --dry-run`, and run `topf apply` only with user approval. Delete
+  `output/` afterwards, it contains the cluster secrets.
 - For raw talosctl, run `talosctl apply-config` against a single node first.
 
 ## Gotchas
@@ -200,14 +205,19 @@ If you rely on `extraTags`, keep using the v1alpha1 `machine.logging` field.
 ### Multi-doc and v1alpha1 equivalents are mutually exclusive
 
 Talos v1.14 rejects a config that sets both a deprecated v1alpha1 field and its
-multi-doc replacement (e.g. `machine.nodeLabels` and a `KubeNodeConfig`
-document with `labels`). Each multi-doc kind has a `V1Alpha1ConflictValidate`
+multi-doc replacement. Each multi-doc kind has a `V1Alpha1ConflictValidate`
 method that enforces this. Choose one form per field.
+
+The generated v1.14 config already contains many of these documents, e.g.
+`KubeNodeConfig`, `KubeletConfig`, `KubeProxyConfig` and `DiscoveryServiceConfig`.
+So a v1alpha1 field like `machine.nodeLabels` is rejected even if your patches
+contain no `KubeNodeConfig` (`.machine.nodeLabels is already set in v1alpha1
+config`). Migrate it to the document instead.
 
 ### `talosctl gen config` auto-generates v1.14 default documents
 
-When generating config for v1.14, `talosctl gen config` (called by topf and
-other tools) emits default documents that were not present in v1.13 generated
+When generating config for v1.14, Talos's config generation (used by
+`talosctl gen config` and topf) emits default documents that were not present in v1.13 generated
 configs:
 
 - `SecurityProfileConfig` with `workloadIsolation: true` — moves containerd,
@@ -221,7 +231,7 @@ configs:
 - `KubeFlannelCNIConfig` — see the Flannel gotcha above.
 
 These are NOT in your patches — they're injected at generation time. Review
-the generated output (`topf` writes to `output/`, or `talosctl gen config`
+the generated output (`topf render` writes to `output/`, `talosctl gen config`
 writes to `controlplane.yaml`/`worker.yaml`) to see what defaults are being
 applied.
 

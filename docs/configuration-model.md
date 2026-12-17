@@ -1,6 +1,6 @@
-# Configuration Model
+# Patches
 
-The final machine configuration for each node is assembled from a series of configuration documents (patches) which are merged together. This is similar to how `talosctl` applies `--config-patch` flags — each patch is a partial Talos machine configuration that gets strategically merged into the result.
+The final machine configuration for each node is assembled from a series of configuration documents (patches) which are merged together. This is similar to how `talosctl` applies `--config-patch` flags — each patch is a partial Talos machine configuration that gets strategically merged into the result. See the Talos documentation on [patches](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching) and the [configuration reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/overview).
 
 ## Merge Order
 
@@ -11,12 +11,9 @@ Patches are applied in the following order:
 1. **`class/<class>/`** — applied to nodes listing that class in their `classes`, in the order listed
 1. **`node/<host>/`** — applied only to that specific node
 
-!!! tip
-    The per-host directory is `node/` (singular), not `nodes/` as each `<host>/` subfolder targets a single node at a time.
+Classes group nodes that share traits beyond their role, e.g. a hardware type or the presence of a GPU.
 
-Classes group nodes that share traits beyond their role, e.g. a hardware type or the presence of a GPU. Unlike the other folders, a class folder must exist: a class without a matching `class/<class>/` folder is reported as an error, to catch typos.
-
-Within each folder, patches are applied in **lexicographical order**. Later patches take precedence over earlier ones when the same field is set. This layering is useful for per-node overrides — for example, pinning a different [installer image](commands/upgrade.md#installer-image) on a single host.
+Within each folder, patches are applied in **lexicographical order**. Later patches take precedence over earlier ones when the same field is set. This layering is useful for per-node overrides — for example, pinning a different [Talos version](talos-image.md#per-node-override) on a single host.
 
 A typical cluster folder looks like this:
 
@@ -42,129 +39,58 @@ A typical cluster folder looks like this:
 !!! tip
     Prefix patch filenames with a number (e.g. `01-`, `02-`) to make the merge order explicit and predictable.
 
-## Patch Formats
+## Patch Files
 
-Patches can be provided in several formats:
+Patches are files ending in `.yaml` or `.yml`. Add `.tpl` (e.g. `01-hostname.yaml.tpl`) to use them as [templates](templates.md). A file can contain several documents, separated by `---`.
 
-| Extension            | Format                             |
-| -------------------- | ---------------------------------- |
-| `.yaml` / `.yml`     | Strategic merge patch              |
-| `.yaml.tpl` / `.yml.tpl` | Go-templated strategic merge patch |
+All other files are ignored. To disable a patch, rename it, e.g. to `01-vip.yaml.bak`. Empty patches are skipped, e.g. if a template renders to nothing.
 
-!!! warning
-    JSON patches (RFC 6902) are **not supported**. They have been deprecated in Talos starting from v1.12.
+## Deleting Configuration
 
-Empty patches (comments only, whitespace, `{}`, `[]`, `null`) are automatically skipped.
-
-## Secret Resolution
-
-TOPF reads all non-template files (including `topf.yaml` itself) through a two-stage pipeline:
-
-1. **SOPS decryption** — if a file is SOPS-encrypted, it is decrypted automatically. If SOPS is not installed, unencrypted files are read as-is.
-1. **vals evaluation** — after decryption, any [vals](https://github.com/helmfile/vals) references (e.g. `ref+vault://`, `ref+file://`) are resolved. If no vals references are present, this step is skipped. The `vals` binary must be on `PATH` when vals references are used.
-
-Nodes provider output is passed through vals as well; SOPS does not apply.
-
-Templates (`.tpl`) are not SOPS-decrypted; SOPS-encrypted templates are rejected. They are rendered first, then the output is passed through vals, so references can be built dynamically (e.g. `ref+sops://secrets.yaml#/{{ .Node.Host }}/token`). To use secrets in templates, use data in a SOPS-encrypted `topf.yaml` or vals references.
-
-This is useful for keeping sensitive values (e.g. private keys, credentials, tokens) out of version control — either by encrypting the entire file with SOPS, or by referencing secrets from an external store via [vals](https://github.com/helmfile/vals).
-
-## Templating
-
-Templates (`.yaml.tpl` patches and `.tpl` schematics) receive the complete `topf.yaml` configuration plus the node being rendered. Use Go field names, not YAML keys (e.g. `.Node.SchematicID`, not `.Node.schematicId`).
-
-| Field | Description |
-| ------- | ------------- |
-| `.ClusterName` | Cluster name |
-| `.ClusterEndpoint` | Cluster endpoint URL. Prints as a string; use `.ClusterEndpoint.String` with string functions or `eq`, `.ClusterEndpoint.Host` for `host:port` |
-| `.KubernetesVersion` | Kubernetes version (if set) |
-| `.TalosVersion` | Cluster Talos version (if set) |
-| `.SchematicID` | Cluster schematic ID as written in `topf.yaml` (may be an `@file` reference or empty) |
-| `.Factory`, `.Platform`, `.SecureBoot` | Cluster-level settings (if set) |
-| `.Data.<key>` | Global data |
-| `.Nodes` | All configured nodes, including provider nodes; not limited by `--nodes-filter`. Each has the configuration fields of `.Node` |
-| `.Node.Host`, `.Node.Role`, `.Node.IP`, `.Node.Classes`, `.Node.Data.<key>` | Node configuration |
-| `.Node.TalosVersion`, `.Node.SchematicID`, `.Node.Factory`, `.Node.Platform`, `.Node.SecureBoot` | Per-node overrides as written in `topf.yaml` (empty if not set) |
-| `.Node.ResolvedSchematicID` | Effective schematic ID (node → cluster → default, `@file` resolved). Empty in schematic templates |
-| `.Node.RuntimeData.TalosVersion` | Talos version reported by the **live node** (no `v` prefix; empty when rendering offline or before the node was contacted) |
-| `.Node.RuntimeData.SchematicID` | Schematic ID reported by the live node |
-| `.Node.RuntimeData.Stage` | Machine stage reported by the live node (`booting`, `installing`, `maintenance`, `running`, `rebooting`, `shutting down`, `resetting`, `upgrading`) |
-
-Runtime data is collected from live nodes by `apply`, `upgrade`, `reset`, and `render --online`. When rendering offline (`render` without `--online`), all runtime fields are empty.
-
-### Template Functions
-
-In addition to the [built-in Go template functions](https://pkg.go.dev/text/template#hdr-Functions), the functions of sprout's [`all` registry group](https://docs.atom.codes/sprout/groups/all) are available, with the [`regex`](https://docs.atom.codes/sprout/registries/regex) registry in place of `regexp`.
-
-A few commonly used functions:
-
-| Function | Description |
-| ---------- | ------------- |
-| `env "VAR"` | Value of the environment variable `VAR`, or an empty string if unset |
-| `default "x" .Val` | `.Val`, or `"x"` if `.Val` is empty |
-| `toYAML`, `toJSON` | Serialize a value |
-| `indent N`, `nindent N` | Indent every line by `N` spaces; `nindent` adds a leading newline |
-| `base64Encode`, `base64Decode` | Base64 encode / decode |
-| `semverCompare "<constraint>" <version>` | [Semver constraint comparison](https://docs.atom.codes/sprout/registries/semver); use a prerelease floor like `">= 1.14.0-0"` to also match RCs |
-
-### Examples
-
-Use per-node data in a patch:
+Patches can also remove something from the configuration with `$patch: delete`, either a whole document or a single field. For example, to use another CNI than Flannel:
 
 ```yaml
-machine:
-  kubelet:
-    extraArgs:
-      provider-id: {{ .Node.Data.uuid }}
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
 ```
 
-Render a map from `data:` as node labels:
+Or to remove a label that Talos sets on control-plane nodes by default:
 
 ```yaml
 apiVersion: v1alpha1
 kind: KubeNodeConfig
-labels: {{ get "labels" .Node.Data | default dict | toYAML | nindent 2 }}
+labels:
+  node.kubernetes.io/exclude-from-external-load-balancers:
+    $patch: delete
 ```
 
-Add all control-plane hosts as certificate SANs:
+See the [Talos documentation](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching#patch-machine-configuration-using-strategic-merge-patches) for details.
+
+## Common Patches
+
+### Install disk
+
+For example `all/00-installation.yaml`:
 
 ```yaml
-machine:
-  certSANs:
-{{- range .Nodes }}
-{{- if eq .Role "control-plane" }}
-    - {{ .Host }}
-{{- end }}
-{{- end }}
-```
-
-Use the `env` function in a multi-document template to conditionally configure a registry mirror:
-
-```yaml
-{{ if env "REGISTRY_MIRROR" -}}
-apiVersion: v1alpha1
-kind: RegistryMirrorConfig
-name: ghcr.io
-endpoints:
-  - url: {{ env "REGISTRY_MIRROR" }}
-{{- end }}
-```
-
-Branch on the node's **running** Talos version — useful for mixed-version clusters during the Talos 1.13 → 1.14 transition, where the install disk is configured via `UnattendedInstallConfig` on >= 1.14 and via the deprecated `.machine.install` on older nodes:
-
-```yaml
-{{ if semverCompare ">= 1.14.0-0" .Node.RuntimeData.TalosVersion -}}
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 provisioning:
   diskSelector:
     match: disk.dev_path == "/dev/vda"
   wipe: false
-{{ else -}}
-machine:
-  install:
-    disk: /dev/vda
-{{ end -}}
 ```
 
-> **Note:** `UnattendedInstallConfig` and `.machine.install` are mutually exclusive — Talos >= 1.14 rejects a config containing both, and `.machine.install` is deprecated. Branching templates like the one above are the recommended way to express the install disk while a cluster straddles versions.
+### Hostname
+
+By default, Talos generates hostnames automatically (e.g. `talos-XXX-XXX`). The `host` value in `topf.yaml` is used by TOPF for display, logging, and node selection — it is **not** automatically applied as the Talos hostname.
+
+To use the configured `host` value as the hostname, add a `HostnameConfig` patch. Create `all/01-hostname.yaml.tpl`:
+
+```yaml
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: {{ .Node.Host }}
+```
