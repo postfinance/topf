@@ -129,7 +129,7 @@ Checks the health of the cluster after each changed node, e.g. that your storage
 - `<nodeName>` is the `host` of the node that was just changed
 - Exit code `0` continues with the next node. Retries and timeouts are up to the binary
 
-It runs once the node is stable and, for `topf upgrade`, uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage`, `--skip-post-apply-checks` or `--skip-healthcheck-provider`, or when applying to a new cluster (all nodes in maintenance mode).
+It runs once the node is stable and, for `topf upgrade`, uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-healthcheck-provider`, or when applying to a new cluster (all nodes in maintenance mode).
 
 With `--max-parallel` greater than 1, other workers may be changing while the check runs. Keep the default of 1 if your check has to protect storage replicas.
 
