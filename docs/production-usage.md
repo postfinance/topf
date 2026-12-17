@@ -30,14 +30,21 @@ The runner needs:
 
 Secrets are [redacted](secrets.md#redaction) in the job log. For `talosctl` or `kubectl` in a job, create short-lived configs with `topf talosconfig --validity 1h` and `topf kubeconfig --validity 1h`, and don't keep them as artifacts.
 
-## Example: PostFinance
+## Tips
 
-At PostFinance, TOPF runs in GitLab CI with:
+### Keep generated files out of Git
 
-- A [nodes provider](providers.md#nodes-provider) that reads the nodes from Terraform
-- A [secrets provider](providers.md#secrets-provider) that keeps the secrets bundle in HashiCorp Vault
-- Per-cluster `topf.yaml` files without any nodes, but with a lot of `data` for cluster-specific settings, which the shared patches use as [templates](templates.md)
-- Shared patches in their own repository. The pipeline clones them into `patchesDir`, at the version set in `data`, so a change is rolled out cluster by cluster:
+Commit `secrets.yaml` only [encrypted](secrets.md), and never commit generated configs. A `.gitignore` like the one of the [example cluster](https://github.com/postfinance/topf/tree/main/example):
+
+```gitignore
+output/
+kubeconfig
+talosconfig
+```
+
+### Share patches between clusters
+
+Keep shared patches in their own repository, and let the pipeline clone them into `patchesDir`, at a version set per cluster in `data`. A change of the shared patches is then rolled out cluster by cluster:
 
 ```yaml
 # topf.yaml
@@ -57,3 +64,5 @@ git clone --branch "$(yq '.data.configSource.ref' topf.yaml)" \
   "https://$(yq '.data.configSource.repo' topf.yaml)" config
 topf apply --confirm=false
 ```
+
+Add `config/` to the `.gitignore` as well.
