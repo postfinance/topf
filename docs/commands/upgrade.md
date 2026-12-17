@@ -20,7 +20,7 @@ The `upgrade` command upgrades Talos on each node to its configured [version and
 | `--stage-label` | - | Kubernetes node label to set after staging (`key=value`). Can be repeated |
 | `--stage-annotation` | - | Kubernetes node annotation to set after staging (`key=value`). Can be repeated |
 | `--stage-taint` | - | Kubernetes node taint to set after staging (`key[=value]:Effect`). Can be repeated |
-| `--force` | `false` | Skip the etcd health check. Only for nodes running Talos 1.12 and older |
+| `--force` | `false` | Skip the etcd health check before upgrading a control-plane node. It has no effect on Talos 1.13 and newer |
 | `--progress` | `AUTO` | `AUTO` shows a progress display when stderr is a terminal and nodes are upgraded one at a time, `PLAIN` always logs |
 | [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag) |
 
