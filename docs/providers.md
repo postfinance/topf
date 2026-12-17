@@ -169,3 +169,35 @@ until healthy; do
   sleep "${INTERVAL:-15}"
 done
 ```
+
+### Example: Prometheus alerts
+
+Waits up to 30 minutes until no alerts with the label `severity: critical` are firing. Your alert rules already know what healthy means for your workloads. Requires `curl` and `jq`, and Prometheus reachable at `PROMETHEUS_URL`.
+
+```bash
+#!/usr/bin/env bash
+# called as: prometheus.sh healthcheck <clusterName> <nodeName>
+# waits until no critical alerts are firing
+set -euo pipefail
+
+: "${PROMETHEUS_URL:?set PROMETHEUS_URL, e.g. https://prometheus.example.com}"
+
+firing() {
+  curl -fsS --max-time 10 "$PROMETHEUS_URL/api/v1/alerts" | jq -r '
+    .data.alerts[]
+    | select(.state == "firing" and .labels.severity == "critical")
+    | .labels.alertname'
+}
+
+# errors when querying Prometheus count as unhealthy
+deadline=$((SECONDS + ${TIMEOUT:-1800}))
+until alerts=$(firing) && [[ -z $alerts ]]; do
+  if ((SECONDS >= deadline)); then
+    echo "critical alerts still firing: ${alerts:-unknown, query failed}" >&2
+    exit 1
+  fi
+  sleep "${INTERVAL:-15}"
+done
+```
+
+Many alerts only fire after some minutes, set with `for` in the rule. To catch them, wait before the first check, e.g. with a `sleep` at the start of the script.
