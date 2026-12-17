@@ -5,8 +5,10 @@ package topf
 
 import (
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -158,4 +160,40 @@ func TestFilesystemSecretsPutSymlink(t *testing.T) {
 			t.Errorf("expected %s to remain a symlink, mode %v", link, info.Mode())
 		}
 	})
+}
+
+// TestFilesystemSecretsPutFromOtherDir checks that a new bundle is encrypted
+// with the .sops.yaml next to it, even when topf runs from another directory.
+func TestFilesystemSecretsPutFromOtherDir(t *testing.T) {
+	out, err := exec.Command("age-keygen").CombinedOutput()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	var publicKey string
+
+	for line := range strings.SplitSeq(string(out), "\n") {
+		if after, ok := strings.CutPrefix(line, "# public key: "); ok {
+			publicKey = after
+		}
+	}
+
+	dir := t.TempDir()
+	rules := "creation_rules:\n  - path_regex: ^secrets\\.yaml$\n    age: " + publicKey + "\n"
+
+	if err := os.WriteFile(filepath.Join(dir, ".sops.yaml"), []byte(rules), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Chdir(t.TempDir())
+
+	path := filepath.Join(dir, "secrets.yaml")
+	if err := (&filesystemSecrets{path: path}).Put("test", []byte(testBundle)); err != nil {
+		t.Fatalf("Put() error: %v", err)
+	}
+
+	got := readFile(t, path)
+	if strings.Contains(got, "plaintext-secret") || !strings.Contains(got, "sops:") {
+		t.Errorf("secrets file is not encrypted:\n%s", got)
+	}
 }
