@@ -8,11 +8,11 @@
 | ----------------------- | ---------------------------------- | ----------------------------------- |
 | Config file             | `talconfig.yaml`                   | `topf.yaml`                         |
 | Patches                 | Inline in config or separate files | Separate files in `all/`, `<role>/`, `class/<class>/`, `node/<host>/` |
-| Patch format            | Strategic merge + JSON patches (RFC 6902) | Strategic merge only (with `$patch: delete` support). JSON patches are [deprecated since Talos v1.12](https://www.talos.dev/v1.12/talos-guides/configuration/patching/#json-patches) and incompatible with multi-document configs |
+| Patch format            | Strategic merge + JSON patches (RFC 6902) | [Strategic merge](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching) only, with `$patch: delete`. Talos doesn't support JSON patches for multi-document configs |
 | Templating              | envsubst                           | [Go templates](templates.md) with conditionals, loops and per-node data |
-| Secrets                 | `talenv.sops.yaml` + envsubst      | SOPS-encrypted fields directly in `topf.yaml`, or [vals](https://github.com/helmfile/vals) references (`ref+<provider>://`) |
-| Apply / Upgrade / Reset | Via `talosctl`                     | Built-in                            |
-| Node filtering          | No                                 | Yes (`--nodes-filter`)              |
+| Secrets                 | `talsecret.sops.yaml`, plus `talenv.sops.yaml` + envsubst for values | SOPS-encrypted fields directly in `topf.yaml`, or [vals](https://github.com/helmfile/vals) references (`ref+<provider>://`) |
+| Apply / Upgrade / Reset | Generates `talosctl` commands (`gencommand`) | Built-in                            |
+| Node filtering          | One node (`--node`)                | Regular expression (`--nodes-filter`) |
 
 ## Migration
 
@@ -27,7 +27,7 @@ Translate your `talconfig.yaml` node definitions into `topf.yaml`:
 ```yaml
 clusterName: mycluster
 endpoint: https://192.168.1.100:6443
-kubernetesVersion: v1.32.8
+kubernetesVersion: v1.36.7
 nodes:
   - hostname: node-01
     ipAddress: 192.168.1.1
@@ -48,7 +48,7 @@ nodes:
 ```yaml
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
-kubernetesVersion: v1.32.8
+kubernetesVersion: 1.36.7
 nodes:
   - host: node-01
     ip: 192.168.1.1
@@ -58,7 +58,7 @@ nodes:
     role: worker
 ```
 
-Note that node-specific config like `installDisk`, `networkInterfaces`, and `vip` moves into patch files (see below).
+Node-specific config like `installDisk`, `networkInterfaces` and `vip` moves into [patches](configuration-model.md), see below.
 
 ### Step 2: Extract patches into files
 
@@ -70,8 +70,6 @@ Inline patches from `talconfig.yaml` become separate files.
 patches:
   - |-
     cluster:
-      proxy:
-        disabled: true
       discovery:
         enabled: true
 controlPlane:
@@ -94,8 +92,6 @@ Each file is a standalone YAML document:
 ```yaml
 # all/01-cluster-config.yaml
 cluster:
-  proxy:
-    disabled: true
   discovery:
     enabled: true
 ```
@@ -156,7 +152,12 @@ No separate secrets file needed — sensitive values can live directly in `topf.
 
 ### Step 5: Migrate secrets
 
-Move your existing Talos secrets bundle `talsecret.sops.yaml` to `secrets.yaml`. It is compatible with TOPF. Simply keep it in the same directory.
+Your Talos secrets bundle `talsecret.sops.yaml` works as it is. Point `secretsPath` to it, or rename it to `secrets.yaml` and update the path in `.sops.yaml`:
+
+```yaml
+# topf.yaml
+secretsPath: talsecret.sops.yaml
+```
 
 ### Step 6: Apply
 
@@ -168,10 +169,11 @@ talhelper genconfig
 talosctl apply-config --nodes 192.168.1.1 --file clusterconfig/mycluster-node-01.yaml
 
 # After (TOPF)
+topf apply --dry-run
 topf apply
 ```
 
-TOPF handles config generation and apply in a single step.
+The dry run shows the difference to the config the nodes run now. Until it's empty, or shows only changes you expect, adjust `topf.yaml` and the patches.
 
 ### Real-world example
 
