@@ -53,7 +53,7 @@ With vals, `secrets.yaml` only contains a reference to the bundle. For example w
 1. Replace the content of `secrets.yaml` with the reference:
 
     ```yaml
-    ref+vault://secret/data/mycluster#/bundle
+    ref+vault://secret/mycluster#/bundle
     ```
 
 TOPF only reads the reference. To also let it store the generated bundle, use a [secrets provider](providers.md#secrets-provider).
@@ -95,7 +95,7 @@ This also works for `topf.yaml`, but not for [templates](templates.md) (`.tpl`).
 Replace the secret with a reference to where it is stored. The `vals` binary must be installed:
 
 ```yaml
-password: ref+vault://secret/data/registry#/password
+password: ref+vault://secret/registry#/password
 ```
 
 This works in `topf.yaml`, patches, templates and the output of a [nodes provider](providers.md#nodes-provider). See the [vals documentation](https://github.com/helmfile/vals#supported-backends) for all supported stores.
@@ -103,7 +103,7 @@ This works in `topf.yaml`, patches, templates and the output of a [nodes provide
 In a template, the reference can depend on the node, as templates are rendered first:
 
 ```yaml
-password: ref+vault://secret/data/{{ .Node.Host }}#/password
+password: ref+vault://secret/{{ .Node.Host }}#/password
 ```
 
 ## Redaction
