@@ -4,12 +4,15 @@
 package topf
 
 import (
+	"errors"
 	"strings"
 	"testing"
 
 	"github.com/postfinance/topf/internal/tmpl"
 	"github.com/postfinance/topf/pkg/config"
+	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/siderolabs/talos/pkg/machinery/version"
+	"go.yaml.in/yaml/v4"
 )
 
 func TestNodeTalosVersion(t *testing.T) {
@@ -38,5 +41,32 @@ func TestNodeTalosVersion(t *testing.T) {
 				t.Errorf("TalosVersion() = %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestNodeMarshalYAML(t *testing.T) {
+	n := &Node{
+		Node:          &config.Node{Host: "worker-1", Role: config.RoleWorker, TalosVersion: "1.14.7"},
+		MachineStatus: runtime.MachineStatusSpec{Stage: runtime.MachineStageRunning},
+		runtimeData:   tmpl.RuntimeData{TalosVersion: "1.13.13", SchematicID: "abc"},
+		Error:         errors.New("boom"),
+	}
+
+	got, err := yaml.Marshal(n)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for _, want := range []string{
+		"talosVersion: 1.14.7",
+		"machineStatus:\n",
+		"stage: running",
+		"runningSchematicId: abc",
+		"runningTalosVersion: 1.13.13",
+		"error: boom",
+	} {
+		if !strings.Contains(string(got), want) {
+			t.Errorf("missing %q in:\n%s", want, got)
+		}
 	}
 }

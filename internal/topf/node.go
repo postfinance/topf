@@ -90,19 +90,21 @@ func (n *Node) InstallerImage() string {
 	return fmt.Sprintf("%s/%s/%s:v%s", factory, installer, schematic, talosVersion)
 }
 
-// MarshalYAML implements custom YAML marshalling to properly serialize the Error field
+// MarshalYAML implements custom YAML marshalling for topf nodes -o yaml. The
+// keys are camelCase like the node fields; the running* keys hold what the
+// node reports, as opposed to the configured node.talosVersion/schematicId.
 func (n *Node) MarshalYAML() (any, error) {
 	aux := &struct {
-		Node          *config.Node              `yaml:"node"`
-		MachineStatus runtime.MachineStatusSpec `yaml:"machinestatus"`
-		Schematic     string                    `yaml:"schematic"`
-		TalosVersion  string                    `yaml:"talosversion"`
-		Error         string                    `yaml:"error,omitempty"`
+		Node                *config.Node              `yaml:"node"`
+		MachineStatus       runtime.MachineStatusSpec `yaml:"machineStatus"`
+		RunningSchematicID  string                    `yaml:"runningSchematicId"`
+		RunningTalosVersion string                    `yaml:"runningTalosVersion"`
+		Error               string                    `yaml:"error,omitempty"`
 	}{
-		Node:          n.Node,
-		MachineStatus: n.MachineStatus,
-		Schematic:     n.runtimeData.SchematicID,
-		TalosVersion:  n.runtimeData.TalosVersion,
+		Node:                n.Node,
+		MachineStatus:       n.MachineStatus,
+		RunningSchematicID:  n.runtimeData.SchematicID,
+		RunningTalosVersion: n.runtimeData.TalosVersion,
 	}
 
 	if n.Error != nil {
