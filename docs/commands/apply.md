@@ -1,23 +1,23 @@
 # Apply Command
 
-The `apply` command applies the configuration to all nodes, one after the other. It is used for new clusters as well as for changes to running ones.
+The `apply` command applies the configuration to all nodes: the control-plane nodes one after the other, then the worker nodes. It is used for new clusters as well as for changes to running ones.
 
 ## Flags
 
 | Flag                       | Default | Description                                                        |
 | -------------------------- | ------- | ------------------------------------------------------------------ |
 | `--dry-run`                | `false` | Only show changes without actually applying them                   |
-| `--mode`                   | `auto`  | Apply mode: `auto`, `reboot`, `no-reboot`, `staged`, `try`        |
+| `--mode`                   | `auto`  | How to apply the changes, see [Modes](#modes)                      |
 | `--auto-bootstrap`         | `false` | Automatically bootstrap ETCD after applying configurations         |
 | `--skip-problematic-nodes` | `false` | Continue with healthy nodes if some fail pre-flight checks         |
 | `--skip-post-apply-checks` | `false` | Skip the post-apply stabilization check and the healthcheck provider after applying configs |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider) |
 | `--stabilization-duration` | `5s` | How long a node must stay ready after applying before it is considered stable |
 | `--allow-not-ready`        | `false` | Allow applying to nodes that are not ready (have unmet conditions) |
-| `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`); control-plane nodes are always applied to one at a time |
+| `--max-parallel`           | `1`     | Number of worker nodes to apply to concurrently, as an integer (e.g. `5`) or a percentage of the total node count (e.g. `25%`). Control-plane nodes are always applied to one at a time. Above `1` it requires `--confirm=false` |
 | `--colored`                | `auto`  | Colorize the reported diff: `auto` (color when stdout is a terminal, honoring `NO_COLOR`), `always`, `never` |
 | [`--nodes-filter`](global-flags.md) | - | Regex pattern to filter which nodes to operate on (global flag)    |
-| [`--redact`](../secrets.md#redaction) | `true` | Redact Talos secrets, private keys, SOPS-encrypted values, and vals-resolved values from output (global flag) |
+| [`--redact`](../secrets.md#redaction) | `true` | Redact secrets in the diff (global flag) |
 
 Each flag can also be set as an environment variable: `TOPF_` and the name in uppercase, e.g. `--dry-run` → `TOPF_DRY_RUN`.
 
@@ -27,11 +27,11 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 1. **Pre-flight checks**: every node must be reachable, ready (no unmet conditions, unless `--allow-not-ready` is set) and in the stage `running`, `booting` or `maintenance`. If a node fails, `apply` aborts. With `--skip-problematic-nodes` it continues with the remaining nodes
 1. **Diff** against the running configuration. Unchanged nodes are skipped. With `--dry-run`, `apply` only prints the diff and **exits with code 2** if there are changes
 1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md)) and apply
-1. **Stabilize**: wait until the node is stable, see [below](#stabilization)
-1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured
+1. **Stabilize**: wait until the node is stable, see [below](#stabilization). Only for nodes that changed
+1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured. Only for nodes that changed
 1. **Bootstrap** etcd, if `--auto-bootstrap` is set: calls the bootstrap API of the first control-plane node and retries for up to 10 minutes. This has no effect on a cluster that is already bootstrapped
 
-Steps 3 to 6 are repeated for each node, starting with the control-plane nodes.
+Steps 3 to 6 are repeated for each node, starting with the control-plane nodes. With `--max-parallel`, several worker nodes go through them at the same time.
 
 ### Stabilization
 
@@ -39,37 +39,31 @@ After applying configuration to a node, the command waits until its static pods 
 
 Stabilization and the healthcheck provider are skipped if all nodes are in maintenance mode (fresh install) or with `--skip-post-apply-checks`.
 
+## Modes
+
+The modes are those of Talos, see [Edit Machine Configuration](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/editing-machine-configuration):
+
+- `auto`: apply without a reboot, and reboot only if a change requires it
+- `no-reboot`: apply without a reboot, fail if a change requires one
+- `staged`: apply on the next reboot, the node isn't rebooted
+- `try`: apply, and revert after 1 minute
+- `reboot`: apply and reboot. Only Talos 1.13 and older, Talos 1.14 rejects it
+
 ## Example Usage
 
 ```bash
 # Apply with confirmation (default)
 topf apply
 
-# Apply without confirmation
+# Apply without confirmation, e.g. in a pipeline
 topf apply --confirm=false
 
-# Preview what would be changed (exits with code 2 if changes are detected)
+# Show the changes only (exits with code 2 if there are changes)
 topf apply --dry-run
 
-# Preview without redacting secrets (e.g. for debugging)
-topf apply --dry-run --redact=false
-
-# Apply using a specific mode
-topf apply --mode=staged
-topf apply --mode=no-reboot
-
-# Apply and bootstrap a new cluster
+# Install a new cluster and bootstrap etcd
 topf apply --auto-bootstrap
 
-# Apply only to healthy nodes, skip problematic ones
-topf apply --skip-problematic-nodes
-
-# Apply without waiting for nodes to stabilize
-topf apply --skip-post-apply-checks
-
-# Apply with a custom stabilization duration
-topf apply --stabilization-duration=1m
-
-# Apply to nodes even if they have unmet conditions
-topf apply --allow-not-ready
+# Apply to a quarter of the worker nodes at a time
+topf apply --confirm=false --max-parallel=25%
 ```
