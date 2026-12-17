@@ -1,18 +1,18 @@
 # Secrets Command
 
-The `secrets` command prints the [secrets bundle](../secrets.md#secrets-bundle) of the cluster to stdout. If there is none yet, it generates a new one and stores it in `secrets.yaml` or with the [secrets provider](../providers.md#secrets-provider), so there is no need to redirect the output to a file.
+The `secrets` command prints the [secrets bundle](../secrets.md#secrets-bundle) of the cluster. Useful to back it up, to move it to another [secrets provider](../providers.md#secrets-provider), or to use it with `talosctl gen config --with-secrets`.
+
+If there is no bundle yet, it asks, generates a new one and stores it in `secrets.yaml`, [encrypted with SOPS](../secrets.md#encrypt-the-bundle) if configured, or with the secrets provider. So you don't need to redirect the output to a file. Set [`--confirm=false`](global-flags.md) to generate it without asking, e.g. in a pipeline.
 
 !!! warning
-    The printed bundle is **not redacted**, even when `--redact` is enabled: it contains the actual secrets, so take care when piping or copying the output.
-
-Before generating a new bundle, topf prompts for confirmation. In CI/CD pipelines, use `--confirm=false` to skip the prompt.
+    The output is **not redacted**, even with `--redact`: it contains the private keys and tokens of the cluster.
 
 ## Example Usage
 
 ```bash
-# Load existing secrets, or generate and store a new bundle (prompts first)
+# Print the bundle, or generate and store a new one
 topf secrets
 
-# Generate secrets without confirmation (e.g. in CI)
-topf secrets --confirm=false
+# Generate a new bundle without asking and without printing it
+topf secrets --confirm=false > /dev/null
 ```
