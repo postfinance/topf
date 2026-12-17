@@ -59,7 +59,7 @@ func TestNodeInstallerImageSecureBoot(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			cfg, err := config.Parse([]byte("clusterEndpoint: https://1.2.3.4:6443\n"+tt.cluster+"\nnodes:\n  - host: node1\n    role: worker\n    "+tt.node+"\n"), "/base")
+			cfg, err := config.Parse([]byte("clusterEndpoint: https://1.2.3.4:6443\nkubernetesVersion: 1.36.0\n"+tt.cluster+"\nnodes:\n  - host: node1\n    role: worker\n    "+tt.node+"\n"), "/base")
 			if err != nil {
 				t.Fatal(err)
 			}
