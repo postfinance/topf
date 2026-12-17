@@ -1,33 +1,28 @@
 # Kubeconfig Command
 
-The `kubeconfig` command generates a temporary kubeconfig for cluster access, with full admin access by default.
+The `kubeconfig` command generates a kubeconfig with a new [client certificate](https://kubernetes.io/docs/reference/access-authn-authz/authentication/), signed by the cluster's Kubernetes CA. It doesn't connect to the cluster: the kubeconfig points to `clusterEndpoint`, and its context is called `<user>@<clusterName>`.
 
-## Behavior
+Kubernetes can't revoke client certificates: one stays valid until it expires or the CA changes. By default, it's in the group `system:masters`, which has full admin access and [bypasses RBAC](https://kubernetes.io/docs/concepts/security/rbac-good-practices/). So keep the validity short.
 
-The generated kubeconfig:
+## Flags
 
-- Is valid for **12 hours** (configurable via `--validity`)
-- Uses a client certificate for user `topf` (configurable via `--user`) in group `system:masters` (full admin access, configurable via `--groups`)
-- Is signed by the cluster's Kubernetes CA
-- Context name: `<user>@<cluster-name>`
+| Flag | Default | Description |
+| ---- | ------- | ----------- |
+| `--validity` | `12h` | How long the certificate is valid |
+| `--user` | `topf` | User of the certificate (CN) |
+| `--groups` | `system:masters` | Groups of the certificate (O). Can be repeated |
 
 ## Example Usage
 
 ```bash
-# Output kubeconfig to stdout
-topf kubeconfig
-
-# Save and use immediately
 topf kubeconfig > kubeconfig
 export KUBECONFIG=$(pwd)/kubeconfig
 kubectl get nodes
 ```
 
-## Limited-scope kubeconfigs
+## Limited Access
 
-topf does not create any RBAC objects. To mint a kubeconfig with limited
-access, bind a group (or user) to a role in the cluster, e.g. to the built-in
-`view` ClusterRole:
+TOPF doesn't create any RBAC objects. For a kubeconfig with less access, bind a group to a role in the cluster, e.g. to the [built-in](https://kubernetes.io/docs/reference/access-authn-authz/rbac/) `view` ClusterRole:
 
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
