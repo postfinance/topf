@@ -32,7 +32,7 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 1. **Compare** the configured installer image with the running version and schematic, and only upgrade nodes where one of them differs (see [custom images](../talos-image.md#custom-images))
 1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md))
 1. **Install**: pull the installer image and install the new version
-1. **Drain** the Kubernetes node, if `--drain` is set
+1. **Drain** the Kubernetes node, if `--drain` is set. Skipped for nodes without a kubelet
 1. **Reboot** into the new version
 1. **Stabilize**: wait until the node's static pods run and it stays ready for `--stabilization-duration`
 1. **Uncordon** the Kubernetes node, if it was drained

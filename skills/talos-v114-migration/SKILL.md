@@ -196,11 +196,11 @@ taints:
 Use `$patch: delete` on the specific taint key rather than `taints: {}` (empty
 map) — the former is more precise and survives if other taints are added later.
 
-### `KmsgLogConfig` lacks `extraTags`
+### `KmsgLogConfig` does not replace `machine.logging`
 
-The new `KmsgLogConfig` document only has `name` and `url` — it does not support
-the `extraTags` map that `machine.logging.destinations[].extraTags` provides.
-If you rely on `extraTags`, keep using the v1alpha1 `machine.logging` field.
+`KmsgLogConfig` only sends kernel logs, while `machine.logging.destinations`
+sends the logs of Talos services. Keep using the v1alpha1 `machine.logging` field
+for service logs. `KmsgLogConfig` supports `extraTags` since Talos 1.15.
 
 ### Multi-doc and v1alpha1 equivalents are mutually exclusive
 

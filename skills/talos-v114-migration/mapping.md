@@ -490,13 +490,13 @@ v1alpha1 form:
 
 | v1alpha1 path | Reason |
 |---|---|
-| `machine.logging` | No multi-doc equivalent with `extraTags` parity. `KmsgLogConfig` only has `name` + `url`. |
-| `cluster.etcd` | Not deprecated in v1.14. `cluster.etcd.extraArgs`, `.image`, `.ca`, `.advertisedSubnets`, `.listenSubnets` all remain v1alpha1. |
+| `machine.logging` | No multi-doc equivalent. `KmsgLogConfig` only covers kernel logs, not service logs. |
+| `cluster.etcd` | Not deprecated in v1.14. `cluster.etcd.extraArgs`, `.image`, `.ca`, `.advertisedSubnets`, `.listenSubnets` all remain v1alpha1. **Talos >= 1.15**: must move to `EtcdMemberConfig` (same field names; the CA goes to `EtcdCAConfig`), because the generated config contains these documents and they conflict with `cluster.etcd`. |
 | `machine.features.rbac` | Not deprecated. |
 | `machine.features.diskQuotaSupport` | Not deprecated. |
 | `machine.features.nodeAddressSortAlgorithm` | Not deprecated. |
 | `machine.features.apidCheckExtKeyUsage` | Not deprecated. |
-| `machine.seccompProfiles` | Not deprecated. |
+| `machine.seccompProfiles` | Not deprecated in v1.14. **Talos >= 1.15**: deprecated in favor of `SeccompProfileConfig` (one document per profile), but still works. |
 | `machine.certSANs` | Not deprecated. |
 | `machine.token` | Not deprecated. |
 | `machine.ca` | Not deprecated. |

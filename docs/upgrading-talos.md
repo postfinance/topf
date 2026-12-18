@@ -2,12 +2,12 @@
 
 Upgrade one minor version at a time, and read the [Talos release notes](https://github.com/siderolabs/talos/releases) first. Before upgrading to a new minor version, update TOPF to a release that is [tested](index.md) with it.
 
-Upgrading Talos doesn't upgrade Kubernetes. Check in the [support matrix](https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix) that the new Talos version supports your Kubernetes version, and [upgrade Kubernetes](kubernetes-upgrade.md) first if needed.
+Upgrading Talos doesn't upgrade Kubernetes. Check in the [support matrix](https://docs.siderolabs.com/talos/v1.15/getting-started/support-matrix) that the new Talos version supports your Kubernetes version, and [upgrade Kubernetes](kubernetes-upgrade.md) first if needed.
 
 1. Set the new version in `topf.yaml`:
 
     ```yaml
-    talosVersion: 1.14.7
+    talosVersion: 1.15.0
     ```
 
 1. Check which nodes will be upgraded:
@@ -34,20 +34,29 @@ Changing the [schematic](talos-image.md#schematics), e.g. to add a system extens
 
 ## If the config format changes
 
-Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a [template](templates.md) that checks which version the node is running. For example, Talos 1.14 introduced `UnattendedInstallConfig` for the install disk:
+Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a [template](templates.md) that checks which version the node is running.
+
+### etcd settings on Talos 1.15
+
+Talos 1.15 generates `EtcdCAConfig` and `EtcdMemberConfig` documents for control-plane nodes, and rejects a config that also sets `cluster.etcd`:
+
+```text
+etcd config is already set in v1alpha1 config (.cluster.etcd)
+```
+
+Move the settings to `EtcdMemberConfig`, which has the same fields. Talos 1.14 rejects that document, so check the version while upgrading:
 
 ```yaml
-{{ if semverCompare ">= 1.14.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -}}
+{{ if semverCompare ">= 1.15.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -}}
 apiVersion: v1alpha1
-kind: UnattendedInstallConfig
-provisioning:
-  diskSelector:
-    match: disk.dev_path == "/dev/vda"
-  wipe: false
+kind: EtcdMemberConfig
+advertisedSubnets:
+  - 10.0.0.0/24
 {{- else -}}
-machine:
-  install:
-    disk: /dev/vda
+cluster:
+  etcd:
+    advertisedSubnets:
+      - 10.0.0.0/24
 {{- end }}
 ```
 

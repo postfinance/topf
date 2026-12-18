@@ -151,7 +151,7 @@ func resetNode(ctx context.Context, t topf.Topf, logger *slog.Logger, n *topf.No
 		}
 	}
 
-	_, err = nodeClient.MachineClient.Reset(ctx, &machine.ResetRequest{
+	_, err = nodeClient.MachineService().Reset(ctx, &machine.ResetRequest{
 		Graceful:               opts.Graceful,
 		Reboot:                 opts.Reboot,
 		Mode:                   opts.WipeMode,

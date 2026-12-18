@@ -5,7 +5,7 @@ Upgrade Kubernetes with `talosctl upgrade-k8s`, as described in the Talos guide 
 Before you start:
 
 - Upgrade one minor version at a time, see the Kubernetes [version skew policy](https://kubernetes.io/releases/version-skew-policy/).
-- Check in the [support matrix](https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix) that your Talos version supports the new Kubernetes version.
+- Check in the [support matrix](https://docs.siderolabs.com/talos/v1.15/getting-started/support-matrix) that your Talos version supports the new Kubernetes version.
 - Read the [release notes](https://kubernetes.io/releases/) and the [deprecated API migration guide](https://kubernetes.io/docs/reference/using-api/deprecation-guide/).
 
 ## Steps

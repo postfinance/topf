@@ -16,7 +16,7 @@ The `nodes` command lists the nodes and what they report through the Talos API. 
 | Host | The node's [`host`](../configuration.md#node-fields) |
 | IP | The node's [`ip`](../configuration.md#node-fields), empty if unset |
 | Role | The node's [`role`](../configuration.md#node-fields) |
-| Stage | [Machine stage](https://docs.siderolabs.com/talos/v1.14/reference/api#runtimemachinestage), e.g. `maintenance` or `running`. `unknown` if the node can't be reached |
+| Stage | [Machine stage](https://docs.siderolabs.com/talos/v1.15/reference/api#runtimemachinestage), e.g. `maintenance` or `running`. `unknown` if the node can't be reached |
 | Ready | `✓` or `✗` |
 | Unmet Conditions | Why the node is not ready |
 | Schematic | Running schematic ID |
@@ -30,9 +30,9 @@ $ topf nodes
 +----------------+----------+---------------+-------------+-------+------------------+-------------+---------+-------+
 | HOST           | IP       | ROLE          | STAGE       | READY | UNMET CONDITIONS | SCHEMATIC   | TALOS   | ERROR |
 +----------------+----------+---------------+-------------+-------+------------------+-------------+---------+-------+
-| controlplane-1 | 10.5.0.2 | control-plane | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
-| controlplane-2 | 10.5.0.3 | control-plane | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
-| worker-1       | 10.5.0.4 | worker        | maintenance | ✓     |                  | 37656798... | 1.13.13 |       |
+| controlplane-1 | 10.5.0.2 | control-plane | maintenance | ✓     |                  | 37656798... | 1.14.8  |       |
+| controlplane-2 | 10.5.0.3 | control-plane | maintenance | ✓     |                  | 37656798... | 1.14.8  |       |
+| worker-1       | 10.5.0.4 | worker        | maintenance | ✓     |                  | 37656798... | 1.14.8  |       |
 +----------------+----------+---------------+-------------+-------+------------------+-------------+---------+-------+
 ```
 
@@ -60,7 +60,7 @@ $ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
         ready: true
         unmetConditions: []
   runningSchematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-  runningTalosVersion: 1.13.13
+  runningTalosVersion: 1.14.8
 - node:
     host: worker-1
     ip: 10.5.0.4
@@ -70,7 +70,7 @@ $ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
         - gpu
     data:
         rack: r14
-    talosVersion: 1.14.7
+    talosVersion: 1.15.0
     schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
     factory: factory.talos.dev
     platform: metal
@@ -81,5 +81,5 @@ $ topf nodes --nodes-filter '^(controlplane-2|worker-1)$' -o yaml
         ready: true
         unmetConditions: []
   runningSchematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
-  runningTalosVersion: 1.13.13
+  runningTalosVersion: 1.14.8
 ```

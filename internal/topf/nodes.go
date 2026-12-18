@@ -71,7 +71,7 @@ func (n *Node) collectNodeInfo(ctx context.Context) error {
 		return fmt.Errorf("failed to create client: %w", err)
 	}
 
-	machineStatus, err := safe.StateGetResource(ctx, nodeClient.COSI, runtime.NewMachineStatus())
+	machineStatus, err := safe.StateGetResource(ctx, nodeClient.State(), runtime.NewMachineStatus())
 	if err != nil {
 		return fmt.Errorf("unable to get machine status: %w", err)
 	}
@@ -84,7 +84,7 @@ func (n *Node) collectNodeInfo(ctx context.Context) error {
 	// leak through the masked writer. Only available outside maintenance mode.
 	if n.MachineStatus.Stage != runtime.MachineStageMaintenance {
 		machineConfig, err := safe.StateGet[*configresource.MachineConfig](
-			ctx, nodeClient.COSI,
+			ctx, nodeClient.State(),
 			resource.NewMetadata(configresource.NamespaceName, configresource.MachineConfigType, configresource.ActiveID, resource.VersionUndefined),
 		)
 		if err != nil {
@@ -98,7 +98,7 @@ func (n *Node) collectNodeInfo(ctx context.Context) error {
 		n.t.AddSecretsToMask(collectCurrentConfigSecrets(machineConfig.Provider()))
 	}
 
-	extensions, err := safe.StateListAll[*runtime.ExtensionStatus](ctx, nodeClient.COSI)
+	extensions, err := safe.StateListAll[*runtime.ExtensionStatus](ctx, nodeClient.State())
 	if err != nil {
 		return fmt.Errorf("couldn't list extensions: %w", err)
 	}
@@ -114,7 +114,7 @@ func (n *Node) collectNodeInfo(ctx context.Context) error {
 	}
 
 	// Collect Talos version via COSI client because it is also available on maintenance mode
-	versions, err := safe.StateListAll[*runtime.Version](ctx, nodeClient.COSI)
+	versions, err := safe.StateListAll[*runtime.Version](ctx, nodeClient.State())
 	if err != nil {
 		return fmt.Errorf("couldn't list versions: %w", err)
 	}

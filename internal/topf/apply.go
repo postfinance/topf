@@ -43,7 +43,7 @@ func (n *Node) Apply(ctx context.Context, logger *slog.Logger, dryRun bool, colo
 	logger.Info("dry-run apply")
 
 	// first pass is a dry-run apply
-	response, err := nodeClient.MachineClient.ApplyConfiguration(ctx, &machine.ApplyConfigurationRequest{
+	response, err := nodeClient.MachineService().ApplyConfiguration(ctx, &machine.ApplyConfigurationRequest{
 		Data:   configBytes,
 		DryRun: true,
 		Mode:   mode,
@@ -82,7 +82,7 @@ func (n *Node) Apply(ctx context.Context, logger *slog.Logger, dryRun bool, colo
 	}
 
 	// actually apply config
-	response, err = nodeClient.MachineClient.ApplyConfiguration(ctx, &machine.ApplyConfigurationRequest{
+	response, err = nodeClient.MachineService().ApplyConfiguration(ctx, &machine.ApplyConfigurationRequest{
 		Data: configBytes,
 		Mode: mode,
 	})

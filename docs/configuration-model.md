@@ -1,6 +1,6 @@
 # Patches
 
-The final machine configuration for each node is assembled from a series of configuration documents (patches) which are merged together. This is similar to how `talosctl` applies `--config-patch` flags — each patch is a partial Talos machine configuration that gets strategically merged into the result. See the Talos documentation on [patches](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching) and the [configuration reference](https://docs.siderolabs.com/talos/v1.14/reference/configuration/overview).
+The final machine configuration for each node is assembled from a series of configuration documents (patches) which are merged together. This is similar to how `talosctl` applies `--config-patch` flags — each patch is a partial Talos machine configuration that gets strategically merged into the result. See the Talos documentation on [patches](https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/system-configuration/patching) and the [configuration reference](https://docs.siderolabs.com/talos/v1.15/reference/configuration/overview).
 
 ## Merge Order
 
@@ -65,7 +65,7 @@ labels:
     $patch: delete
 ```
 
-See the [Talos documentation](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching#patch-machine-configuration-using-strategic-merge-patches) for details.
+See the [Talos documentation](https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/system-configuration/patching#patch-machine-configuration-using-strategic-merge-patches) for details.
 
 ## Common Patches
 

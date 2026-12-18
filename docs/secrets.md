@@ -11,9 +11,11 @@ Which way you keep a secret out of Git in plain text depends on what it is:
 
 The Talos secrets bundle contains the private keys, tokens and certificates of the cluster. TOPF generates it the first time it is needed, or when you run [`topf secrets`](commands/secrets.md), and stores it in `secrets.yaml` next to `topf.yaml`. Use `secretsPath` to change the path, or a [secrets provider](providers.md#secrets-provider) to store it somewhere else.
 
+New bundles get the key types of the Talos version TOPF is built with, whatever `talosVersion` says: since Talos 1.15, the CAs use ECDSA P-384. Existing bundles are not changed.
+
 TOPF encrypts the file if SOPS is installed and a rule in `.sops.yaml` matches it. Otherwise it is stored in **plain text** and TOPF logs a warning. If the encryption fails, e.g. because of a wrong key, TOPF stops and doesn't write the file.
 
-To take over an existing Talos cluster, create the bundle from the machine config of one of its control-plane nodes with [`talosctl gen secrets`](https://docs.siderolabs.com/talos/v1.14/reference/cli#talosctl-gen-secrets) instead, and encrypt it or store it with the secrets provider:
+To take over an existing Talos cluster, create the bundle from the machine config of one of its control-plane nodes with [`talosctl gen secrets`](https://docs.siderolabs.com/talos/v1.15/reference/cli#talosctl-gen-secrets) instead, and encrypt it or store it with the secrets provider:
 
 ```bash
 talosctl -n <control-plane-node> get machineconfig -o jsonpath='{.spec}' > controlplane.yaml
@@ -52,9 +54,10 @@ Keep the key out of Git and make a backup: without it, you can't decrypt the sec
 
 With vals, `secrets.yaml` only contains a reference to the bundle. For example with Vault:
 
-1. Generate the bundle with [`topf secrets`](commands/secrets.md) and store it in Vault:
+1. Generate the bundle with [`talosctl gen secrets`](https://docs.siderolabs.com/talos/v1.15/reference/cli#talosctl-gen-secrets) and store it in Vault:
 
     ```bash
+    talosctl gen secrets -o secrets.yaml
     vault kv put -mount=secret mycluster bundle=@secrets.yaml
     ```
 
@@ -63,8 +66,6 @@ With vals, `secrets.yaml` only contains a reference to the bundle. For example w
     ```yaml
     ref+vault://secret/mycluster#/bundle
     ```
-
-TOPF only reads the reference. To also let it store the generated bundle, use a [secrets provider](providers.md#secrets-provider).
 
 ## Secrets in Your Configuration
 
@@ -80,13 +81,14 @@ password: my-password
 
 ### With SOPS
 
-Add a rule to `.sops.yaml`, below the one for `secrets.yaml`. With `encrypted_regex`, only the listed fields are encrypted and the rest stays readable:
+Add a rule to `.sops.yaml`, below the one for `secrets.yaml`. With `encrypted_regex`, only the listed fields are encrypted and the rest stays readable. With `mac_only_encrypted`, the rest can also be edited without `sops`: otherwise SOPS checks the whole file and refuses to decrypt it after such a change:
 
 ```yaml
 creation_rules:
   - path_regex: secrets\.yaml$
     age: <your age public key>
   - encrypted_regex: ^(password|token)$
+    mac_only_encrypted: true
     age: <your age public key>
 ```
 
@@ -96,7 +98,7 @@ Then encrypt the file. TOPF decrypts it automatically:
 sops encrypt --in-place all/10-registry-auth.yaml
 ```
 
-This also works for `topf.yaml`, but not for [templates](templates.md) (`.tpl`). To use a secret in a template, add it to `data` in `topf.yaml` and encrypt it there.
+This also works for `topf.yaml`, but not for [templates](templates.md) (`.tpl`). To use a secret in a template, add it to `data` in `topf.yaml` and encrypt it there, or use [vals](#with-vals).
 
 ### With vals
 
@@ -108,10 +110,22 @@ password: ref+vault://secret/registry#/password
 
 This works in `topf.yaml`, patches, templates and the output of a [nodes provider](providers.md#nodes-provider). See the [vals documentation](https://github.com/helmfile/vals#supported-backends) for all supported stores.
 
-In a template, the reference can depend on the node, as templates are rendered first:
+In a template, the reference can use template fields, e.g. to read a different secret for each node. TOPF renders the template first and resolves the reference afterwards. For example, a [WireGuard](https://docs.siderolabs.com/talos/v1.15/reference/configuration/network/wireguardconfig) interface with the private key of each node stored in Vault under `secret/wireguard/<host>`:
 
 ```yaml
-password: ref+vault://secret/{{ .Node.Host }}#/password
+# all/wireguard.yaml.tpl
+apiVersion: v1alpha1
+kind: WireguardConfig
+name: wg0
+privateKey: ref+vault://secret/wireguard/{{ .Node.Host }}#/privateKey
+listenPort: 51820
+addresses:
+  - address: {{ .Node.Data.wireguardAddress }}
+peers:
+  - publicKey: 735jkJdcVDninU5PzLJ/S+bfN6Q3QOk6svWrVLMJQAk=
+    endpoint: vpn.example.com:51820
+    allowedIPs:
+      - 10.10.0.0/24
 ```
 
 ## Redaction

@@ -115,4 +115,4 @@ A few commonly used functions:
 | `toYAML`, `toJSON` | Serialize a value |
 | `indent N`, `nindent N` | Indent every line by `N` spaces; `nindent` adds a leading newline |
 | `base64Encode`, `base64Decode` | Base64 encode / decode |
-| `semverCompare "<constraint>" <version>` | [Semver constraint comparison](https://docs.atom.codes/sprout/registries/semver); use a prerelease floor like `">= 1.14.0-0"` to also match RCs |
+| `semverCompare "<constraint>" <version>` | [Semver constraint comparison](https://docs.atom.codes/sprout/registries/semver); use a prerelease floor like `">= 1.15.0-0"` to also match RCs |
