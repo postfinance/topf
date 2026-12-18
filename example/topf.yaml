@@ -1,8 +1,8 @@
 clusterName: my-cluster
 # the virtual IP from control-plane/01-vip.yaml
 clusterEndpoint: https://192.168.122.100:6443
-kubernetesVersion: 1.37.1
-talosVersion: 1.14.7
+kubernetesVersion: 1.38.0
+talosVersion: 1.15.0
 schematicId: "@schematic.yaml.tpl"
 
 # available in templates as .Data

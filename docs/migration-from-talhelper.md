@@ -27,7 +27,7 @@ Translate your `talconfig.yaml` node definitions into `topf.yaml`:
 ```yaml
 clusterName: mycluster
 endpoint: https://192.168.1.100:6443
-kubernetesVersion: v1.36.7
+kubernetesVersion: v1.38.0
 nodes:
   - hostname: node-01
     ipAddress: 192.168.1.1
@@ -48,7 +48,7 @@ nodes:
 ```yaml
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
-kubernetesVersion: 1.36.7
+kubernetesVersion: 1.38.0
 nodes:
   - host: node-01
     ip: 192.168.1.1

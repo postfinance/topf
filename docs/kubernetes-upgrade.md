@@ -19,19 +19,19 @@ Before you start:
 1. Check what will be upgraded. `-n` takes the IP of one control-plane node, but all nodes are upgraded:
 
     ```bash
-    talosctl --talosconfig talosconfig -n 192.168.1.100 upgrade-k8s --to 1.37.1 --dry-run
+    talosctl --talosconfig talosconfig -n 192.168.1.100 upgrade-k8s --to 1.38.0 --dry-run
     ```
 
 1. Upgrade:
 
     ```bash
-    talosctl --talosconfig talosconfig -n 192.168.1.100 upgrade-k8s --to 1.37.1
+    talosctl --talosconfig talosconfig -n 192.168.1.100 upgrade-k8s --to 1.38.0
     ```
 
 1. Set the new version in `topf.yaml`:
 
     ```yaml
-    kubernetesVersion: 1.37.1
+    kubernetesVersion: 1.38.0
     ```
 
     `talosctl upgrade-k8s` changes the machine config of the nodes. Without this step, the next `topf apply` sets the old version again and downgrades Kubernetes.
