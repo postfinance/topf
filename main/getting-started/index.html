@@ -686,7 +686,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    How To
   
 
     
@@ -702,7 +702,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    How To
   
 
           </label>
@@ -779,6 +779,62 @@
     
   
     Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nodes-without-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodes Without Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../containers-and-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers & VMs
   
 
     
@@ -1455,11 +1511,11 @@
 <p>To encrypt <a href="../secrets/">secrets</a> or load them from an external store, you also need <a href="https://github.com/getsops/sops">SOPS</a> or <a href="https://github.com/helmfile/vals">vals</a>.</p>
 <h2 id="quickstart">Quickstart</h2>
 <h3 id="1-describe-the-cluster">1. Describe the cluster</h3>
-<p><a href="https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started">Boot at least one machine</a> with the Talos ISO, so that it waits in maintenance mode. Create a new folder for your cluster with a <a href="../configuration/"><code>topf.yaml</code></a> file:</p>
+<p><a href="https://docs.siderolabs.com/talos/v1.15/getting-started/getting-started">Boot at least one machine</a> with the Talos ISO, so that it waits in maintenance mode. Create a new folder for your cluster with a <a href="../configuration/"><code>topf.yaml</code></a> file:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.37.1</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nt">nodes</span><span class="p">:</span>
 <a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
@@ -1469,7 +1525,7 @@
 <p>With a single control-plane node, <code>clusterEndpoint</code> is the address of that node. With several, use a virtual IP or a load balancer in front of them, as it is tedious to change later.</p>
 <p>See <a href="../talos-image/">Talos Version &amp; Image</a> to add system extensions.</p>
 <h3 id="2-add-a-patch">2. Add a patch</h3>
-<p><a href="../configuration-model/">Patches</a> are small pieces of Talos machine configuration. Those in <code>all/</code> apply to every node. The Talos documentation lists <a href="https://docs.siderolabs.com/talos/v1.14/reference/configuration/overview">everything you can configure</a>.</p>
+<p><a href="../configuration-model/">Patches</a> are small pieces of Talos machine configuration. Those in <code>all/</code> apply to every node. The Talos documentation lists <a href="https://docs.siderolabs.com/talos/v1.15/reference/configuration/overview">everything you can configure</a>.</p>
 <p>Set the <a href="../configuration-model/#install-disk">install disk</a> in <code>all/00-installation.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>

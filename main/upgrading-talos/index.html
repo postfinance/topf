@@ -558,7 +558,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    How To
   
 
     
@@ -574,7 +574,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    How To
   
 
           </label>
@@ -655,6 +655,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="If the config format changes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#etcd-settings-on-talos-115" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        etcd settings on Talos 1.15
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -731,6 +748,62 @@
     
   
     Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nodes-without-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodes Without Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../containers-and-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers & VMs
   
 
     
@@ -1286,6 +1359,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="If the config format changes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#etcd-settings-on-talos-115" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        etcd settings on Talos 1.15
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1332,11 +1422,11 @@
 
 <h1 id="upgrade-talos">Upgrade Talos</h1>
 <p>Upgrade one minor version at a time, and read the <a href="https://github.com/siderolabs/talos/releases">Talos release notes</a> first. Before upgrading to a new minor version, update TOPF to a release that is <a href="../">tested</a> with it.</p>
-<p>Upgrading Talos doesn't upgrade Kubernetes. Check in the <a href="https://docs.siderolabs.com/talos/v1.14/getting-started/support-matrix">support matrix</a> that the new Talos version supports your Kubernetes version, and <a href="../kubernetes-upgrade/">upgrade Kubernetes</a> first if needed.</p>
+<p>Upgrading Talos doesn't upgrade Kubernetes. Check in the <a href="https://docs.siderolabs.com/talos/v1.15/getting-started/support-matrix">support matrix</a> that the new Talos version supports your Kubernetes version, and <a href="../kubernetes-upgrade/">upgrade Kubernetes</a> first if needed.</p>
 <ol>
 <li>
 <p>Set the new version in <code>topf.yaml</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
 </code></pre></div>
 </li>
 <li>
@@ -1358,19 +1448,23 @@
 </ol>
 <p>Changing the <a href="../talos-image/#schematics">schematic</a>, e.g. to add a system extension, works the same way.</p>
 <h2 id="if-the-config-format-changes">If the config format changes</h2>
-<p>Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a <a href="../templates/">template</a> that checks which version the node is running. For example, Talos 1.14 introduced <code>UnattendedInstallConfig</code> for the install disk:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if semverCompare "&gt;= 1.14.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -</span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="nt">provisioning</span><span class="p">:</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">  </span><span class="nt">diskSelector</span><span class="p">:</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p p-Indicator">{{</span><span class="nv">- else -</span><span class="p p-Indicator">}}</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="nt">machine</span><span class="p">:</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="w">  </span><span class="nt">install</span><span class="p">:</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="w">    </span><span class="nt">disk</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/dev/vda</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
+<p>Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a <a href="../templates/">template</a> that checks which version the node is running.</p>
+<h3 id="etcd-settings-on-talos-115">etcd settings on Talos 1.15</h3>
+<p>Talos 1.15 generates <code>EtcdCAConfig</code> and <code>EtcdMemberConfig</code> documents for control-plane nodes, and rejects a config that also sets <code>cluster.etcd</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>etcd config is already set in v1alpha1 config (.cluster.etcd)
+</code></pre></div>
+<p>Move the settings to <code>EtcdMemberConfig</code>, which has the same fields. Talos 1.14 rejects that document, so check the version while upgrading:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if semverCompare "&gt;= 1.15.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">EtcdMemberConfig</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nt">advertisedSubnets</span><span class="p">:</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.0.0/24</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p p-Indicator">{{</span><span class="nv">- else -</span><span class="p p-Indicator">}}</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a><span class="nt">cluster</span><span class="p">:</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a><span class="w">  </span><span class="nt">etcd</span><span class="p">:</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="w">    </span><span class="nt">advertisedSubnets</span><span class="p">:</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.0.0/24</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 </code></pre></div>
 <p>Don't check <code>.TalosVersion</code> alone: that's the new version from <code>topf.yaml</code>, even for nodes that aren't upgraded yet. It's only the fallback for <code>topf render</code>, which doesn't connect to the nodes.</p>
 <p>Once all nodes are upgraded, you can remove the old format.</p>

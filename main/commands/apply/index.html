@@ -556,7 +556,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    How To
   
 
     
@@ -572,7 +572,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    How To
   
 
           </label>
@@ -649,6 +649,62 @@
     
   
     Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../nodes-without-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodes Without Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../containers-and-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers & VMs
   
 
     
@@ -1411,7 +1467,7 @@
 <tr>
 <td><code>--auto-bootstrap</code></td>
 <td><code>false</code></td>
-<td>After applying, send the <a href="https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started#step-9-bootstrap-your-etcd-cluster">bootstrap</a> command to the first control-plane node, like <code>talosctl bootstrap</code>. It starts etcd on a new cluster. Has no effect on a cluster that is already bootstrapped</td>
+<td>After applying, send the <a href="https://docs.siderolabs.com/talos/v1.15/getting-started/getting-started#step-9-bootstrap-your-etcd-cluster">bootstrap</a> command to the first control-plane node, like <code>talosctl bootstrap</code>. It starts etcd on a new cluster. Has no effect on a cluster that is already bootstrapped</td>
 </tr>
 <tr>
 <td><code>--skip-problematic-nodes</code></td>
@@ -1476,7 +1532,7 @@
 <p>After applying configuration to a node, the command waits until its static pods (e.g. the control-plane components) run their updated manifests: kubelet restarts a changed static pod only on its next poll, tens of seconds after the apply, while the node still reports ready. Then the node must stay ready, without unmet conditions, for <code>--stabilization-duration</code>.</p>
 <p>Stabilization and the healthcheck provider are skipped if all nodes are in maintenance mode (fresh install). <code>--skip-stabilization</code> skips only the stabilization, <code>--skip-healthcheck-provider</code> only the healthcheck provider.</p>
 <h2 id="modes">Modes</h2>
-<p>The modes are those of Talos, see <a href="https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/editing-machine-configuration">Edit Machine Configuration</a>:</p>
+<p>The modes are those of Talos, see <a href="https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/system-configuration/editing-machine-configuration">Edit Machine Configuration</a>:</p>
 <ul>
 <li><code>auto</code>: apply without a reboot, and reboot only if a change requires it</li>
 <li><code>no-reboot</code>: apply without a reboot, fail if a change requires one</li>

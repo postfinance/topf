@@ -556,7 +556,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    How To
   
 
     
@@ -572,7 +572,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    How To
   
 
           </label>
@@ -649,6 +649,62 @@
     
   
     Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../nodes-without-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodes Without Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../containers-and-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers & VMs
   
 
     
@@ -1458,7 +1514,7 @@
 <li><strong>Compare</strong> the configured installer image with the running version and schematic, and only upgrade nodes where one of them differs (see <a href="../../talos-image/#custom-images">custom images</a>)</li>
 <li><strong>Confirm</strong> (unless <code>--confirm=false</code>, see <a href="../global-flags/">global flags</a>)</li>
 <li><strong>Install</strong>: pull the installer image and install the new version</li>
-<li><strong>Drain</strong> the Kubernetes node, if <code>--drain</code> is set</li>
+<li><strong>Drain</strong> the Kubernetes node, if <code>--drain</code> is set. Skipped for nodes without a kubelet</li>
 <li><strong>Reboot</strong> into the new version</li>
 <li><strong>Stabilize</strong>: wait until the node's static pods run and it stays ready for <code>--stabilization-duration</code></li>
 <li><strong>Uncordon</strong> the Kubernetes node, if it was drained</li>

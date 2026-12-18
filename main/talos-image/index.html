@@ -727,7 +727,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    How To
   
 
     
@@ -743,7 +743,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    How To
   
 
           </label>
@@ -820,6 +820,62 @@
     
   
     Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nodes-without-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodes Without Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../containers-and-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers & VMs
   
 
     
@@ -1510,10 +1566,10 @@
 
 <h1 id="talos-version-image">Talos Version &amp; Image</h1>
 <p>Talos is installed and upgraded with an installer image. TOPF builds its name from <code>topf.yaml</code>. With only the version set:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
 </code></pre></div>
 <p>nodes get this image:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.14.7
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.15.0
 </code></pre></div>
 <p>Each part of the name comes from a field. Change it to get another image:</p>
 <table>
@@ -1546,7 +1602,7 @@
 <td>Talos without extensions</td>
 </tr>
 <tr>
-<td><code>v1.14.7</code></td>
+<td><code>v1.15.0</code></td>
 <td><code>talosVersion</code></td>
 <td>bundled version</td>
 </tr>
@@ -1554,12 +1610,12 @@
 </table>
 <p>All of them can also be set <a href="#per-node-override">per node</a>. To roll out a change, see <a href="../upgrading-talos/">Upgrade Talos</a>.</p>
 <h2 id="platform">Platform</h2>
-<p>The <a href="https://docs.siderolabs.com/talos/v1.14/learn-more/talos-platform-configuration">platform</a> tells Talos where it runs. It decides where Talos gets its configuration and network settings from, e.g. from the cloud's metadata service with <code>aws</code>. Use <code>metal</code> for physical servers and virtual machines without such a service, e.g. Proxmox or KVM.</p>
+<p>The <a href="https://docs.siderolabs.com/talos/v1.15/learn-more/talos-platform-configuration">platform</a> tells Talos where it runs. It decides where Talos gets its configuration and network settings from, e.g. from the cloud's metadata service with <code>aws</code>. Use <code>metal</code> for physical servers and virtual machines without such a service, e.g. Proxmox or KVM.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nt">platform</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">aws</span>
 </code></pre></div>
 <p>Set it to the platform of the image you booted the nodes from.</p>
 <h2 id="secure-boot">Secure Boot</h2>
-<p>For nodes that boot with <a href="https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/bare-metal-platforms/secureboot">Secure Boot</a>, set:</p>
+<p>For nodes that boot with <a href="https://docs.siderolabs.com/talos/v1.15/platform-specific-installations/bare-metal-platforms/secureboot">Secure Boot</a>, set:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">secureboot</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">true</span>
 </code></pre></div>
 <h2 id="factory">Factory</h2>
@@ -1567,7 +1623,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">factory</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">factory.example.com</span>
 </code></pre></div>
 <h2 id="schematics">Schematics</h2>
-<p>A schematic lists what the <a href="https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory">image factory</a> adds to the Talos image, such as system extensions and kernel arguments.</p>
+<p>A schematic lists what the <a href="https://docs.siderolabs.com/talos/v1.15/learn-more/image-factory">image factory</a> adds to the Talos image, such as system extensions and kernel arguments.</p>
 <h3 id="use-a-schematic-id">Use a schematic ID</h3>
 <p>Select the extensions on the <a href="https://factory.talos.dev">image factory website</a>. It shows the ID of the schematic, which you can use directly:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">schematicId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba</span>
@@ -1604,14 +1660,14 @@
 <p>The <a href="https://github.com/postfinance/topf/tree/main/example">example cluster</a> uses this to install the NVIDIA drivers only on nodes with a GPU.</p>
 <h2 id="per-node-override">Per-node override</h2>
 <p><code>talosVersion</code>, <code>schematicId</code>, <code>platform</code>, <code>secureboot</code> and <code>factory</code> can also be set on a single node. The node's value wins over the cluster's. For example, to try out a new Talos version on one node, and to give another one a different schematic:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nt">schematicId</span><span class="p">:</span><span class="w"> </span><span class="s">"@schematic.yaml"</span>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
 <a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nt">nodes</span><span class="p">:</span>
 <a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
 <a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.100</span>
 <a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">control-plane</span>
-<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.8</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.1</span>
 <a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node2</span>
 <a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.101</span>
 <a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">worker</span>
@@ -1620,15 +1676,15 @@
 <a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.102</span>
 <a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">worker</span>
 </code></pre></div>
-<p>Here, <code>node1</code> gets Talos 1.14.8, <code>node2</code> its own schematic, and <code>node3</code> everything from the cluster.</p>
+<p>Here, <code>node1</code> gets Talos 1.15.1, <code>node2</code> its own schematic, and <code>node3</code> everything from the cluster.</p>
 <h2 id="custom-images">Custom images</h2>
 <p>To use an image that isn't built by the image factory, e.g. with your own kernel, set it in a <a href="../configuration-model/">patch</a>. It takes precedence over the image from <code>topf.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
 <a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="nt">installer</span><span class="p">:</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/acme/talos-installer:v1.14.7</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ghcr.io/acme/talos-installer:v1.15.0</span>
 </code></pre></div>
-<p><code>topf upgrade</code> decides from the name of the image whether a node needs an upgrade. It takes the Talos version from the tag, and the schematic ID from the last part of the path, as in <code>factory.talos.dev/metal-installer/&lt;schematic ID&gt;:v1.14.7</code>. Both are compared with what the node runs.</p>
+<p><code>topf upgrade</code> decides from the name of the image whether a node needs an upgrade. It takes the Talos version from the tag, and the schematic ID from the last part of the path, as in <code>factory.talos.dev/metal-installer/&lt;schematic ID&gt;:v1.15.0</code>. Both are compared with what the node runs.</p>
 <p>Custom images usually have no schematic ID in their path, so only the version is compared. The tag must therefore be the Talos version, and a new image with the same version isn't rolled out by <code>topf upgrade</code>.</p>
 
 

@@ -649,7 +649,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    How To
   
 
     
@@ -665,7 +665,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    How To
   
 
           </label>
@@ -742,6 +742,62 @@
     
   
     Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nodes-without-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodes Without Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../containers-and-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers & VMs
   
 
     
@@ -1358,7 +1414,7 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.37.1</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="nt">nodes</span><span class="p">:</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
@@ -1384,7 +1440,7 @@
 <tr>
 <td><code>clusterEndpoint</code></td>
 <td><strong>required</strong></td>
-<td>URL of the Kubernetes API, e.g. <code>https://192.168.1.100:6443</code>. With a single control-plane node, this is the address of that node. With several, use a <a href="https://docs.siderolabs.com/talos/v1.14/networking/advanced/vip">virtual IP</a>, a load balancer or a DNS name that points to all of them</td>
+<td>URL of the Kubernetes API, e.g. <code>https://192.168.1.100:6443</code>. With a single control-plane node, this is the address of that node. With several, use a <a href="https://docs.siderolabs.com/talos/v1.15/networking/advanced/vip">virtual IP</a>, a load balancer or a DNS name that points to all of them</td>
 </tr>
 <tr>
 <td><code>kubernetesVersion</code></td>
@@ -1394,7 +1450,7 @@
 <tr>
 <td><code>talosVersion</code></td>
 <td>bundled version</td>
-<td>Talos version of the nodes, e.g. <code>1.14.7</code>. <code>topf upgrade</code> rolls out a change, <code>topf apply</code> does not. See <a href="../upgrading-talos/">Upgrade Talos</a>. Should always be set, as the default changes with TOPF updates</td>
+<td>Talos version of the nodes, e.g. <code>1.15.0</code>. <code>topf upgrade</code> rolls out a change, <code>topf apply</code> does not. See <a href="../upgrading-talos/">Upgrade Talos</a>. Should always be set, as the default changes with TOPF updates</td>
 </tr>
 <tr>
 <td><code>schematicId</code></td>
@@ -1404,17 +1460,17 @@
 <tr>
 <td><code>platform</code></td>
 <td><code>metal</code></td>
-<td>Platform the nodes run on, e.g. <code>metal</code>, <code>aws</code> or <code>gcp</code>. See <a href="https://docs.siderolabs.com/talos/v1.14/learn-more/talos-platform-configuration">platforms</a> in the Talos docs</td>
+<td>Platform the nodes run on, e.g. <code>metal</code>, <code>aws</code> or <code>gcp</code>. See <a href="https://docs.siderolabs.com/talos/v1.15/learn-more/talos-platform-configuration">platforms</a> in the Talos docs</td>
 </tr>
 <tr>
 <td><code>secureboot</code></td>
 <td><code>false</code></td>
-<td>Use the installer image for <a href="https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/bare-metal-platforms/secureboot">Secure Boot</a></td>
+<td>Use the installer image for <a href="https://docs.siderolabs.com/talos/v1.15/platform-specific-installations/bare-metal-platforms/secureboot">Secure Boot</a></td>
 </tr>
 <tr>
 <td><code>factory</code></td>
 <td><code>factory.talos.dev</code></td>
-<td><a href="https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory">Image factory</a> to pull the installer image from, e.g. if you host your own</td>
+<td><a href="https://docs.siderolabs.com/talos/v1.15/learn-more/image-factory">Image factory</a> to pull the installer image from, e.g. if you host your own</td>
 </tr>
 <tr>
 <td><code>nodes</code></td>
@@ -1528,7 +1584,7 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.37.1</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Talos version and system extensions</span>
-<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.7</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
 <a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="nt">schematicId</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba</span>
 <a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
 <a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># Optional: Custom image factory and platform (defaults: factory.talos.dev, metal)</span>

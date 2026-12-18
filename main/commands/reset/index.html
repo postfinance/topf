@@ -556,7 +556,7 @@
   <span class="md-ellipsis">
     
   
-    Operations
+    How To
   
 
     
@@ -572,7 +572,7 @@
             <span class="md-nav__icon md-icon"></span>
             
   
-    Operations
+    How To
   
 
           </label>
@@ -649,6 +649,62 @@
     
   
     Run in CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../nodes-without-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nodes Without Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../containers-and-vms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers & VMs
   
 
     
@@ -1309,7 +1365,7 @@
 
 
 <h1 id="reset-command">Reset Command</h1>
-<p>The <code>reset</code> command resets Talos nodes by wiping system partitions and/or user disks, then shuts them down (or reboots them). Its wipe flags mirror <code>talosctl reset</code>, see <a href="https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/lifecycle-management/resetting-a-machine">Resetting a Machine</a>.</p>
+<p>The <code>reset</code> command resets Talos nodes by wiping system partitions and/or user disks, then shuts them down (or reboots them). Its wipe flags mirror <code>talosctl reset</code>, see <a href="https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/lifecycle-management/resetting-a-machine">Resetting a Machine</a>.</p>
 <p>By default, the whole system disk is wiped, including the Talos installation: the node only comes back in maintenance mode if it boots from an ISO or PXE. With <code>--system-labels-to-wipe STATE,EPHEMERAL</code>, Talos stays installed and the node boots from its disk into maintenance mode.</p>
 <p>All selected nodes are reset, one after the other without waiting in between: without <a href="../global-flags/"><code>--nodes-filter</code></a>, the whole cluster. Nodes already in maintenance mode are skipped.</p>
 <h2 id="flags">Flags</h2>
