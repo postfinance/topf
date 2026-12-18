@@ -46,10 +46,12 @@ nav:
       - Secrets: secrets.md
       - Talos Version & Image: talos-image.md
       - Providers: providers.md
-  - Operations:
+  - How To:
       - Upgrade Talos: upgrading-talos.md
       - Upgrade Kubernetes: kubernetes-upgrade.md
       - Run in CI: production-usage.md
+      - Nodes Without Kubernetes: nodes-without-kubernetes.md
+      - Containers & VMs: containers-and-vms.md
   - Commands:
       - Global Flags: commands/global-flags.md
       - Apply: commands/apply.md
