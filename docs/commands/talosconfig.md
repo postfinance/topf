@@ -12,7 +12,7 @@ Like in Kubernetes, the certificate can't be revoked: it stays valid until it ex
 | Flag | Default | Description |
 | ---- | ------- | ----------- |
 | `--validity` | `8760h` (1 year) | How long the certificate is valid |
-| `--roles` | `os:admin` | [Talos roles](https://docs.siderolabs.com/talos/v1.14/security/rbac) of the certificate, e.g. `os:operator` or `os:reader`. Can be repeated |
+| `--roles` | `os:admin` | [Talos roles](https://docs.siderolabs.com/talos/v1.15/security/rbac) of the certificate, e.g. `os:operator` or `os:reader`. Can be repeated |
 | [`--nodes-filter`](global-flags.md) | - | Only list the matching nodes. The endpoints stay the same (global flag) |
 
 ## Example Usage

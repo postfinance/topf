@@ -35,13 +35,13 @@ To encrypt [secrets](secrets.md) or load them from an external store, you also n
 
 ### 1. Describe the cluster
 
-[Boot at least one machine](https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started) with the Talos ISO, so that it waits in maintenance mode. Create a new folder for your cluster with a [`topf.yaml`](configuration.md) file:
+[Boot at least one machine](https://docs.siderolabs.com/talos/v1.15/getting-started/getting-started) with the Talos ISO, so that it waits in maintenance mode. Create a new folder for your cluster with a [`topf.yaml`](configuration.md) file:
 
 ```yaml
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
 kubernetesVersion: 1.37.1
-talosVersion: 1.14.7
+talosVersion: 1.15.0
 
 nodes:
   - host: node1
@@ -55,7 +55,7 @@ See [Talos Version & Image](talos-image.md) to add system extensions.
 
 ### 2. Add a patch
 
-[Patches](configuration-model.md) are small pieces of Talos machine configuration. Those in `all/` apply to every node. The Talos documentation lists [everything you can configure](https://docs.siderolabs.com/talos/v1.14/reference/configuration/overview).
+[Patches](configuration-model.md) are small pieces of Talos machine configuration. Those in `all/` apply to every node. The Talos documentation lists [everything you can configure](https://docs.siderolabs.com/talos/v1.15/reference/configuration/overview).
 
 Set the [install disk](configuration-model.md#install-disk) in `all/00-installation.yaml`:
 

@@ -8,7 +8,7 @@ A minimal example:
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
 kubernetesVersion: 1.37.1
-talosVersion: 1.14.7
+talosVersion: 1.15.0
 
 nodes:
   - host: node1
@@ -23,13 +23,13 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 | Field | Default | Description |
 | ----- | ------- | ----------- |
 | `clusterName` | **required** | Name of the cluster. Also used in the names of the contexts in the generated kubeconfig and talosconfig |
-| `clusterEndpoint` | **required** | URL of the Kubernetes API, e.g. `https://192.168.1.100:6443`. With a single control-plane node, this is the address of that node. With several, use a [virtual IP](https://docs.siderolabs.com/talos/v1.14/networking/advanced/vip), a load balancer or a DNS name that points to all of them |
+| `clusterEndpoint` | **required** | URL of the Kubernetes API, e.g. `https://192.168.1.100:6443`. With a single control-plane node, this is the address of that node. With several, use a [virtual IP](https://docs.siderolabs.com/talos/v1.15/networking/advanced/vip), a load balancer or a DNS name that points to all of them |
 | `kubernetesVersion` | **required** | Kubernetes version in the machine config, i.e. the image versions of the kubelet, API server, scheduler etc. **Changing it and running `topf apply` is not the recommended way to upgrade**, see [Upgrade Kubernetes](kubernetes-upgrade.md) |
-| `talosVersion` | bundled version | Talos version of the nodes, e.g. `1.14.7`. `topf upgrade` rolls out a change, `topf apply` does not. See [Upgrade Talos](upgrading-talos.md). Should always be set, as the default changes with TOPF updates |
+| `talosVersion` | bundled version | Talos version of the nodes, e.g. `1.15.0`. `topf upgrade` rolls out a change, `topf apply` does not. See [Upgrade Talos](upgrading-talos.md). Should always be set, as the default changes with TOPF updates |
 | `schematicId` | no extensions | System extensions and kernel arguments of the Talos image: a schematic ID of the image factory, or a file such as `"@schematic.yaml"`. Changes are also rolled out by `topf upgrade`. See [Schematics](talos-image.md#schematics) |
-| `platform` | `metal` | Platform the nodes run on, e.g. `metal`, `aws` or `gcp`. See [platforms](https://docs.siderolabs.com/talos/v1.14/learn-more/talos-platform-configuration) in the Talos docs |
-| `secureboot` | `false` | Use the installer image for [Secure Boot](https://docs.siderolabs.com/talos/v1.14/platform-specific-installations/bare-metal-platforms/secureboot) |
-| `factory` | `factory.talos.dev` | [Image factory](https://docs.siderolabs.com/talos/v1.14/learn-more/image-factory) to pull the installer image from, e.g. if you host your own |
+| `platform` | `metal` | Platform the nodes run on, e.g. `metal`, `aws` or `gcp`. See [platforms](https://docs.siderolabs.com/talos/v1.15/learn-more/talos-platform-configuration) in the Talos docs |
+| `secureboot` | `false` | Use the installer image for [Secure Boot](https://docs.siderolabs.com/talos/v1.15/platform-specific-installations/bare-metal-platforms/secureboot) |
+| `factory` | `factory.talos.dev` | [Image factory](https://docs.siderolabs.com/talos/v1.15/learn-more/image-factory) to pull the installer image from, e.g. if you host your own |
 | `nodes` | **required** | List of [nodes](#node-fields). Optional if a `nodesProvider` is set |
 | `data` | - | Your own values for use in [templates](templates.md), as a map. Values can be anything, including lists and nested maps. E.g. `region: eu-west-1` is available as `.Data.region` |
 | `patchesDir` | directory of topf.yaml | Directory with the [patches](configuration-model.md), i.e. the folders `all/`, `control-plane/` etc. Relative to the directory of `topf.yaml` |
@@ -79,7 +79,7 @@ clusterEndpoint: https://192.168.1.100:6443
 kubernetesVersion: 1.37.1
 
 # Talos version and system extensions
-talosVersion: 1.14.7
+talosVersion: 1.15.0
 schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 
 # Optional: Custom image factory and platform (defaults: factory.talos.dev, metal)

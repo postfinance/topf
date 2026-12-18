@@ -1,6 +1,6 @@
 # Reset Command
 
-The `reset` command resets Talos nodes by wiping system partitions and/or user disks, then shuts them down (or reboots them). Its wipe flags mirror `talosctl reset`, see [Resetting a Machine](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/lifecycle-management/resetting-a-machine).
+The `reset` command resets Talos nodes by wiping system partitions and/or user disks, then shuts them down (or reboots them). Its wipe flags mirror `talosctl reset`, see [Resetting a Machine](https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/lifecycle-management/resetting-a-machine).
 
 By default, the whole system disk is wiped, including the Talos installation: the node only comes back in maintenance mode if it boots from an ISO or PXE. With `--system-labels-to-wipe STATE,EPHEMERAL`, Talos stays installed and the node boots from its disk into maintenance mode.
 

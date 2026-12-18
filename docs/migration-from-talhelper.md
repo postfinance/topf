@@ -8,7 +8,7 @@
 | ----------------------- | ---------------------------------- | ----------------------------------- |
 | Config file             | `talconfig.yaml`                   | `topf.yaml`                         |
 | Patches                 | Inline in config or separate files | Separate files in `all/`, `<role>/`, `class/<class>/`, `node/<host>/` |
-| Patch format            | Strategic merge + JSON patches (RFC 6902) | [Strategic merge](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/patching) only, with `$patch: delete`. JSON patches are no longer supported |
+| Patch format            | Strategic merge + JSON patches (RFC 6902) | [Strategic merge](https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/system-configuration/patching) only, with `$patch: delete`. JSON patches are no longer supported |
 | Templating              | envsubst                           | [Go templates](templates.md) with conditionals, loops and per-node data |
 | Secrets                 | `talsecret.sops.yaml`, plus `talenv.sops.yaml` + envsubst for values | SOPS-encrypted fields directly in `topf.yaml`, or [vals](https://github.com/helmfile/vals) references (`ref+<provider>://`) |
 | Apply / Upgrade / Reset | Generates `talosctl` commands (`gencommand`) | Built-in                            |

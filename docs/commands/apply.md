@@ -8,7 +8,7 @@ The `apply` command applies the configuration to all nodes: the control-plane no
 | -------------------------- | ------- | ------------------------------------------------------------------ |
 | `--dry-run`                | `false` | Only show changes without actually applying them                   |
 | `--mode`                   | `auto`  | How to apply the changes, see [Modes](#modes)                      |
-| `--auto-bootstrap`         | `false` | After applying, send the [bootstrap](https://docs.siderolabs.com/talos/v1.14/getting-started/getting-started#step-9-bootstrap-your-etcd-cluster) command to the first control-plane node, like `talosctl bootstrap`. It starts etcd on a new cluster. Has no effect on a cluster that is already bootstrapped |
+| `--auto-bootstrap`         | `false` | After applying, send the [bootstrap](https://docs.siderolabs.com/talos/v1.15/getting-started/getting-started#step-9-bootstrap-your-etcd-cluster) command to the first control-plane node, like `talosctl bootstrap`. It starts etcd on a new cluster. Has no effect on a cluster that is already bootstrapped |
 | `--skip-problematic-nodes` | `false` | Leave out nodes that fail the pre-flight checks and apply to the rest. Useful when a node is down, e.g. for a hardware repair, and the others should still get the change |
 | `--skip-stabilization` | `false` | Don't wait for the node to stabilize. Useful when the nodes only become ready again once all of them are changed, e.g. a change to the network |
 | `--skip-healthcheck-provider` | `false` | Skip the configured [healthcheck provider](../providers.md#healthcheck-provider). Useful when it fails for a reason the change doesn't affect, or when the change is meant to fix it |
@@ -41,7 +41,7 @@ Stabilization and the healthcheck provider are skipped if all nodes are in maint
 
 ## Modes
 
-The modes are those of Talos, see [Edit Machine Configuration](https://docs.siderolabs.com/talos/v1.14/configure-your-talos-cluster/system-configuration/editing-machine-configuration):
+The modes are those of Talos, see [Edit Machine Configuration](https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/system-configuration/editing-machine-configuration):
 
 - `auto`: apply without a reboot, and reboot only if a change requires it
 - `no-reboot`: apply without a reboot, fail if a change requires one
