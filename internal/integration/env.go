@@ -9,7 +9,8 @@
 // All tests share one cluster and two Talos versions: CurrentVersion, the
 // minor topf is built against, and PreviousVersion, the minor before, booted
 // from the ISO. Only the upgrade between them uses PreviousVersion. Each test
-// declares the State it needs and Env.Ensure drives the cluster there.
+// declares the State it needs and Env.Ensure drives the cluster there, always
+// with the Kubernetes version of the base config.
 package integration
 
 import (
@@ -50,6 +51,9 @@ type Env struct {
 	// CurrentVersion is the version topf is built against: the go.mod
 	// version of the Talos machinery.
 	CurrentVersion string
+	// KubernetesVersion is the kubernetesVersion of the base config, the
+	// version every test starts with.
+	KubernetesVersion string
 	// Nodes is the number of nodes in the base config.
 	Nodes int
 
@@ -86,12 +90,13 @@ func newEnv(t *testing.T) *Env {
 	require.NoError(t, err, "failed to parse base config")
 
 	env := &Env{
-		PreviousVersion: isoVersion(t),
-		CurrentVersion:  normalizeVersion(version.Tag),
-		Nodes:           len(cfg.Nodes),
-		base:            base,
-		patchesDir:      cfg.PatchesDir,
-		secretsPath:     cfg.SecretsPath,
+		PreviousVersion:   isoVersion(t),
+		CurrentVersion:    normalizeVersion(version.Tag),
+		KubernetesVersion: normalizeVersion(cfg.KubernetesVersion),
+		Nodes:             len(cfg.Nodes),
+		base:              base,
+		patchesDir:        cfg.PatchesDir,
+		secretsPath:       cfg.SecretsPath,
 	}
 	env.checkVersions(t)
 

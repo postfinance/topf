@@ -21,11 +21,20 @@ import (
 	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/postfinance/topf/internal/cmd/apply"
 	"github.com/postfinance/topf/internal/cmd/kubeconfig"
+	"github.com/postfinance/topf/internal/cmd/talosconfig"
 	"github.com/postfinance/topf/internal/topf"
+	"github.com/postfinance/topf/pkg/config"
+	"github.com/siderolabs/go-kubernetes/kubernetes/ssa"
+	"github.com/siderolabs/go-kubernetes/kubernetes/upgrade"
 	"github.com/siderolabs/go-retry/retry"
+	"github.com/siderolabs/talos/pkg/cluster"
+	kubeupgrade "github.com/siderolabs/talos/pkg/cluster/kubernetes"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/client"
+	clientconfig "github.com/siderolabs/talos/pkg/machinery/client/config"
 	"github.com/siderolabs/talos/pkg/machinery/config/configpatcher"
+	"github.com/siderolabs/talos/pkg/machinery/config/encoder"
+	"github.com/siderolabs/talos/pkg/machinery/constants"
 	configresource "github.com/siderolabs/talos/pkg/machinery/resources/config"
 	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
@@ -325,4 +334,71 @@ func forward(t *testing.T, target string) (string, *atomic.Int64) {
 	}()
 
 	return ln.Addr().String(), &count
+}
+
+// upgradeKubernetes runs what talosctl upgrade-k8s --from from --to to runs,
+// with its defaults, through a talosconfig from topf talosconfig and the first
+// control plane as the node, like docs/kubernetes-upgrade.md.
+func upgradeKubernetes(t *testing.T, rt topf.Topf, from, to string) {
+	t.Helper()
+
+	raw, err := talosconfig.Generate(rt, []string{string(talosconfig.DefaultRole)}, time.Hour)
+	require.NoError(t, err)
+
+	cfg, err := clientconfig.FromBytes(raw)
+	require.NoError(t, err)
+
+	c, err := client.New(t.Context(), client.WithConfig(cfg))
+	require.NoError(t, err)
+
+	provider := &cluster.ConfigClientProvider{DefaultClient: c}
+	t.Cleanup(func() { _ = provider.Close() })
+
+	state := struct {
+		cluster.ClientProvider
+		cluster.K8sProvider
+	}{
+		ClientProvider: provider,
+		K8sProvider:    &cluster.KubernetesClient{ClientProvider: provider},
+	}
+
+	path, err := upgrade.NewPath(from, to)
+	require.NoError(t, err)
+
+	var controlPlane string
+
+	for _, n := range rt.Config().Nodes {
+		if n.Role == config.RoleControlPlane {
+			controlPlane = n.Address()
+
+			break
+		}
+	}
+
+	ctx := client.WithNode(t.Context(), controlPlane)
+
+	err = kubeupgrade.Upgrade(ctx, &state, kubeupgrade.UpgradeOptions{
+		Path:                   path,
+		LogOutput:              testWriter{t},
+		PrePullImages:          true,
+		UpgradeKubelet:         true,
+		EncoderOpt:             encoder.WithComments(encoder.CommentsDocs | encoder.CommentsExamples),
+		KubeletImage:           constants.KubeletImage,
+		APIServerImage:         constants.KubernetesAPIServerImage,
+		ControllerManagerImage: constants.KubernetesControllerManagerImage,
+		SchedulerImage:         constants.KubernetesSchedulerImage,
+		ProxyImage:             constants.KubeProxyImage,
+		ReconcileTimeout:       5 * time.Minute,
+		InventoryPolicy:        ssa.InventoryPolicyAdoptIfNoInventory,
+	})
+	require.NoErrorf(t, err, "Kubernetes upgrade from %s to %s failed", from, to)
+}
+
+// testWriter writes each line of the upgrade log to the test log.
+type testWriter struct{ t *testing.T }
+
+func (w testWriter) Write(p []byte) (int, error) {
+	w.t.Log(strings.TrimRight(string(p), "\n"))
+
+	return len(p), nil
 }
