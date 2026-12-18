@@ -13,13 +13,16 @@ import (
 	"testing"
 	"time"
 
+	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/postfinance/topf/internal/cmd/apply"
 	"github.com/postfinance/topf/internal/cmd/reset"
 	"github.com/postfinance/topf/internal/cmd/upgrade"
 	"github.com/postfinance/topf/internal/topf"
 	"github.com/siderolabs/go-retry/retry"
 	"github.com/siderolabs/talos/cmd/talosctl/pkg/talos/nodedrain"
+	"github.com/siderolabs/talos/pkg/kubernetes"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/siderolabs/talos/pkg/reporter"
 	"github.com/stretchr/testify/require"
@@ -56,14 +59,32 @@ const (
 // maintenance@previous means a fresh ISO boot, only reached by a wipe: an
 // install on top of an installed system is a no-op. For a Running target,
 // config drift left by an earlier test is reverted.
+//
+// Running nodes on another Kubernetes version than the base config (after
+// TestKubernetesUpgrade) are wiped too: applying the base config would
+// downgrade Kubernetes.
 func (e *Env) Ensure(t *testing.T, want State) {
 	t.Helper()
 
 	ctx := t.Context()
 
 	for range 5 {
-		cur, err := e.observe(ctx, e.Runtime(t, want.Version))
+		rt := e.Runtime(t, want.Version)
+
+		cur, err := e.observe(ctx, rt)
 		require.NoErrorf(t, err, "setup: ensure %s", want)
+
+		if cur.Stage == Running {
+			k8s, err := kubernetesVersion(ctx, rt)
+			require.NoErrorf(t, err, "setup: ensure %s", want)
+
+			if k8s != e.KubernetesVersion {
+				t.Logf("setup: ensure %s: currently %s with Kubernetes %s instead of %s", want, cur, k8s, e.KubernetesVersion)
+				require.NoErrorf(t, e.Wipe(ctx, t), "setup: ensure %s from %s", want, cur)
+
+				continue
+			}
+		}
 
 		if cur == want {
 			if want.Stage == Running {
@@ -147,6 +168,57 @@ func (e *Env) observe(ctx context.Context, rt topf.Topf) (State, error) {
 	}
 
 	return cur, nil
+}
+
+// kubernetesVersion returns the Kubernetes version of the kubelets, which
+// talosctl upgrade-k8s upgrades last. All nodes must run the same version.
+func kubernetesVersion(ctx context.Context, rt topf.Topf) (string, error) {
+	nodes, err := rt.FilteredNodes(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	versions := map[string][]string{}
+
+	for _, n := range nodes {
+		v, err := kubeletVersion(ctx, n)
+		if err != nil {
+			return "", fmt.Errorf("node %s: %w", n.Node.Host, err)
+		}
+
+		versions[v] = append(versions[v], n.Node.Host)
+	}
+
+	if len(versions) != 1 {
+		return "", fmt.Errorf("nodes run different Kubernetes versions: %v", versions)
+	}
+
+	for v := range versions {
+		return v, nil
+	}
+
+	return "", errors.New("no nodes")
+}
+
+func kubeletVersion(ctx context.Context, n *topf.Node) (string, error) {
+	c, err := n.Client(ctx)
+	if err != nil {
+		return "", err
+	}
+
+	defer c.Close() //nolint:errcheck
+
+	spec, err := safe.StateGetByID[*k8s.KubeletSpec](ctx, c.State(), k8s.KubeletID)
+	if err != nil {
+		return "", fmt.Errorf("kubelet spec: %w", err)
+	}
+
+	tag, ok := kubernetes.VersionFromImageRef(spec.TypedSpec().Image)
+	if !ok {
+		return "", fmt.Errorf("no version in kubelet image %q", spec.TypedSpec().Image)
+	}
+
+	return normalizeVersion(tag), nil
 }
 
 func stateOf(n *topf.Node) State {

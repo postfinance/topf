@@ -7,7 +7,7 @@ A minimal example:
 ```yaml
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
-kubernetesVersion: 1.37.1
+kubernetesVersion: 1.38.0
 talosVersion: 1.15.0
 
 nodes:
@@ -76,7 +76,7 @@ Endpoints work like in `talosctl`: TOPF connects to the endpoint (`--endpoints`)
 ```yaml
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
-kubernetesVersion: 1.37.1
+kubernetesVersion: 1.38.0
 
 # Talos version and system extensions
 talosVersion: 1.15.0

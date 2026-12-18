@@ -21,12 +21,14 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/blang/semver/v4"
 	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/postfinance/topf/internal/cmd/apply"
 	"github.com/postfinance/topf/internal/cmd/reset"
 	"github.com/postfinance/topf/internal/cmd/upgrade"
 	"github.com/postfinance/topf/internal/topf"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/stretchr/testify/require"
 )
@@ -336,4 +338,47 @@ func TestNodeRejoin(t *testing.T) {
 
 	require.NoError(t, env.Install(t.Context(), t, env.CurrentVersion), "rejoin failed")
 	require.Equal(t, env.Nodes, etcdMembers(t, env.Runtime(t, env.CurrentVersion)), "%s did not rejoin etcd", host)
+}
+
+// TestKubernetesUpgrade upgrades Kubernetes as docs/kubernetes-upgrade.md
+// describes: talosctl upgrade-k8s, then kubernetesVersion in topf.yaml. Then
+// a dry-run must be clean, and with the old version it must detect the
+// downgrade. The target is the Kubernetes version of the Talos machinery, the
+// default of talosctl upgrade-k8s --to.
+//
+// It runs last: the setup of every other test wipes a cluster on another
+// Kubernetes version than the base config.
+func TestKubernetesUpgrade(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	from := env.KubernetesVersion
+	to := normalizeVersion(constants.DefaultKubernetesVersion)
+
+	fromV, err := semver.ParseTolerant(from)
+	require.NoError(t, err)
+	toV, err := semver.ParseTolerant(to)
+	require.NoError(t, err)
+	require.Equalf(t, []uint64{fromV.Major, fromV.Minor + 1}, []uint64{toV.Major, toV.Minor},
+		"kubernetesVersion %s in test/e2e/topf.yaml must be one minor before %s, the default of Talos %s", from, to, env.CurrentVersion)
+
+	env.base["kubernetesVersion"] = to
+	err = apply.Execute(t.Context(), env.Runtime(t, env.CurrentVersion), apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
+	require.ErrorIs(t, err, topf.ErrDryRunChangesDetected, "dry-run must detect the new kubernetesVersion before the upgrade")
+
+	upgradeKubernetes(t, env.Runtime(t, env.CurrentVersion), from, to)
+
+	k8s, err := kubernetesVersion(t.Context(), env.Runtime(t, env.CurrentVersion))
+	require.NoError(t, err)
+	require.Equal(t, to, k8s, "kubelets not upgraded")
+
+	// the static pods of the last node may still be starting
+	require.NoError(t, WaitForReady(t.Context(), env.Runtime(t, env.CurrentVersion)))
+
+	err = apply.Execute(t.Context(), env.Runtime(t, env.CurrentVersion), apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
+	require.NoError(t, err, "dry-run after the upgrade and the new kubernetesVersion must be clean")
+
+	env.base["kubernetesVersion"] = from
+	err = apply.Execute(t.Context(), env.Runtime(t, env.CurrentVersion), apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
+	require.ErrorIs(t, err, topf.ErrDryRunChangesDetected, "dry-run with the old kubernetesVersion must detect the downgrade")
 }

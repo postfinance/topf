@@ -50,7 +50,7 @@ Keep shared patches in their own repository, and let the pipeline clone them int
 # topf.yaml
 clusterName: prod-cluster-01
 clusterEndpoint: https://10.0.0.100:6443
-kubernetesVersion: 1.37.1
+kubernetesVersion: 1.38.0
 patchesDir: config
 
 data:

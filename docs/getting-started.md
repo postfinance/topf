@@ -40,7 +40,7 @@ To encrypt [secrets](secrets.md) or load them from an external store, you also n
 ```yaml
 clusterName: mycluster
 clusterEndpoint: https://192.168.1.100:6443
-kubernetesVersion: 1.37.1
+kubernetesVersion: 1.38.0
 talosVersion: 1.15.0
 
 nodes:
