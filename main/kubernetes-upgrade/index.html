@@ -1381,17 +1381,17 @@
 </li>
 <li>
 <p>Check what will be upgraded. <code>-n</code> takes the IP of one control-plane node, but all nodes are upgraded:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>talosctl<span class="w"> </span>--talosconfig<span class="w"> </span>talosconfig<span class="w"> </span>-n<span class="w"> </span><span class="m">192</span>.168.1.100<span class="w"> </span>upgrade-k8s<span class="w"> </span>--to<span class="w"> </span><span class="m">1</span>.37.1<span class="w"> </span>--dry-run
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>talosctl<span class="w"> </span>--talosconfig<span class="w"> </span>talosconfig<span class="w"> </span>-n<span class="w"> </span><span class="m">192</span>.168.1.100<span class="w"> </span>upgrade-k8s<span class="w"> </span>--to<span class="w"> </span><span class="m">1</span>.38.0<span class="w"> </span>--dry-run
 </code></pre></div>
 </li>
 <li>
 <p>Upgrade:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>talosctl<span class="w"> </span>--talosconfig<span class="w"> </span>talosconfig<span class="w"> </span>-n<span class="w"> </span><span class="m">192</span>.168.1.100<span class="w"> </span>upgrade-k8s<span class="w"> </span>--to<span class="w"> </span><span class="m">1</span>.37.1
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>talosctl<span class="w"> </span>--talosconfig<span class="w"> </span>talosconfig<span class="w"> </span>-n<span class="w"> </span><span class="m">192</span>.168.1.100<span class="w"> </span>upgrade-k8s<span class="w"> </span>--to<span class="w"> </span><span class="m">1</span>.38.0
 </code></pre></div>
 </li>
 <li>
 <p>Set the new version in <code>topf.yaml</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.37.1</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.38.0</span>
 </code></pre></div>
 <p><code>talosctl upgrade-k8s</code> changes the machine config of the nodes. Without this step, the next <code>topf apply</code> sets the old version again and downgrades Kubernetes.</p>
 </li>
