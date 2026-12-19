@@ -2,45 +2,31 @@
 
 <img src="docs/assets/logo.svg" alt="TOPF logo" width="200">
 
-[![Go Version](https://img.shields.io/github/go-mod/go-version/postfinance/topf)](https://go.dev/)
-[![License](https://img.shields.io/github/license/postfinance/topf)](LICENSE)
-[![Go Report Card](https://goreportcard.com/badge/github.com/postfinance/topf)](https://goreportcard.com/report/github.com/postfinance/topf)
 [![Latest Release](https://img.shields.io/github/v/release/postfinance/topf)](https://github.com/postfinance/topf/releases/latest)
+[![License](https://img.shields.io/github/license/postfinance/topf)](LICENSE)
 
 TOPF manages [Talos](https://www.talos.dev/) clusters from a folder of small
 YAML files that you keep in Git. A single binary bootstraps, configures,
 upgrades and resets all nodes of a cluster. Tested with Talos 1.14 and 1.15.
 Older versions likely work, but are not tested.
 
-**[Full Documentation](https://postfinance.github.io/topf)**
+**[Documentation](https://postfinance.github.io/topf/latest/)**
 
-[![demo](https://asciinema.org/a/yg1XKJYpwIJUdJZT.svg)](https://asciinema.org/a/yg1XKJYpwIJUdJZT)
-
-## Installation
-
-### Homebrew
+```text
+mycluster
+├── topf.yaml          # cluster, versions, nodes
+├── all/               # patches for all nodes
+├── control-plane/     # patches by role
+├── worker/
+├── class/gpu/         # patches for a group of nodes
+└── node/node1/        # patches for a single node
+```
 
 ```bash
 brew install postfinance/tap/topf
 ```
 
-### Go Install
+For other installation options and your first cluster, see
+[Getting Started](https://postfinance.github.io/topf/latest/getting-started/).
 
-```bash
-go install github.com/postfinance/topf/cmd/topf@latest
-```
-
-### Binary Download
-
-Download the latest binary from [GitHub Releases](https://github.com/postfinance/topf/releases/latest).
-
-### Container Image
-
-```bash
-docker pull ghcr.io/postfinance/topf
-```
-
-## Getting Started
-
-Follow the [Getting Started](https://postfinance.github.io/topf/latest/getting-started/)
-guide to create your first cluster, or have a look at the [example](example/).
+[Example](example/) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
