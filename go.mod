@@ -15,7 +15,7 @@ require (
 	github.com/siderolabs/talos v1.15.0
 	github.com/siderolabs/talos/pkg/machinery v1.15.0
 	github.com/stretchr/testify v1.12.1
-	github.com/urfave/cli/v3 v3.15.2
+	github.com/urfave/cli/v3 v3.16.1
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/grpc v1.86.0
