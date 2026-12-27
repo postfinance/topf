@@ -136,6 +136,8 @@ When `--redact` is enabled (the default), topf replaces secrets and private keys
 - **SOPS-encrypted values**: any value that was encrypted with SOPS in `topf.yaml` or in patch files is decrypted internally and its plaintext is redacted from output
 - **vals-resolved values**: any value that was resolved from a [vals](https://github.com/helmfile/vals) reference (e.g. `ref+vault://`, `ref+file://`) has its plaintext redacted from output
 
+For SOPS and vals values, the base64 form is redacted as well, e.g. when a template uses `base64Encode`. Other transformations of a secret in a template are not recognized, e.g. joining it with a username before encoding it.
+
 Disable it only when you need to inspect the raw diff for debugging:
 
 ```bash

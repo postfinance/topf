@@ -73,3 +73,19 @@ func encodingVariations(secret []byte) []string {
 
 	return ret
 }
+
+// withBase64 returns the values plus the base64 form of each non-empty one,
+// since templates can encode a secret (e.g. for registry auth). Unlike
+// encodingVariations it doesn't add single lines: these values can be any
+// text, and a line such as "{" would redact unrelated output.
+func withBase64(values []string) []string {
+	ret := make([]string, 0, 2*len(values))
+
+	for _, value := range values {
+		if value != "" {
+			ret = append(ret, value, base64.StdEncoding.EncodeToString([]byte(value)))
+		}
+	}
+
+	return ret
+}

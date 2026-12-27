@@ -136,7 +136,9 @@ func NewTopfRuntime(cfg RuntimeConfig) (Topf, error) {
 		t.maskedWriter = maskedwriter.New(os.Stdout, nil)
 	}
 
-	secretsResolver := secrets.NewResolver(t.AddSecretsToMask)
+	secretsResolver := secrets.NewResolver(func(found []string) {
+		t.AddSecretsToMask(withBase64(found))
+	})
 
 	topfConfig, err := loadConfig(cfg.ConfigPath, secretsResolver)
 	if err != nil {
