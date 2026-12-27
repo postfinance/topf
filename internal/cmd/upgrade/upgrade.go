@@ -37,6 +37,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/util/retry"
 	"k8s.io/kubectl/pkg/drain"
 
 	"github.com/blang/semver/v4"
@@ -105,10 +106,17 @@ type Options struct {
 
 	// ReporterMode controls per-node progress rendering (reporter vs slog).
 	ReporterMode reporter.OutputMode
+
+	// PendingTaints are Kubernetes node taints (key=value:Effect) applied
+	// at the beginning for all target nodes and removed after upgrade.
+	PendingTaints []string
+
+	// pendingTaints are the pre-parsed Taints to apply to all nodes before an upgrade.
+	pendingTaints []corev1.Taint
 }
 
 // Execute performs the Talos OS upgrades for all nodes in the cluster
-func Execute(ctx context.Context, t topf.Topf, opts Options) error {
+func Execute(ctx context.Context, t topf.Topf, opts Options) (err error) {
 	logger := t.Logger().With("command", "upgrade")
 
 	if err := validateOptions(&opts); err != nil {
@@ -146,6 +154,31 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	concurrency := opts.MaxParallel.Workers(nodes)
 	rep := progress.NewReporter(opts.ReporterMode, concurrency)
 
+	if len(opts.pendingTaints) > 0 {
+		nodeNames := make([]string, len(worklist))
+		for idx, node := range worklist {
+			kNN, err := kubernetesNodeName(ctx, node)
+			if err != nil {
+				return err
+			}
+
+			nodeNames[idx] = kNN
+		}
+
+		p := progress.New(logger, rep, "")
+
+		defer func() {
+			if cleanupErr := modifyTaints(ctx, t, p, nodeNames, nil, opts.pendingTaints); cleanupErr != nil {
+				err = errors.Join(err, fmt.Errorf("removing pending taints: %w", cleanupErr))
+			}
+		}()
+
+		err = modifyTaints(ctx, t, p, nodeNames, opts.pendingTaints, nil)
+		if err != nil {
+			return err
+		}
+	}
+
 	// control-plane nodes are upgraded one at a time to preserve etcd quorum
 	for _, node := range controlPlane {
 		if err := upgradeNode(ctx, t, node, opts, progress.New(logger.With(node.Attrs()), rep, node.Node.Host)); err != nil {
@@ -165,7 +198,44 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	return nil
 }
 
+// kubernetesNodeName returns the actual Kubernetes node name for the topf node
+func kubernetesNodeName(ctx context.Context, node *topf.Node) (string, error) {
+	nodeClient, err := node.Client(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer nodeClient.Close()
+
+	nN, err := talosnodedrain.GetKubernetesNodeName(ctx, nodeClient)
+	if err != nil {
+		return "", err
+	}
+
+	if nN == "" {
+		return "", fmt.Errorf("can't resolve Kubernetes hostname for: %s", node.Node.Host)
+	}
+
+	return nN, nil
+}
+
 func validateOptions(opts *Options) error {
+	if opts.Stage && len(opts.PendingTaints) > 0 {
+		return errors.New("--pending-taint cannot be combined with --stage")
+	}
+
+	pendingTaints, err := parseTaints(opts.PendingTaints)
+	if err != nil {
+		return err
+	}
+
+	opts.pendingTaints = pendingTaints
+
+	for _, taint := range opts.pendingTaints {
+		if taint.Effect != corev1.TaintEffectPreferNoSchedule {
+			return fmt.Errorf("invalid --pending-taint effect %q: only %s is allowed", taint.Effect, corev1.TaintEffectPreferNoSchedule)
+		}
+	}
+
 	if !opts.Stage {
 		if len(opts.StageLabels) > 0 || len(opts.StageAnnotations) > 0 || len(opts.StageTaints) > 0 {
 			return errors.New("--stage-label, --stage-annotation, and --stage-taint require --stage")
@@ -203,10 +273,24 @@ func validateOptions(opts *Options) error {
 		stagePatch.Annotations[k] = v
 	}
 
-	for _, tw := range opts.StageTaints {
+	taints, err := parseTaints(opts.StageTaints)
+	if err != nil {
+		return err
+	}
+
+	stagePatch.Spec.Taints = taints
+	opts.stagePatch = stagePatch
+
+	return nil
+}
+
+// parseTaints extracts taints from string slices
+func parseTaints(taintStrings []string) ([]corev1.Taint, error) {
+	taints := make([]corev1.Taint, len(taintStrings))
+	for i, tw := range taintStrings {
 		kv, effect, ok := strings.Cut(tw, ":")
 		if !ok || effect == "" {
-			return fmt.Errorf("invalid taint %q: expected key[=value]:Effect", tw)
+			return nil, fmt.Errorf("invalid taint %q: expected key[=value]:Effect", tw)
 		}
 
 		k, v := kv, ""
@@ -215,19 +299,64 @@ func validateOptions(opts *Options) error {
 		}
 
 		if k == "" {
-			return fmt.Errorf("invalid taint %q: expected key[=value]:Effect", tw)
+			return nil, fmt.Errorf("invalid taint %q: expected key[=value]:Effect", tw)
 		}
 
-		stagePatch.Spec.Taints = append(stagePatch.Spec.Taints, corev1.Taint{
+		taints[i] = corev1.Taint{
 			Key:    k,
 			Value:  v,
 			Effect: corev1.TaintEffect(effect),
-		})
+		}
 	}
 
-	opts.stagePatch = stagePatch
+	return taints, nil
+}
 
-	return nil
+// modifyTaints adds or removes specified taints to nodeNames. It'll reread the node if there's a conflict on apply.
+func modifyTaints(ctx context.Context, t topf.Topf, p progress.Progress, nodeNames []string, addTaints []corev1.Taint, removeTaints []corev1.Taint) error {
+	clientset, err := newK8sClientset(ctx, t, p)
+	if err != nil {
+		return fmt.Errorf("creating kubernetes client for modifying taints: %w", err)
+	}
+
+	dropTaints := slices.Concat(removeTaints, addTaints)
+
+	var errs []error
+
+	for _, nodeName := range nodeNames {
+		if err := retry.RetryOnConflict(retry.DefaultBackoff, func() error {
+			// we first get current taints and add ours because Kubernetes handles taints as a whole list so we can't patch in selective taints
+			currentNodeData, err := clientset.CoreV1().Nodes().Get(ctx, nodeName, metav1.GetOptions{})
+			if err != nil {
+				return fmt.Errorf("can't get current node data: %w", err)
+			}
+
+			var cleanedTaints []corev1.Taint
+
+			for _, taint := range currentNodeData.Spec.Taints {
+				remove := slices.ContainsFunc(dropTaints, func(r corev1.Taint) bool {
+					return taint.MatchTaint(&r)
+				})
+				if !remove {
+					cleanedTaints = append(cleanedTaints, taint)
+				}
+			}
+
+			cleanedTaints = append(cleanedTaints, addTaints...)
+			currentNodeData.Spec.Taints = cleanedTaints
+
+			_, err = clientset.CoreV1().Nodes().Update(ctx, currentNodeData, metav1.UpdateOptions{})
+			if err != nil {
+				return fmt.Errorf("can't update taints on node: %w", err)
+			}
+
+			return nil
+		}); err != nil {
+			errs = append(errs, fmt.Errorf("error modifying taints on node %q: %w", nodeName, err))
+		}
+	}
+
+	return errors.Join(errs...)
 }
 
 // preChecks verifies that every node is reachable, in a processable stage
@@ -330,11 +459,26 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 	}
 
 	// a staged node still runs the old version
-	if opts.Stage || opts.SkipHealthcheckProvider {
+	if opts.Stage {
 		return nil
 	}
 
-	return node.Healthcheck(p)
+	if !opts.SkipHealthcheckProvider {
+		if err := node.Healthcheck(p); err != nil {
+			return err
+		}
+	}
+
+	if len(opts.pendingTaints) == 0 {
+		return nil
+	}
+
+	nodeName, err := kubernetesNodeName(ctx, node)
+	if err != nil {
+		return err
+	}
+
+	return modifyTaints(ctx, t, p, []string{nodeName}, nil, opts.pendingTaints)
 }
 
 func supportsLifecycleUpgrade(runningVersion string) bool {
