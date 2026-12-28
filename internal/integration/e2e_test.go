@@ -51,12 +51,19 @@ func TestUpgrade(t *testing.T) {
 	setKubeconfig(t, env.Runtime(t, env.PreviousVersion))
 	calls := setHealthcheckProvider(t, env, healthcheckPath)
 
+	stabilizationProvider, err := filepath.Abs(stabilizationPath)
+	require.NoError(t, err)
+	env.base["stabilizationProvider"] = stabilizationProvider
+
 	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
 	require.Equal(t, []string{
+		"stabilization topf-e2e controlplane-1 cordoned=1",
 		"healthcheck topf-e2e controlplane-1",
+		"stabilization topf-e2e controlplane-2 cordoned=1",
 		"healthcheck topf-e2e controlplane-2",
+		"stabilization topf-e2e controlplane-3 cordoned=1",
 		"healthcheck topf-e2e controlplane-3",
-	}, calls(), "healthcheck provider calls")
+	}, calls(), "provider calls")
 	assertState(t, env, State{Running, env.CurrentVersion}, "not on the current version")
 
 	applyClean(t, env.Runtime(t, env.CurrentVersion))

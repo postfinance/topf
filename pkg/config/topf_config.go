@@ -46,6 +46,10 @@ type TopfConfig struct {
 	// after each changed node. The next node is only processed if it exits with 0.
 	HealthcheckProvider string `yaml:"healthcheckProvider,omitempty"`
 
+	// StabilizationProvider can be optionally set to the path of a binary which is run
+	// after each changed node but before uncordoning. The node is only uncordoned if it exits with 0.
+	StabilizationProvider string `yaml:"stabilizationProvider,omitempty"`
+
 	// PatchesDir is the directory containing patches and node-specific configurations.
 	// Defaults to the directory containing the config file.
 	PatchesDir string `yaml:"patchesDir,omitempty"`
@@ -100,6 +104,7 @@ func Parse(content []byte, baseDir string) (*TopfConfig, error) {
 	cfg.SecretsProvider = resolveBinary(baseDir, cfg.SecretsProvider)
 	cfg.NodesProvider = resolveBinary(baseDir, cfg.NodesProvider)
 	cfg.HealthcheckProvider = resolveBinary(baseDir, cfg.HealthcheckProvider)
+	cfg.StabilizationProvider = resolveBinary(baseDir, cfg.StabilizationProvider)
 
 	if err := checkUniqueHosts(cfg.Nodes); err != nil {
 		return nil, err

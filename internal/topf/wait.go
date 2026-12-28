@@ -18,6 +18,7 @@ import (
 )
 
 // Stabilize waits for the talos machine to be stable (running and ready) for a given duration
+// it also runs the stabilization provider, if configured
 func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilizationDuration time.Duration) error { //nolint:gocognit // TODO: refactor
 	// machine status covers apid, machined, kubelet, etcd, trustd, time, network, service, staticPods, nodeReady
 	waitForMachineReady := func(ctx context.Context) error {
@@ -120,7 +121,11 @@ func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilization
 		}
 	}
 
-	return retry.Constant(time.Minute*15, retry.WithErrorLogging(p.Enabled(ctx, slog.LevelDebug))).RetryWithContext(ctx, waitForMachineReady)
+	if err := retry.Constant(time.Minute*15, retry.WithErrorLogging(p.Enabled(ctx, slog.LevelDebug))).RetryWithContext(ctx, waitForMachineReady); err != nil {
+		return err
+	}
+
+	return n.StabilizationCheck(p)
 }
 
 // WaitForMaintenance waits for the talos machine to reach maintenance mode

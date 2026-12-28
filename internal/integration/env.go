@@ -36,9 +36,10 @@ const (
 	// localConfigPath (gitignored) optionally adapts the base config to a local cluster
 	// its top-level keys replace those of the base config, its
 	// nodes are merged into the base nodes by host.
-	localConfigPath = "../../test/e2e/topf.local.yaml"
-	clusterPath     = "../../test/e2e/cluster.yaml"
-	healthcheckPath = "../../test/e2e/healthcheck.sh"
+	localConfigPath   = "../../test/e2e/topf.local.yaml"
+	clusterPath       = "../../test/e2e/cluster.yaml"
+	healthcheckPath   = "../../test/e2e/healthcheck.sh"
+	stabilizationPath = "../../test/e2e/stabilization.sh"
 )
 
 // Env is the shared test environment: the base config and the two Talos

@@ -35,10 +35,11 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 1. **Drain** the Kubernetes node, if `--drain` is set. Skipped for nodes without a kubelet
 1. **Reboot** into the new version
 1. **Stabilize**: wait until the node's static pods run and it stays ready for `--stabilization-duration`
+1. **Check stabilization** with the [stabilization provider](../providers.md#stabilization-provider), if configured
 1. **Uncordon** the Kubernetes node, if it was drained
 1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured
 
-Steps 3 to 9 are repeated for each node. With `--max-parallel`, several worker nodes go through them at the same time.
+Steps 3 to 10 are repeated for each node. With `--max-parallel`, several worker nodes go through them at the same time.
 
 ## Staged Upgrades
 

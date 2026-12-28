@@ -201,3 +201,40 @@ done
 ```
 
 Many alerts only fire after some minutes, set with `for` in the rule. To catch them, wait before the first check, e.g. with a `sleep` at the start of the script.
+
+## Stabilization Provider
+
+Checks the readiness of the node as an extension to the stabilization checks before the node gets uncordoned. This can be used to check for the readiness of various DaemonSet Pods etc.
+
+```bash
+<binary> stabilization <clusterName> <nodeName>
+```
+
+- `<nodeName>` is the `host` of the node that was just changed
+- Exit code `0` continues and the node will be uncordoned
+
+It runs once the node is stable and before the node gets uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-stabilization`, or when applying to a new cluster (all nodes in maintenance mode).
+
+```yaml
+# topf.yaml
+stabilizationProvider: ./longhorn-csi.sh
+```
+
+### Example: Longhorn CSI plugin
+
+Waits up to 5 minutes until the Longhorn CSI plugin on the node is ready, so that pods with volumes can start there. Requires `kubectl`, and a `host` that matches the Kubernetes node name.
+
+```bash
+#!/usr/bin/env bash
+# called as: longhorn-csi.sh stabilization <clusterName> <nodeName>
+set -euo pipefail
+
+KUBECONFIG=$(mktemp)
+export KUBECONFIG
+trap 'rm -f "$KUBECONFIG"' EXIT
+# uses topf.yaml in the current folder, pass --topfconfig if it is elsewhere
+topf kubeconfig > "$KUBECONFIG"
+
+kubectl wait pod -n longhorn-system -l app=longhorn-csi-plugin \
+  --field-selector "spec.nodeName=$3" --for=condition=Ready --timeout=5m
+```

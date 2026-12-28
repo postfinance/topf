@@ -73,7 +73,7 @@ func newUpgradeCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "skip-stabilization",
-				Usage:       "don't wait for nodes to stabilize after rebooting",
+				Usage:       "don't wait for nodes to stabilize after rebooting and don't run the stabilization provider",
 				Sources:     cli.EnvVars("TOPF_SKIP_STABILIZATION"),
 				DefaultText: defaultTextFalse,
 			},

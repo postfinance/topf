@@ -28,16 +28,17 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 1. **Diff** against the running configuration. Unchanged nodes are skipped. With `--dry-run`, `apply` only prints the diff and **exits with code 2** if there are changes
 1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md)) and apply
 1. **Stabilize**: wait until the node is stable, see [below](#stabilization). Only for nodes that changed
+1. **Check stabilization** with the [stabilization provider](../providers.md#stabilization-provider), if configured. Only for nodes that changed
 1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured. Only for nodes that changed
 1. **Bootstrap** etcd, if `--auto-bootstrap` is set: calls the bootstrap API of the first control-plane node and retries for up to 10 minutes. This has no effect on a cluster that is already bootstrapped
 
-Steps 3 to 6 are repeated for each node, starting with the control-plane nodes. With `--max-parallel`, several worker nodes go through them at the same time.
+Steps 3 to 7 are repeated for each node, starting with the control-plane nodes. With `--max-parallel`, several worker nodes go through them at the same time.
 
 ### Stabilization
 
 After applying configuration to a node, the command waits until its static pods (e.g. the control-plane components) run their updated manifests: kubelet restarts a changed static pod only on its next poll, tens of seconds after the apply, while the node still reports ready. Then the node must stay ready, without unmet conditions, for `--stabilization-duration`.
 
-Stabilization and the healthcheck provider are skipped if all nodes are in maintenance mode (fresh install). `--skip-stabilization` skips only the stabilization, `--skip-healthcheck-provider` only the healthcheck provider.
+Stabilization and the healthcheck provider are skipped if all nodes are in maintenance mode (fresh install). `--skip-stabilization` skips only the stabilization and the stabilization provider, `--skip-healthcheck-provider` only the healthcheck provider.
 
 ## Modes
 

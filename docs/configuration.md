@@ -38,6 +38,7 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 | `nodesProvider` | - | Optional custom binary that returns a list of nodes. Use it instead of `nodes`, or to add more nodes to it. See [nodes provider](providers.md#nodes-provider) |
 | `secretsProvider` | - | Optional custom binary that reads and stores the secrets bundle, e.g. in Vault. Without it, TOPF reads and writes the file at `secretsPath`. See [secrets provider](providers.md#secrets-provider) |
 | `healthcheckProvider` | - | Optional custom binary that checks the health of the cluster after each changed node. See [healthcheck provider](providers.md#healthcheck-provider) |
+| `stabilizationProvider` | - | Optional custom binary that checks the health of the node after each changed node before uncordon. See [stabilization provider](providers.md#stabilization-provider) |
 
 ## Node Fields
 
@@ -102,6 +103,7 @@ schematicId: 376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba
 # secretsProvider: /path/to/secrets-provider
 # nodesProvider: /path/to/nodes-provider
 # healthcheckProvider: /path/to/healthcheck-provider
+# stabilizationProvider: /path/to/stabilization-provider
 
 # Optional: Arbitrary data for use in patch templates
 data:
