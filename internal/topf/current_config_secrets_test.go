@@ -113,6 +113,15 @@ func TestEncodingVariationsPEM(t *testing.T) {
 	assertContains(t, variations, "-----END RSA PRIVATE KEY-----")
 }
 
+func TestWithBase64(t *testing.T) {
+	got := withBase64([]string{"a", "", "{\n}\n"})
+	want := []string{"a", "YQ==", "{\n}\n", "ewp9Cg=="}
+
+	if !slices.Equal(got, want) {
+		t.Errorf("withBase64() = %q, want %q", got, want)
+	}
+}
+
 func TestCollectCurrentConfigSecretsNilSafe(t *testing.T) {
 	cfg := &v1alpha1.Config{
 		ClusterConfig: &v1alpha1.ClusterConfig{
