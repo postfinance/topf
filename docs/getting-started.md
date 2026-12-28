@@ -29,6 +29,30 @@
 
     The image contains only `topf`, without `sops` and `vals`.
 
+=== "Nix"
+
+    Try it in a temporary shell:
+
+    ```bash
+    nix-shell -p topf
+    ```
+
+    Install it into your profile:
+
+    ```bash
+    nix profile install nixpkgs#topf
+    ```
+
+    On NixOS, add it to your configuration:
+
+    ```nix
+    environment.systemPackages = [
+      pkgs.topf
+    ];
+    ```
+
+    See [NixOS Search](https://search.nixos.org/) for the available versions.
+
 To encrypt [secrets](secrets.md) or load them from an external store, you also need [SOPS](https://github.com/getsops/sops) or [vals](https://github.com/helmfile/vals).
 
 ## Quickstart
