@@ -1486,7 +1486,7 @@
 
 <h1 id="getting-started">Getting Started</h1>
 <h2 id="installation">Installation</h2>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:4"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Homebrew</label><label for="__tabbed_1_2">Go</label><label for="__tabbed_1_3">Binary</label><label for="__tabbed_1_4">Container</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:5"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><input id="__tabbed_1_3" name="__tabbed_1" type="radio" /><input id="__tabbed_1_4" name="__tabbed_1" type="radio" /><input id="__tabbed_1_5" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Homebrew</label><label for="__tabbed_1_2">Go</label><label for="__tabbed_1_3">Binary</label><label for="__tabbed_1_4">Container</label><label for="__tabbed_1_5">Nix</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>brew<span class="w"> </span>install<span class="w"> </span>postfinance/tap/topf
@@ -1506,39 +1506,53 @@
 </code></pre></div>
 <p>The image contains only <code>topf</code>, without <code>sops</code> and <code>vals</code>.</p>
 </div>
+<div class="tabbed-block">
+<p>Try it in a temporary shell:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>nix-shell<span class="w"> </span>-p<span class="w"> </span>topf
+</code></pre></div>
+<p>Install it into your profile:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>nix<span class="w"> </span>profile<span class="w"> </span>install<span class="w"> </span>nixpkgs#topf
+</code></pre></div>
+<p>On NixOS, add it to your configuration:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>environment<span class="o">.</span><span class="ss">systemPackages</span> <span class="o">=</span> <span class="p">[</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>  pkgs<span class="o">.</span>topf
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="p">];</span>
+</code></pre></div>
+<p>See <a href="https://search.nixos.org/">NixOS Search</a> for the available versions.</p>
+</div>
 </div>
 </div>
 <p>To encrypt <a href="../secrets/">secrets</a> or load them from an external store, you also need <a href="https://github.com/getsops/sops">SOPS</a> or <a href="https://github.com/helmfile/vals">vals</a>.</p>
 <h2 id="quickstart">Quickstart</h2>
 <h3 id="1-describe-the-cluster">1. Describe the cluster</h3>
 <p><a href="https://docs.siderolabs.com/talos/v1.15/getting-started/getting-started">Boot at least one machine</a> with the Talos ISO, so that it waits in maintenance mode. Create a new folder for your cluster with a <a href="../configuration/"><code>topf.yaml</code></a> file:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.38.0</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="nt">nodes</span><span class="p">:</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.100</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">control-plane</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">clusterName</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mycluster</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">clusterEndpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://192.168.1.100:6443</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="nt">kubernetesVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.38.0</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="nt">nodes</span><span class="p">:</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node1</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a><span class="w">    </span><span class="nt">ip</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">192.168.1.100</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="w">    </span><span class="nt">role</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">control-plane</span>
 </code></pre></div>
 <p>With a single control-plane node, <code>clusterEndpoint</code> is the address of that node. With several, use a virtual IP or a load balancer in front of them, as it is tedious to change later.</p>
 <p>See <a href="../talos-image/">Talos Version &amp; Image</a> to add system extensions.</p>
 <h3 id="2-add-a-patch">2. Add a patch</h3>
 <p><a href="../configuration-model/">Patches</a> are small pieces of Talos machine configuration. Those in <code>all/</code> apply to every node. The Talos documentation lists <a href="https://docs.siderolabs.com/talos/v1.15/reference/configuration/overview">everything you can configure</a>.</p>
 <p>Set the <a href="../configuration-model/#install-disk">install disk</a> in <code>all/00-installation.yaml</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nt">provisioning</span><span class="p">:</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">  </span><span class="nt">diskSelector</span><span class="p">:</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">UnattendedInstallConfig</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nt">provisioning</span><span class="p">:</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="w">  </span><span class="nt">diskSelector</span><span class="p">:</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="w">    </span><span class="nt">match</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">disk.dev_path == "/dev/vda"</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">  </span><span class="nt">wipe</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div>
 <p>Replace <code>/dev/vda</code> with the disk of your machine, e.g. <code>/dev/sda</code> or <code>/dev/nvme0n1</code>. To list the disks:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>talosctl<span class="w"> </span>get<span class="w"> </span>disks<span class="w"> </span>--insecure<span class="w"> </span>--nodes<span class="w"> </span><span class="m">192</span>.168.1.100
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>talosctl<span class="w"> </span>get<span class="w"> </span>disks<span class="w"> </span>--insecure<span class="w"> </span>--nodes<span class="w"> </span><span class="m">192</span>.168.1.100
 </code></pre></div>
 <h3 id="3-create-the-cluster">3. Create the cluster</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>topf<span class="w"> </span>apply<span class="w"> </span>--auto-bootstrap
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>topf<span class="w"> </span>apply<span class="w"> </span>--auto-bootstrap
 </code></pre></div>
 <p><a href="../commands/apply/"><code>topf apply</code></a> generates the <a href="../secrets/#secrets-bundle">secrets bundle</a> <code>secrets.yaml</code>, installs Talos on the node and bootstraps etcd. It asks for confirmation before generating the secrets and before applying the configuration.</p>
 <p>It takes a few minutes until the cluster is up. Check the state of the node with <a href="../commands/nodes/"><code>topf nodes</code></a>.</p>
@@ -1547,11 +1561,11 @@
 <p><code>secrets.yaml</code> gives full access to the cluster. Don't commit it unencrypted. To commit it safely, <a href="../secrets/#encrypt-the-bundle">encrypt it with SOPS</a>.</p>
 </div>
 <h3 id="4-access-the-cluster">4. Access the cluster</h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>topf<span class="w"> </span>kubeconfig<span class="w"> </span>&gt;<span class="w"> </span>kubeconfig
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>kubectl<span class="w"> </span>--kubeconfig<span class="w"> </span>kubeconfig<span class="w"> </span>get<span class="w"> </span>nodes
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>topf<span class="w"> </span>talosconfig<span class="w"> </span>&gt;<span class="w"> </span>talosconfig
-<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>talosctl<span class="w"> </span>--talosconfig<span class="w"> </span>talosconfig<span class="w"> </span>version
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>topf<span class="w"> </span>kubeconfig<span class="w"> </span>&gt;<span class="w"> </span>kubeconfig
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>kubectl<span class="w"> </span>--kubeconfig<span class="w"> </span>kubeconfig<span class="w"> </span>get<span class="w"> </span>nodes
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>topf<span class="w"> </span>talosconfig<span class="w"> </span>&gt;<span class="w"> </span>talosconfig
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>talosctl<span class="w"> </span>--talosconfig<span class="w"> </span>talosconfig<span class="w"> </span>version
 </code></pre></div>
 <p>The <a href="../commands/kubeconfig/">kubeconfig</a> is valid for 12 hours and the <a href="../commands/talosconfig/">talosconfig</a> for 1 year. Both give full admin access by default.</p>
 <h2 id="next-steps">Next Steps</h2>
