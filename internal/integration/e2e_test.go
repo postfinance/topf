@@ -123,7 +123,7 @@ func TestDriftReverted(t *testing.T) {
 }
 
 // TestRedactedDiff checks that the diff shows changes of and around secrets, but not
-// the secrets: in a field that Talos knows, and from vals.
+// the secrets: in a marked field, in a field that Talos knows, and from vals.
 func TestRedactedDiff(t *testing.T) {
 	env := newEnv(t)
 	env.Ensure(t, State{Running, env.CurrentVersion})
@@ -136,6 +136,13 @@ func TestRedactedDiff(t *testing.T) {
 		return Patch{Path: "all/90-redact.yaml", Content: `machine:
   env:
     TOPF_REDACT: https://admin:ref+file://` + secrets + `/password+@` + state + `.example.com
+  files:
+    - path: /var/etc/topf-redact
+      op: create
+      permissions: 0o600
+      content: | # topf:redact
+        [auth]
+        token = ` + state + `-secret
 ---
 apiVersion: v1alpha1
 kind: RegistryAuthConfig
@@ -172,6 +179,8 @@ configFiles:
 	require.NoError(t, err)
 
 	for _, want := range []string{
+		"-        - content: <redacted>\n",
+		"+        - content: <redacted>\n",
 		"-password: <redacted>\n",
 		"+password: <redacted>\n",
 		"-        TOPF_REDACT: https://admin:<redacted>@old.example.com\n",

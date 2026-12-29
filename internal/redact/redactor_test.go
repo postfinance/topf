@@ -33,7 +33,7 @@ func TestMaskYAMLValues(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := New()
-			r.AddSecrets(tt.secrets)
+			r.AddSecrets(tt.secrets, nil)
 
 			if got, err := r.MaskYAML(tt.in); err != nil || got != tt.want+"\n" {
 				t.Errorf("MaskYAML() = %q, %v, want %q", got, err, tt.want)
@@ -48,7 +48,7 @@ func TestMaskYAMLConcurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 10 {
 		wg.Go(func() {
-			r.AddSecrets([]string{"secret"})
+			r.AddSecrets([]string{"secret"}, []string{"a"})
 
 			if got, err := r.MaskYAML("secret"); err != nil || got != "<redacted>\n" {
 				t.Errorf("MaskYAML() = %q, %v", got, err)
@@ -68,7 +68,7 @@ func TestMaskYAML(t *testing.T) {
 	}
 
 	r := New()
-	r.AddSecrets([]string{"{\n  \"a\": \"b\"\n}\n", "secret"})
+	r.AddSecrets([]string{"{\n  \"a\": \"b\"\n}\n", "secret"}, nil)
 
 	got, err := r.MaskYAML(data)
 	if err != nil {

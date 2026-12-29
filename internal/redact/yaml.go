@@ -19,11 +19,12 @@ import (
 type yamlValue struct {
 	// path is where value is located: <kind>:<name>/<field>/<field>..., with [] for any
 	// entry of a list. Kind and name are empty if there are none, e.g. in v1alpha1.
-	path  string
-	value *yaml.Node
+	path     string
+	value    *yaml.Node
+	comments string // of value and its key
 }
 
-// yamlValues returns all values in all docs, with their paths.
+// yamlValues returns all values in all docs, with their paths and comments.
 // The path of the root value is <kind>:<name> if present.
 func yamlValues(docs []yaml.Node) []yamlValue {
 	values := make([]yamlValue, 0, len(docs))
@@ -34,7 +35,7 @@ func yamlValues(docs []yaml.Node) []yamlValue {
 		_ = doc.Decode(&id) // stays empty if doc is not a mapping
 
 		root := doc.Content[0]
-		values = append(values, withChildren(yamlValue{id.Kind + ":" + id.Name, root})...)
+		values = append(values, withChildren(yamlValue{id.Kind + ":" + id.Name, root, comments(root)})...)
 	}
 
 	return values
@@ -49,11 +50,11 @@ func withChildren(v yamlValue) []yamlValue {
 	case yaml.MappingNode:
 		for i := 0; i < len(children); i += 2 {
 			key, child := children[i], children[i+1]
-			values = append(values, withChildren(yamlValue{v.path + "/" + key.Value, child})...)
+			values = append(values, withChildren(yamlValue{v.path + "/" + key.Value, child, comments(key) + comments(child)})...)
 		}
 	case yaml.SequenceNode:
 		for _, child := range children {
-			values = append(values, withChildren(yamlValue{v.path + "/[]", child})...)
+			values = append(values, withChildren(yamlValue{v.path + "/[]", child, comments(child)})...)
 		}
 	default: // no children
 	}
@@ -63,6 +64,10 @@ func withChildren(v yamlValue) []yamlValue {
 
 func (v yamlValue) empty() bool {
 	return v.value.Value == "" && len(v.value.Content) == 0
+}
+
+func comments(n *yaml.Node) string {
+	return n.HeadComment + "\n" + n.LineComment + "\n"
 }
 
 func parseYAML(yamlBytes []byte) ([]yaml.Node, error) {

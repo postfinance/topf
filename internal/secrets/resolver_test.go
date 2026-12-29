@@ -9,6 +9,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 )
 
@@ -24,7 +26,7 @@ func writeFile(t *testing.T, path, content string) {
 func newTestResolver() (Resolver, *[]string) {
 	var found []string
 
-	return NewResolver(func(s []string) { found = append(found, s...) }), &found
+	return NewResolver(func(values, _ []string) { found = append(found, values...) }), &found
 }
 
 func TestReadFile(t *testing.T) {
@@ -137,5 +139,36 @@ func TestEval(t *testing.T) {
 
 	if len(*found) != 0 {
 		t.Errorf("expected no secrets, got %v", *found)
+	}
+}
+
+func TestPathsFromComments(t *testing.T) {
+	var got []string
+
+	r := NewResolver(func(_, paths []string) { got = append(got, paths...) })
+
+	path := filepath.Join(t.TempDir(), "patch.yaml")
+	writeFile(t, path, "kind: A\nx: 1 # topf:redact\n")
+
+	if _, err := r.ReadFile(path); err != nil {
+		t.Fatal(err)
+	}
+
+	// with a vals reference
+	secret := filepath.Join(t.TempDir(), "secret")
+	writeFile(t, secret, "s3cret")
+
+	if _, err := r.Eval([]byte("kind: B\nx: ref+file://" + secret + " # topf:redact\n")); err != nil {
+		t.Fatal(err)
+	}
+
+	if want := []string{"A:/x", "B:/x"}; !slices.Equal(got, want) {
+		t.Errorf("paths = %q, want %q", got, want)
+	}
+
+	writeFile(t, path+"2", "x: 1\n\n# topf:redact\n")
+
+	if _, err := r.ReadFile(path + "2"); err == nil || !strings.Contains(err.Error(), path+"2") {
+		t.Errorf("expected an error naming the file, got %v", err)
 	}
 }

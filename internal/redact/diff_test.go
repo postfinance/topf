@@ -45,9 +45,22 @@ func extension(name, content string) string {
 }
 
 func TestDiff(t *testing.T) {
+	pathsFrom := func(content string) []string {
+		paths, err := PathsFromComments([]byte(content))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		return paths
+	}
+
+	fieldPath := pathsFrom("kind: ExtensionServiceConfig\nname: tailscale\nconfigFiles:\n  - content: x # topf:redact\n")
+	entryPath := pathsFrom("kind: ExtensionServiceConfig\nname: tailscale\nconfigFiles:\n  - {content: x} # topf:redact\n")
+
 	tests := []struct {
 		name     string
 		old, new string
+		paths    []string
 		known    []string // registered secret values
 		want     []string
 		wantNot  []string
@@ -61,6 +74,18 @@ func TestDiff(t *testing.T) {
 			name: "unchanged secret", old: registry("a", "SAME"), new: registry("b", "SAME"),
 			want:    []string{"-username: a\n", "+username: b\n", " password: <redacted>\n"},
 			wantNot: []string{"SAME"},
+		},
+		{
+			name: "marked field", old: extension("tailscale", "OLD\nx") + extension("other", "one"), new: extension("tailscale", "NEW\nx") + extension("other", "two"),
+			paths:   fieldPath,
+			want:    []string{"-    - content: <redacted>\n", "+    - content: <redacted>\n", "two"},
+			wantNot: []string{"OLD", "NEW"},
+		},
+		{
+			name: "marked list entry", old: extension("tailscale", "OLD"), new: extension("tailscale", "NEW"),
+			paths:   entryPath,
+			want:    []string{"-    - <redacted>\n", "+    - <redacted>\n"},
+			wantNot: []string{"OLD", "NEW", "mountPath"},
 		},
 		{
 			name: "known multi-line secret", old: extension("other", "x"), new: extension("other", "x") + extension("tailscale", "head\n{\n  \"key\": \"NEW\"\n}\ntail"),
@@ -100,7 +125,7 @@ func TestDiff(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r := New()
-			r.AddSecrets(tt.known)
+			r.AddSecrets(tt.known, tt.paths)
 
 			got, err := r.Diff(parse(t, tt.old), parse(t, tt.new))
 			if err != nil {

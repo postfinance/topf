@@ -21,6 +21,7 @@ import (
 type Redactor struct {
 	mu     sync.Mutex
 	values []string
+	paths  []string // of secret fields
 }
 
 // New returns a Redactor without any secrets.
@@ -28,14 +29,17 @@ func New() *Redactor {
 	return &Redactor{}
 }
 
-// AddSecrets registers secret values, which are also masked if base64-encoded.
-func (r *Redactor) AddSecrets(values []string) {
+// AddSecrets registers secret values, which are also masked if base64-encoded, and
+// the paths of secret fields, as returned by [PathsFromComments].
+func (r *Redactor) AddSecrets(values, paths []string) {
 	if r == nil {
 		return
 	}
 
 	r.mu.Lock()
 	defer r.mu.Unlock()
+
+	r.paths = append(r.paths, paths...)
 
 	for _, value := range values {
 		// often used without the newline at the end

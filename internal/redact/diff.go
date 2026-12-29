@@ -5,6 +5,7 @@ package redact
 
 import (
 	"encoding/base64"
+	"slices"
 	"strings"
 
 	talosconfig "github.com/siderolabs/talos/pkg/machinery/config"
@@ -44,13 +45,16 @@ func (r *Redactor) hashConfig(cfg talosconfig.Provider, paths []string) (string,
 	return r.hashSecrets(yamlBytes, paths)
 }
 
-// secretPaths returns the [yamlValue.path] of all fields that Talos redacts in cfgs.
+// secretPaths returns the [yamlValue.path] of all registered fields, and of those that
+// Talos redacts in cfgs.
 func (r *Redactor) secretPaths(cfgs ...talosconfig.Provider) ([]string, error) {
 	if r == nil {
 		return nil, nil
 	}
 
-	var paths []string
+	r.mu.Lock()
+	paths := slices.Clone(r.paths)
+	r.mu.Unlock()
 
 	// Talos has no list of its secret fields: redact with a marker and look for it
 	const marker = "TOPFREDACTIONMARKER"

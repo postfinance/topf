@@ -92,8 +92,8 @@ func TestEncryptedBundleRedaction(t *testing.T) {
 	}
 }
 
-// TestSOPSSecretInDiff checks that a multi-line SOPS secret is redacted as is
-// and base64-encoded.
+// TestSOPSSecretInDiff checks that a multi-line SOPS secret is redacted as is,
+// base64-encoded and in a marked field.
 func TestSOPSSecretInDiff(t *testing.T) {
 	dir := t.TempDir()
 
@@ -109,6 +109,8 @@ configFiles:
     mountPath: /plain
   - content: {{ .Data.key | base64Encode }}
     mountPath: /encoded
+environment:
+  - KEY={{ .Data.key | fromJSON | toJSON }} # topf:redact
 `,
 	} {
 		path := filepath.Join(dir, name)
@@ -145,5 +147,9 @@ configFiles:
 
 	if strings.Count(diff, "content: <redacted>\n") != 2 {
 		t.Errorf("want both contents redacted, got:\n%s", diff)
+	}
+
+	if strings.Contains(diff, "dummy") {
+		t.Errorf("the marked field was not redacted:\n%s", diff)
 	}
 }
