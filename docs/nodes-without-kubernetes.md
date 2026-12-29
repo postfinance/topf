@@ -55,7 +55,7 @@ With discovery on, the default, nothing else is needed. With discovery off, add 
 
 ```yaml
 # all/static-endpoints.yaml.tpl
-{{ if semverCompare ">= 1.15.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -}}
+{{ if semverCompare ">= 1.15.0-0" .Node.ResolvedConfigVersion -}}
 apiVersion: v1alpha1
 kind: StaticEndpointsConfig
 addresses:

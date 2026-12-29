@@ -11,7 +11,7 @@ import (
 // Render generates machine config bundles for all configured nodes matching
 // the nodes-filter regex.
 // When online is true, live nodes are queried for their actual running Talos version,
-// which is then used for version contract selection in config generation.
+// which selects the config format unless configVersion is set.
 // Errors during config generation for individual nodes are recorded in the Node.Error field.
 func (t *topf) Render(ctx context.Context, online bool) ([]*Node, error) {
 	nodes := t.filterNodes()

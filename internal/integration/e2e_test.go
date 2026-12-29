@@ -42,8 +42,9 @@ func TestBootstrapPrevious(t *testing.T) {
 }
 
 // TestUpgrade upgrades from the previous to the current minor, then applies
-// the config as a user would: the patches now render the current minor's
-// documents. The healthcheck provider must run once after each node.
+// the config as a user would: first in the previous minor's format with
+// configVersion, then with the current minor's documents. The healthcheck
+// provider must run once after each node.
 func TestUpgrade(t *testing.T) {
 	env := newEnv(t)
 	env.Ensure(t, State{Running, env.PreviousVersion})
@@ -59,6 +60,10 @@ func TestUpgrade(t *testing.T) {
 	}, calls(), "healthcheck provider calls")
 	assertState(t, env, State{Running, env.CurrentVersion}, "not on the current version")
 
+	env.base["configVersion"] = minor(env.PreviousVersion)
+	applyClean(t, env.Runtime(t, env.CurrentVersion))
+
+	delete(env.base, "configVersion")
 	applyClean(t, env.Runtime(t, env.CurrentVersion))
 }
 

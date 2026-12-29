@@ -83,14 +83,15 @@ Templates can use all values from `topf.yaml` and the node they are rendered for
 | `.ClusterName` | Cluster name |
 | `.ClusterEndpoint` | Cluster endpoint URL. Prints as a string; use `.ClusterEndpoint.String` with string functions or `eq`, `.ClusterEndpoint.Host` for `host:port` |
 | `.KubernetesVersion` | Kubernetes version (if set) |
-| `.TalosVersion` | Cluster Talos version (if set) |
+| `.TalosVersion`, `.ConfigVersion` | Cluster Talos version and config version (if set) |
 | `.SchematicID` | Cluster schematic ID as written in `topf.yaml` (may be an `@file` reference or empty) |
 | `.Factory`, `.Platform`, `.SecureBoot` | Cluster-level settings (if set) |
 | `.Data.<key>` | Global data |
 | `.Nodes` | All configured nodes, including provider nodes; not limited by `--nodes-filter`. Each has the configuration fields of `.Node` |
 | `.Node.Host`, `.Node.Role`, `.Node.IP`, `.Node.Classes`, `.Node.Data.<key>` | Node configuration |
-| `.Node.TalosVersion`, `.Node.SchematicID`, `.Node.Factory`, `.Node.Platform`, `.Node.SecureBoot` | Per-node overrides as written in `topf.yaml` (empty if not set) |
+| `.Node.TalosVersion`, `.Node.ConfigVersion`, `.Node.SchematicID`, `.Node.Factory`, `.Node.Platform`, `.Node.SecureBoot` | Per-node overrides as written in `topf.yaml` (empty if not set) |
 | `.Node.ResolvedSchematicID` | Effective schematic ID (node → cluster → default, `@file` resolved). Empty in schematic templates |
+| `.Node.ResolvedConfigVersion` | Talos version whose config format is generated for the node, without `v` prefix: `configVersion` (node → cluster), then the running version, then `talosVersion` (node → cluster → default). Check it when the config format changes, see [the example](upgrading-talos.md#if-the-config-format-changes) |
 
 ### Live Node Data
 
@@ -98,7 +99,7 @@ These fields contain what the running node reports. They are set by `apply`, `up
 
 | Field | Description |
 | ----- | ----------- |
-| `.Node.RuntimeData.TalosVersion` | Talos version the node is running, without `v` prefix. Especially useful for upgrades where the config format changes, see [the example](upgrading-talos.md#if-the-config-format-changes) |
+| `.Node.RuntimeData.TalosVersion` | Talos version the node is running, without `v` prefix. To check the config format, use `.Node.ResolvedConfigVersion` instead |
 | `.Node.RuntimeData.SchematicID` | Schematic ID the node is running |
 | `.Node.RuntimeData.Stage` | Stage the node is in (`booting`, `installing`, `maintenance`, `running`, `rebooting`, `shutting down`, `resetting`, `upgrading`) |
 

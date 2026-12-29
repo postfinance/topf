@@ -22,6 +22,10 @@ type TopfConfig struct {
 	TalosVersion      string   `yaml:"talosVersion,omitempty"`
 	SchematicID       string   `yaml:"schematicId,omitempty"`
 
+	// ConfigVersion is the Talos version whose machine config format is
+	// generated, e.g. 1.14 (default: the version a node is running)
+	ConfigVersion string `yaml:"configVersion,omitempty"`
+
 	// TalosEndpoints optionally lists Talos API endpoints (host[:port]) that
 	// route requests to the nodes without an endpoint of their own, e.g. a
 	// load balancer in front of the control planes

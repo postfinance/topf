@@ -22,6 +22,9 @@ type Node struct {
 	// ResolvedSchematicID is the schematic ID after @-references are resolved.
 	// Empty while rendering a schematic template.
 	ResolvedSchematicID string
+	// ResolvedConfigVersion is the Talos version whose config format is
+	// generated (without v prefix), e.g. 1.14 or 1.14.8.
+	ResolvedConfigVersion string
 	// RuntimeData contains values collected from the live node.
 	RuntimeData RuntimeData
 }

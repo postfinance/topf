@@ -28,6 +28,8 @@ type Node struct {
 
 	// TalosVersion overrides the cluster-level Talos version for this node
 	TalosVersion string `yaml:"talosVersion,omitempty"`
+	// ConfigVersion overrides the cluster-level config version for this node
+	ConfigVersion string `yaml:"configVersion,omitempty"`
 	// SchematicID overrides the cluster-level schematic ID for this node
 	SchematicID string `yaml:"schematicId,omitempty"`
 	// Factory overrides the cluster-level image factory address for this node

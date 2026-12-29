@@ -15,30 +15,34 @@ import (
 	"go.yaml.in/yaml/v4"
 )
 
-func TestNodeTalosVersion(t *testing.T) {
+func TestNodeResolvedConfigVersion(t *testing.T) {
 	tests := []struct {
-		name    string
-		cluster string
-		node    string
-		running string
-		want    string
+		name          string
+		cluster       string
+		node          string
+		running       string
+		clusterConfig string
+		nodeConfig    string
+		want          string
 	}{
 		{name: "bundled default", want: strings.TrimPrefix(version.Tag, "v")},
 		{name: "cluster", cluster: "v1.12.0", want: "1.12.0"},
 		{name: "node overrides cluster", cluster: "1.12.0", node: "1.13.0", want: "1.13.0"},
 		{name: "running overrides node", cluster: "1.12.0", node: "1.13.0", running: "1.11.0", want: "1.11.0"},
+		{name: "cluster config version overrides all versions", cluster: "1.15.0", node: "1.15.1", running: "1.15.1", clusterConfig: "v1.14", want: "1.14"},
+		{name: "node config version overrides cluster config version", running: "1.15.0", clusterConfig: "1.15", nodeConfig: "1.14", want: "1.14"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			n := &Node{
-				t:           &topf{TopfConfig: &config.TopfConfig{TalosVersion: tt.cluster}},
-				Node:        &config.Node{TalosVersion: tt.node},
+				t:           &topf{TopfConfig: &config.TopfConfig{TalosVersion: tt.cluster, ConfigVersion: tt.clusterConfig}},
+				Node:        &config.Node{TalosVersion: tt.node, ConfigVersion: tt.nodeConfig},
 				runtimeData: tmpl.RuntimeData{TalosVersion: tt.running},
 			}
 
-			if got := n.TalosVersion(); got != tt.want {
-				t.Errorf("TalosVersion() = %q, want %q", got, tt.want)
+			if got := n.resolvedConfigVersion(); got != tt.want {
+				t.Errorf("resolvedConfigVersion() = %q, want %q", got, tt.want)
 			}
 		})
 	}
