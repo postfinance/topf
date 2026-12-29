@@ -28,6 +28,35 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 
 ## Behavior
 
+```mermaid
+flowchart TD
+    checks["Pre-flight checks<br/>all nodes"] --> compare["Compare<br/>all nodes"]
+    compare -->|"--dry-run"| done(["Done"])
+    compare -->|"nodes that differ"| confirm
+
+    subgraph perNode ["One node: control planes first, then workers"]
+        confirm["Confirm<br/>unless --confirm=false"] --> install["Install"]
+        install --> drain["Cordon and drain<br/>unless --drain=false"]
+        drain --> reboot["Reboot"]
+        reboot --> stabilize["Stabilize<br/>unless --skip-stabilization"]
+        stabilize --> stabilizationProvider[["Stabilization provider<br/>if configured, unless --skip-stabilization"]]
+        stabilizationProvider --> uncordon["Uncordon<br/>if drained"]
+        uncordon --> healthcheckProvider[["Healthcheck provider<br/>if configured, unless --skip-healthcheck-provider"]]
+        install -->|"--stage"| mark["Label, annotate, taint<br/>if set"]
+    end
+
+    healthcheckProvider --> next{"More nodes?"}
+    mark --> next
+    next -->|"yes"| confirm
+    next -->|"no"| done
+```
+
+- The boxes with double borders are your own [providers](../providers.md)
+- If a step fails, the upgrade stops. A node that is already cordoned stays cordoned, e.g. when the stabilization provider fails
+- Nodes running Talos older than 1.13 install and reboot in one step, and are not drained
+
+The steps in detail:
+
 1. **Pre-flight checks**: every node must be reachable, ready (unless `--allow-not-ready` is set) and in the stage `running` or `booting`. A node in maintenance mode needs `topf apply` first
 1. **Compare** the configured installer image with the running version and schematic, and only upgrade nodes where one of them differs (see [custom images](../talos-image.md#custom-images))
 1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md))
