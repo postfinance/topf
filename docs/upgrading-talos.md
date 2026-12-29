@@ -24,7 +24,7 @@ Upgrading Talos doesn't upgrade Kubernetes. Check in the [support matrix](https:
 
     To try it on one node first, add `--nodes-filter '^node1$'`.
 
-1. Apply the configuration. TOPF generates it for the version a node is running, so it can change after an upgrade:
+1. Apply the configuration. TOPF generates it for the version a node is running, so it can change after an upgrade, unless you [keep the old format](#keep-the-old-config-format):
 
     ```bash
     topf apply
@@ -34,7 +34,7 @@ Changing the [schematic](talos-image.md#schematics), e.g. to add a system extens
 
 ## If the config format changes
 
-Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a [template](templates.md) that checks which version the node is running.
+Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a [template](templates.md) that checks which format TOPF generates for the node, or [keep the old format](#keep-the-old-config-format) until all nodes are upgraded.
 
 ### etcd settings on Talos 1.15
 
@@ -47,7 +47,7 @@ etcd config is already set in v1alpha1 config (.cluster.etcd)
 Move the settings to `EtcdMemberConfig`, which has the same fields. Talos 1.14 rejects that document, so check the version while upgrading:
 
 ```yaml
-{{ if semverCompare ">= 1.15.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -}}
+{{ if semverCompare ">= 1.15.0-0" .Node.ResolvedConfigVersion -}}
 apiVersion: v1alpha1
 kind: EtcdMemberConfig
 advertisedSubnets:
@@ -60,9 +60,44 @@ cluster:
 {{- end }}
 ```
 
-Don't check `.TalosVersion` alone: that's the new version from `topf.yaml`, even for nodes that aren't upgraded yet. It's only the fallback for `topf render`, which doesn't connect to the nodes.
+`.Node.ResolvedConfigVersion` is the `configVersion` if set, otherwise the version the node is running. Don't check `.TalosVersion`: that's the new version from `topf.yaml`, even for nodes that aren't upgraded yet.
 
 Once all nodes are upgraded, you can remove the old format.
+
+## Keep the old config format
+
+You don't have to adapt your patches right after an upgrade, as Talos also accepts the format of older versions. Set `configVersion` to the old minor version before you upgrade:
+
+```yaml
+talosVersion: 1.15.0
+configVersion: 1.14
+```
+
+TOPF then keeps generating the 1.14 format, without the documents and defaults that are new in 1.15. After the upgrade, `topf apply` only changes the installer image, which follows `talosVersion`.
+
+This only keeps the config format. Talos itself can still behave differently, so read its [release notes](https://github.com/siderolabs/talos/releases) before you upgrade.
+
+To switch to the new format later, adapt your patches, remove `configVersion` and run `topf apply`. To try it on one node first, add `--nodes-filter '^node1$'`.
+
+## Downgrade
+
+An older Talos version can't read the new config format, so apply the old one before you downgrade. Downgrade one minor version at a time, and check in the [support matrix](https://docs.siderolabs.com/talos/v1.15/getting-started/support-matrix) that the old version supports your Kubernetes version.
+
+1. Set `configVersion` to the old minor version, and leave `talosVersion` as it is. If you already moved your patches to the new format, move them back to the old one, e.g. from `EtcdMemberConfig` to `cluster.etcd`. [Templates with both formats](#if-the-config-format-changes) switch automatically. Then run `topf apply`:
+
+    ```yaml
+    talosVersion: 1.15.0
+    configVersion: 1.14
+    ```
+
+1. Set `talosVersion` to the old version, and run `topf upgrade`:
+
+    ```yaml
+    talosVersion: 1.14.8
+    configVersion: 1.14
+    ```
+
+1. Remove `configVersion`, and run `topf apply`.
 
 ## Wait for your workloads
 

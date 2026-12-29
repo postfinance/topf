@@ -26,6 +26,7 @@ Values can be encrypted with SOPS or reference an external secret store, see [Se
 | `clusterEndpoint` | **required** | URL of the Kubernetes API, e.g. `https://192.168.1.100:6443`. With a single control-plane node, this is the address of that node. With several, use a [virtual IP](https://docs.siderolabs.com/talos/v1.15/networking/advanced/vip), a load balancer or a DNS name that points to all of them |
 | `kubernetesVersion` | **required** | Kubernetes version in the machine config, i.e. the image versions of the kubelet, API server, scheduler etc. **Changing it and running `topf apply` is not the recommended way to upgrade**, see [Upgrade Kubernetes](kubernetes-upgrade.md) |
 | `talosVersion` | bundled version | Talos version of the nodes, e.g. `1.15.0`. `topf upgrade` rolls out a change, `topf apply` does not. See [Upgrade Talos](upgrading-talos.md). Should always be set, as the default changes with TOPF updates |
+| `configVersion` | version the node is running | Talos version whose machine config format TOPF generates, e.g. `1.14`. Set it to [keep the old format](upgrading-talos.md#keep-the-old-config-format) after an upgrade, or before a [downgrade](upgrading-talos.md#downgrade). Must not be a newer minor version than the node is running |
 | `schematicId` | no extensions | System extensions and kernel arguments of the Talos image: a schematic ID of the image factory, or a file such as `"@schematic.yaml"`. Changes are also rolled out by `topf upgrade`. See [Schematics](talos-image.md#schematics) |
 | `platform` | `metal` | Platform the nodes run on, e.g. `metal`, `aws` or `gcp`. See [platforms](https://docs.siderolabs.com/talos/v1.15/learn-more/talos-platform-configuration) in the Talos docs |
 | `secureboot` | `false` | Use the installer image for [Secure Boot](https://docs.siderolabs.com/talos/v1.15/platform-specific-installations/bare-metal-platforms/secureboot) |
@@ -51,7 +52,7 @@ Each entry in `nodes` has the following fields:
 | `classes` | - | Groups the node belongs to, e.g. `[gpu]`. Adds the patches from `class/gpu/`, see [merge order](configuration-model.md#merge-order) |
 | `data` | - | Like the cluster field `data`, but for this node. E.g. `rack: A3` is available as `.Node.Data.rack` |
 | `endpoint` | `talosEndpoints`, then `ip` | Address (`host[:port]`) to reach the Talos API of this node, if it differs from `ip`, e.g. behind a port forwarding. See [Talos API Endpoints](#talos-api-endpoints) |
-| `talosVersion`, `schematicId`, `platform`, `secureboot`, `factory` | [cluster field](#cluster-fields) | Override the cluster field of the same name for this node |
+| `talosVersion`, `configVersion`, `schematicId`, `platform`, `secureboot`, `factory` | [cluster field](#cluster-fields) | Override the cluster field of the same name for this node. The cluster's `configVersion` also applies to nodes with their own `talosVersion`, so a node on an older Talos version may need its own `configVersion` too |
 
 ## Talos API Endpoints
 

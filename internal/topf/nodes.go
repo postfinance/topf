@@ -120,7 +120,7 @@ func (t *topf) generateNodeConfig(ctx context.Context, node *Node) error {
 		return fmt.Errorf("couldn't load patches: %w", err)
 	}
 
-	versionContract, err := talosconfig.ParseContractFromVersion(node.TalosVersion())
+	versionContract, err := talosconfig.ParseContractFromVersion(node.resolvedConfigVersion())
 	if err != nil {
 		return err
 	}
@@ -230,9 +230,10 @@ func (t *topf) templateContext(node *Node) *tmpl.Context {
 	return &tmpl.Context{
 		TopfConfig: t.Config(),
 		Node: tmpl.Node{
-			Node:                *node.Node,
-			ResolvedSchematicID: node.resolvedSchematic,
-			RuntimeData:         node.runtimeData,
+			Node:                  *node.Node,
+			ResolvedSchematicID:   node.resolvedSchematic,
+			ResolvedConfigVersion: node.resolvedConfigVersion(),
+			RuntimeData:           node.runtimeData,
 		},
 	}
 }

@@ -42,10 +42,17 @@ type Node struct {
 	Error             error          `yaml:",omitempty"`
 }
 
-// TalosVersion returns the Talos version to use for config generation.
-// Fallback chain: running (from live node) -> node override -> topf.yaml -> bundled Talos version.
-func (n *Node) TalosVersion() string {
-	return strings.TrimPrefix(cmp.Or(n.runtimeData.TalosVersion, n.Node.TalosVersion, n.t.Config().TalosVersion, version.Tag), "v")
+// resolvedTalosVersion returns the configured Talos version (node -> cluster ->
+// bundled), without v prefix.
+func (n *Node) resolvedTalosVersion() string {
+	return strings.TrimPrefix(cmp.Or(n.Node.TalosVersion, n.t.Config().TalosVersion, version.Tag), "v")
+}
+
+// resolvedConfigVersion returns the Talos version whose config format is
+// generated (configVersion of node -> cluster -> running version ->
+// resolvedTalosVersion), without v prefix.
+func (n *Node) resolvedConfigVersion() string {
+	return strings.TrimPrefix(cmp.Or(n.Node.ConfigVersion, n.t.Config().ConfigVersion, n.runtimeData.TalosVersion, n.resolvedTalosVersion()), "v")
 }
 
 // RunningVersion returns the Talos version reported by the live node.
@@ -74,14 +81,13 @@ func (n *Node) InstallerImage() string {
 	factory := cmp.Or(n.Node.Factory, cfg.Factory, DefaultFactory)
 	platform := cmp.Or(n.Node.Platform, cfg.Platform, DefaultPlatform)
 	schematic := cmp.Or(n.resolvedSchematic, DefaultSchematic)
-	talosVersion := strings.TrimPrefix(cmp.Or(n.Node.TalosVersion, cfg.TalosVersion, version.Tag), "v")
 
 	installer := platform + "-installer"
 	if n.Node.SecureBootEnabled(cfg.SecureBoot) {
 		installer += "-secureboot"
 	}
 
-	return fmt.Sprintf("%s/%s/%s:v%s", factory, installer, schematic, talosVersion)
+	return fmt.Sprintf("%s/%s/%s:v%s", factory, installer, schematic, n.resolvedTalosVersion())
 }
 
 // MarshalYAML implements custom YAML marshalling for topf nodes -o yaml. The
