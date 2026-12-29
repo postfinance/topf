@@ -1498,8 +1498,8 @@
 <td>Kubernetes version (if set)</td>
 </tr>
 <tr>
-<td><code>.TalosVersion</code></td>
-<td>Cluster Talos version (if set)</td>
+<td><code>.TalosVersion</code>, <code>.ConfigVersion</code></td>
+<td>Cluster Talos version and config version (if set)</td>
 </tr>
 <tr>
 <td><code>.SchematicID</code></td>
@@ -1522,12 +1522,16 @@
 <td>Node configuration</td>
 </tr>
 <tr>
-<td><code>.Node.TalosVersion</code>, <code>.Node.SchematicID</code>, <code>.Node.Factory</code>, <code>.Node.Platform</code>, <code>.Node.SecureBoot</code></td>
+<td><code>.Node.TalosVersion</code>, <code>.Node.ConfigVersion</code>, <code>.Node.SchematicID</code>, <code>.Node.Factory</code>, <code>.Node.Platform</code>, <code>.Node.SecureBoot</code></td>
 <td>Per-node overrides as written in <code>topf.yaml</code> (empty if not set)</td>
 </tr>
 <tr>
 <td><code>.Node.ResolvedSchematicID</code></td>
 <td>Effective schematic ID (node → cluster → default, <code>@file</code> resolved). Empty in schematic templates</td>
+</tr>
+<tr>
+<td><code>.Node.ResolvedConfigVersion</code></td>
+<td>Talos version whose config format is generated for the node, without <code>v</code> prefix: <code>configVersion</code> (node → cluster), then the running version, then <code>talosVersion</code> (node → cluster → default). Check it when the config format changes, see <a href="../upgrading-talos/#if-the-config-format-changes">the example</a></td>
 </tr>
 </tbody>
 </table>
@@ -1543,7 +1547,7 @@
 <tbody>
 <tr>
 <td><code>.Node.RuntimeData.TalosVersion</code></td>
-<td>Talos version the node is running, without <code>v</code> prefix. Especially useful for upgrades where the config format changes, see <a href="../upgrading-talos/#if-the-config-format-changes">the example</a></td>
+<td>Talos version the node is running, without <code>v</code> prefix. To check the config format, use <code>.Node.ResolvedConfigVersion</code> instead</td>
 </tr>
 <tr>
 <td><code>.Node.RuntimeData.SchematicID</code></td>

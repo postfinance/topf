@@ -1453,6 +1453,11 @@
 <td>Talos version of the nodes, e.g. <code>1.15.0</code>. <code>topf upgrade</code> rolls out a change, <code>topf apply</code> does not. See <a href="../upgrading-talos/">Upgrade Talos</a>. Should always be set, as the default changes with TOPF updates</td>
 </tr>
 <tr>
+<td><code>configVersion</code></td>
+<td>version the node is running</td>
+<td>Talos version whose machine config format TOPF generates, e.g. <code>1.14</code>. Set it to <a href="../upgrading-talos/#keep-the-old-config-format">keep the old format</a> after an upgrade, or before a <a href="../upgrading-talos/#downgrade">downgrade</a>. Must not be a newer minor version than the node is running</td>
+</tr>
+<tr>
 <td><code>schematicId</code></td>
 <td>no extensions</td>
 <td>System extensions and kernel arguments of the Talos image: a schematic ID of the image factory, or a file such as <code>"@schematic.yaml"</code>. Changes are also rolled out by <code>topf upgrade</code>. See <a href="../talos-image/#schematics">Schematics</a></td>
@@ -1556,9 +1561,9 @@
 <td>Address (<code>host[:port]</code>) to reach the Talos API of this node, if it differs from <code>ip</code>, e.g. behind a port forwarding. See <a href="#talos-api-endpoints">Talos API Endpoints</a></td>
 </tr>
 <tr>
-<td><code>talosVersion</code>, <code>schematicId</code>, <code>platform</code>, <code>secureboot</code>, <code>factory</code></td>
+<td><code>talosVersion</code>, <code>configVersion</code>, <code>schematicId</code>, <code>platform</code>, <code>secureboot</code>, <code>factory</code></td>
 <td><a href="#cluster-fields">cluster field</a></td>
-<td>Override the cluster field of the same name for this node</td>
+<td>Override the cluster field of the same name for this node. The cluster's <code>configVersion</code> also applies to nodes with their own <code>talosVersion</code>, so a node on an older Talos version may need its own <code>configVersion</code> too</td>
 </tr>
 </tbody>
 </table>

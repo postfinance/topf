@@ -675,6 +675,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#keep-the-old-config-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keep the old config format
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#downgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Downgrade
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#wait-for-your-workloads" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1379,6 +1401,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#keep-the-old-config-format" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keep the old config format
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#downgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Downgrade
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#wait-for-your-workloads" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1441,20 +1485,20 @@
 <p>To try it on one node first, add <code>--nodes-filter '^node1$'</code>.</p>
 </li>
 <li>
-<p>Apply the configuration. TOPF generates it for the version a node is running, so it can change after an upgrade:</p>
+<p>Apply the configuration. TOPF generates it for the version a node is running, so it can change after an upgrade, unless you <a href="#keep-the-old-config-format">keep the old format</a>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>topf<span class="w"> </span>apply
 </code></pre></div>
 </li>
 </ol>
 <p>Changing the <a href="../talos-image/#schematics">schematic</a>, e.g. to add a system extension, works the same way.</p>
 <h2 id="if-the-config-format-changes">If the config format changes</h2>
-<p>Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a <a href="../templates/">template</a> that checks which version the node is running.</p>
+<p>Some Talos versions move settings to a new place. During the upgrade, some nodes still need the old format while others already need the new one. Use a <a href="../templates/">template</a> that checks which format TOPF generates for the node, or <a href="#keep-the-old-config-format">keep the old format</a> until all nodes are upgraded.</p>
 <h3 id="etcd-settings-on-talos-115">etcd settings on Talos 1.15</h3>
 <p>Talos 1.15 generates <code>EtcdCAConfig</code> and <code>EtcdMemberConfig</code> documents for control-plane nodes, and rejects a config that also sets <code>cluster.etcd</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>etcd config is already set in v1alpha1 config (.cluster.etcd)
 </code></pre></div>
 <p>Move the settings to <code>EtcdMemberConfig</code>, which has the same fields. Talos 1.14 rejects that document, so check the version while upgrading:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if semverCompare "&gt;= 1.15.0-0" (.Node.RuntimeData.TalosVersion | default .TalosVersion) -</span><span class="p p-Indicator">}}</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="p p-Indicator">{{</span><span class="w"> </span><span class="nv">if semverCompare "&gt;= 1.15.0-0" .Node.ResolvedConfigVersion -</span><span class="p p-Indicator">}}</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1alpha1</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">EtcdMemberConfig</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="nt">advertisedSubnets</span><span class="p">:</span>
@@ -1466,8 +1510,35 @@
 <a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">10.0.0.0/24</span>
 <a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a><span class="p p-Indicator">{{</span><span class="nv">- end</span><span class="w"> </span><span class="p p-Indicator">}}</span>
 </code></pre></div>
-<p>Don't check <code>.TalosVersion</code> alone: that's the new version from <code>topf.yaml</code>, even for nodes that aren't upgraded yet. It's only the fallback for <code>topf render</code>, which doesn't connect to the nodes.</p>
+<p><code>.Node.ResolvedConfigVersion</code> is the <code>configVersion</code> if set, otherwise the version the node is running. Don't check <code>.TalosVersion</code>: that's the new version from <code>topf.yaml</code>, even for nodes that aren't upgraded yet.</p>
 <p>Once all nodes are upgraded, you can remove the old format.</p>
+<h2 id="keep-the-old-config-format">Keep the old config format</h2>
+<p>You don't have to adapt your patches right after an upgrade, as Talos also accepts the format of older versions. Set <code>configVersion</code> to the old minor version before you upgrade:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="nt">configVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14</span>
+</code></pre></div>
+<p>TOPF then keeps generating the 1.14 format, without the documents and defaults that are new in 1.15. After the upgrade, <code>topf apply</code> only changes the installer image, which follows <code>talosVersion</code>.</p>
+<p>This only keeps the config format. Talos itself can still behave differently, so read its <a href="https://github.com/siderolabs/talos/releases">release notes</a> before you upgrade.</p>
+<p>To switch to the new format later, adapt your patches, remove <code>configVersion</code> and run <code>topf apply</code>. To try it on one node first, add <code>--nodes-filter '^node1$'</code>.</p>
+<h2 id="downgrade">Downgrade</h2>
+<p>An older Talos version can't read the new config format, so apply the old one before you downgrade. Downgrade one minor version at a time, and check in the <a href="https://docs.siderolabs.com/talos/v1.15/getting-started/support-matrix">support matrix</a> that the old version supports your Kubernetes version.</p>
+<ol>
+<li>
+<p>Set <code>configVersion</code> to the old minor version, and leave <code>talosVersion</code> as it is. If you already moved your patches to the new format, move them back to the old one, e.g. from <code>EtcdMemberConfig</code> to <code>cluster.etcd</code>. <a href="#if-the-config-format-changes">Templates with both formats</a> switch automatically. Then run <code>topf apply</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.15.0</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="nt">configVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14</span>
+</code></pre></div>
+</li>
+<li>
+<p>Set <code>talosVersion</code> to the old version, and run <code>topf upgrade</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">talosVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14.8</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nt">configVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1.14</span>
+</code></pre></div>
+</li>
+<li>
+<p>Remove <code>configVersion</code>, and run <code>topf apply</code>.</p>
+</li>
+</ol>
 <h2 id="wait-for-your-workloads">Wait for your workloads</h2>
 <p>TOPF waits until each node has been ready for 30 seconds after rebooting (<a href="../commands/upgrade/"><code>--stabilization-duration</code></a>). That doesn't tell anything about your workloads, though. If you use replicated storage such as Longhorn or Ceph, configure a <a href="../providers/#healthcheck-provider">healthcheck provider</a> so that the next node is only upgraded once the storage has recovered.</p>
 <h2 id="reboot-later">Reboot later</h2>
