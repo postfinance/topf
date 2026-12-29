@@ -108,6 +108,12 @@ Replace the secret with a reference to where it is stored. The `vals` binary mus
 password: ref+vault://secret/registry#/password
 ```
 
+A reference can also be part of a text. End it with a `+` if more text follows:
+
+```yaml
+url: https://admin:ref+vault://secret/registry#/password+@registry.example.com
+```
+
 This works in `topf.yaml`, patches, templates and the output of a [nodes provider](providers.md#nodes-provider). See the [vals documentation](https://github.com/helmfile/vals#supported-backends) for all supported stores.
 
 In a template, the reference can use template fields, e.g. to read a different secret for each node. TOPF renders the template first and resolves the reference afterwards. For example, a [WireGuard](https://docs.siderolabs.com/talos/v1.15/reference/configuration/network/wireguardconfig) interface with the private key of each node stored in Vault under `secret/wireguard/<host>`:
@@ -130,13 +136,14 @@ peers:
 
 ## Redaction
 
-When `--redact` is enabled (the default), topf replaces secrets and private keys with `<redacted>` in any command output. The following values are redacted:
+When `--redact` is enabled (the default), topf replaces secrets with `<redacted>` in its output. If a secret changed, the diff of [`apply`](commands/apply.md) shows it as a removed and an added `<redacted>`.
 
-- **Talos secrets bundle**: private keys, bootstrap tokens, encryption secrets, and trustd tokens from `secrets.yaml`
-- **SOPS-encrypted values**: any value that was encrypted with SOPS in `topf.yaml` or in patch files is decrypted internally and its plaintext is redacted from output
-- **vals-resolved values**: any value that was resolved from a [vals](https://github.com/helmfile/vals) reference (e.g. `ref+vault://`, `ref+file://`) has its plaintext redacted from output
+In the diff, these values are redacted:
 
-For SOPS and vals values, the base64 form is redacted as well, e.g. when a template uses `base64Encode`. Other transformations of a secret in a template are not recognized, e.g. joining it with a username before encoding it.
+- **Fields that Talos knows to be secret**, e.g. private keys, tokens and the password of a `RegistryAuthConfig`
+- **SOPS-encrypted and vals-resolved values**, in any field, as long as they are used unchanged or base64-encoded. Numbers are only redacted if they are in quotes, e.g. `pin: "1234"`
+
+[`nodes -o yaml`](commands/nodes.md) and [`clusterinfo`](commands/clusterinfo.md) only redact SOPS-encrypted and vals-resolved values.
 
 Disable it only when you need to inspect the raw diff for debugging:
 

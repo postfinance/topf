@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: MIT
 
 // Package diffcolor colorizes unified diff text with ANSI escape codes.
-// Color codes wrap whole lines only, so embedded secrets remain contiguous
-// and can still be redacted downstream.
 package diffcolor
 
 import (

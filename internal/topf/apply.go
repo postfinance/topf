@@ -10,10 +10,17 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/cosi-project/runtime/pkg/resource"
+	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/postfinance/topf/internal/diffcolor"
 	"github.com/postfinance/topf/internal/interactive"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
+	"github.com/siderolabs/talos/pkg/machinery/client"
+	talosconfig "github.com/siderolabs/talos/pkg/machinery/config"
+	"github.com/siderolabs/talos/pkg/machinery/config/container"
 	"github.com/siderolabs/talos/pkg/machinery/config/encoder"
+	configresource "github.com/siderolabs/talos/pkg/machinery/resources/config"
+	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 )
 
 // ErrDryRunChangesDetected is returned by Apply when running in dry-run mode
@@ -64,17 +71,19 @@ func (n *Node) Apply(ctx context.Context, logger *slog.Logger, dryRun bool, colo
 		logger.Warn("dry-run", "warnings", strings.Join(applyResponse.GetWarnings(), ", "))
 	}
 
-	// in dry-run mode, print the changes and signal that changes were detected
-	if dryRun {
-		n.printDiff(applyResponse.GetModeDetails(), colored)
+	if dryRun || n.t.Confirm() {
+		if err := n.printDiff(ctx, nodeClient, applyResponse.GetMode(), colored); err != nil {
+			return false, err
+		}
+	}
 
+	// in dry-run mode, signal that changes were detected
+	if dryRun {
 		return false, ErrDryRunChangesDetected
 	}
 
 	// ask for user confirmation
 	if n.t.Confirm() {
-		n.printDiff(applyResponse.GetModeDetails(), colored)
-
 		if interactive.ConfirmPrompt(fmt.Sprintf("Do you want to apply the above changes to %s (Mode: %s)?", n.Node.Host, applyResponse.GetMode().String())) == 'n' {
 			logger.Info("skipping")
 			return false, nil
@@ -97,10 +106,41 @@ func (n *Node) Apply(ctx context.Context, logger *slog.Logger, dryRun bool, colo
 	return true, nil
 }
 
-func (n *Node) printDiff(diff string, colored bool) {
-	if colored {
-		diff = diffcolor.Colorize(diff)
+// printDiff prints the apply mode and the changes to the current config of the node.
+func (n *Node) printDiff(ctx context.Context, nodeClient *client.Client, mode machine.ApplyConfigurationRequest_Mode, colored bool) error {
+	current, err := n.currentConfig(ctx, nodeClient)
+	if err != nil {
+		return err
 	}
 
-	fmt.Fprintln(n.t.Writer(), "     "+strings.ReplaceAll(diff, "\n", "\n     "))
+	diff, err := n.t.Redactor().Diff(current, n.ConfigProvider())
+	if err != nil {
+		return fmt.Errorf("failed to create diff: %w", err)
+	}
+
+	output := fmt.Sprintf("Mode: %s\n\n%s", mode, diff)
+	if colored {
+		output = diffcolor.Colorize(output)
+	}
+
+	fmt.Println("     " + strings.ReplaceAll(output, "\n", "\n     "))
+
+	return nil
+}
+
+// currentConfig returns the machine config the node runs with. It is empty in maintenance mode.
+func (n *Node) currentConfig(ctx context.Context, nodeClient *client.Client) (talosconfig.Provider, error) { //nolint:ireturn // Talos only has the interface
+	if n.MachineStatus.Stage == runtime.MachineStageMaintenance {
+		return container.New()
+	}
+
+	machineConfig, err := safe.StateGet[*configresource.MachineConfig](
+		ctx, nodeClient.State(),
+		resource.NewMetadata(configresource.NamespaceName, configresource.MachineConfigType, configresource.ActiveID, resource.VersionUndefined),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("couldn't get machine config: %w", err)
+	}
+
+	return machineConfig.Provider(), nil
 }

@@ -122,6 +122,70 @@ func TestDriftReverted(t *testing.T) {
 	applyClean(t, rt)
 }
 
+// TestRedactedDiff checks that the diff shows changes of and around secrets, but not
+// the secrets: in a field that Talos knows, and from vals.
+func TestRedactedDiff(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	secrets := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(secrets, "password"), []byte("vals-secret"), 0o600))
+	require.NoError(t, os.WriteFile(filepath.Join(secrets, "json"), []byte("{\n  \"key\": \"json-secret\"\n}"), 0o600))
+
+	patch := func(state string) Patch {
+		return Patch{Path: "all/90-redact.yaml", Content: `machine:
+  env:
+    TOPF_REDACT: https://admin:ref+file://` + secrets + `/password+@` + state + `.example.com
+---
+apiVersion: v1alpha1
+kind: RegistryAuthConfig
+name: topf-redact.example.com
+username: topf
+password: ` + state + `-secret
+---
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: topf-redact
+configFiles:
+  - mountPath: /etc/topf-redact
+    content: |
+      state = ` + state + `
+      ref+file://` + secrets + `/json
+      end
+`}
+	}
+
+	applyClean(t, env.Runtime(t, env.CurrentVersion, patch("old")))
+
+	stdout := os.Stdout
+	out, err := os.Create(filepath.Join(t.TempDir(), "stdout"))
+	require.NoError(t, err)
+
+	os.Stdout = out
+	rt := env.Runtime(t, env.CurrentVersion, patch("new"))
+	err = apply.Execute(t.Context(), rt, apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
+	os.Stdout = stdout
+
+	require.ErrorIs(t, err, topf.ErrDryRunChangesDetected)
+
+	diff, err := os.ReadFile(out.Name())
+	require.NoError(t, err)
+
+	for _, want := range []string{
+		"-password: <redacted>\n",
+		"+password: <redacted>\n",
+		"-        TOPF_REDACT: https://admin:<redacted>@old.example.com\n",
+		"+        TOPF_REDACT: https://admin:<redacted>@new.example.com\n",
+		"-        state = old\n",
+		"+        state = new\n",
+		"         <redacted>\n",
+	} {
+		require.Contains(t, string(diff), want)
+	}
+
+	require.NotContains(t, string(diff), "-secret")
+}
+
 // TestNodesFilter applies a patch to one node only; the others stay untouched.
 func TestNodesFilter(t *testing.T) {
 	env := newEnv(t)

@@ -28,7 +28,7 @@ The runner needs:
 - **Access to the nodes**: the [Talos API](configuration.md#talos-api-endpoints) on port `50000`. `topf upgrade` also needs the Kubernetes API at `clusterEndpoint` to drain nodes.
 - **The secrets**: for [SOPS](secrets.md) with age the key in a secret variable, e.g. `SOPS_AGE_KEY`, or a [secrets provider](providers.md#secrets-provider).
 
-Secrets are [redacted](secrets.md#redaction) in the job log. For `talosctl` or `kubectl` in a job, create short-lived configs with `topf talosconfig --validity 1h` and `topf kubeconfig --validity 1h`, and don't keep them as artifacts.
+Secrets in the diff are [redacted](secrets.md#redaction). For `talosctl` or `kubectl` in a job, create short-lived configs with `topf talosconfig --validity 1h` and `topf kubeconfig --validity 1h`, and don't keep them as artifacts.
 
 ## Tips
 

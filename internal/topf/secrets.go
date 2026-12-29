@@ -40,8 +40,6 @@ func (t *topf) Secrets() (*secrets.Bundle, error) {
 
 	t.secretsBundle = bundle
 
-	t.AddSecretsToMask(collectSecrets(bundle))
-
 	return bundle, nil
 }
 
@@ -74,27 +72,5 @@ func (t *topf) generateAndStoreSecrets(provider providers.SecretsProvider, clock
 
 	t.secretsBundle = bundle
 
-	t.AddSecretsToMask(collectSecrets(bundle))
-
 	return bundle, nil
-}
-
-func collectSecrets(bundle *secrets.Bundle) []string {
-	s := make([]string, 0, 14)
-
-	s = append(s, encodingVariations(bundle.Certs.Etcd.Key)...)
-	s = append(s, encodingVariations(bundle.Certs.K8s.Key)...)
-	s = append(s, encodingVariations(bundle.Certs.K8sAggregator.Key)...)
-	s = append(s, encodingVariations(bundle.Certs.K8sServiceAccount.Key)...)
-	s = append(s, encodingVariations(bundle.Certs.OS.Key)...)
-
-	s = append(s,
-		bundle.Secrets.BootstrapToken,
-		bundle.Secrets.AESCBCEncryptionSecret,
-		bundle.Secrets.SecretboxEncryptionSecret,
-		bundle.TrustdInfo.Token,
-		bundle.Cluster.Secret,
-	)
-
-	return s
 }

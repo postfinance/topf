@@ -5,7 +5,6 @@ package topf
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -165,21 +164,8 @@ func TestFilesystemSecretsPutSymlink(t *testing.T) {
 // TestFilesystemSecretsPutFromOtherDir checks that a new bundle is encrypted
 // with the .sops.yaml next to it, even when topf runs from another directory.
 func TestFilesystemSecretsPutFromOtherDir(t *testing.T) {
-	out, err := exec.Command("age-keygen").CombinedOutput()
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	var publicKey string
-
-	for line := range strings.SplitSeq(string(out), "\n") {
-		if after, ok := strings.CutPrefix(line, "# public key: "); ok {
-			publicKey = after
-		}
-	}
-
 	dir := t.TempDir()
-	rules := "creation_rules:\n  - path_regex: ^secrets\\.yaml$\n    age: " + publicKey + "\n"
+	rules := "creation_rules:\n  - path_regex: ^secrets\\.yaml$\n    age: " + ageKey(t) + "\n"
 
 	if err := os.WriteFile(filepath.Join(dir, ".sops.yaml"), []byte(rules), 0o600); err != nil {
 		t.Fatal(err)

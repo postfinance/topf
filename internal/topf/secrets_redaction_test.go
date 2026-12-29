@@ -4,8 +4,8 @@
 package topf
 
 import (
-	"bytes"
 	"encoding/base64"
+	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,31 +13,43 @@ import (
 	"testing"
 	"time"
 
-	"github.com/postfinance/topf/internal/maskedwriter"
+	"github.com/siderolabs/talos/pkg/machinery/config/container"
 	"github.com/siderolabs/talos/pkg/machinery/config/generate/secrets"
 	"go.yaml.in/yaml/v4"
 )
 
-// TestEncryptedBundleRedaction checks that a SOPS-encrypted secrets bundle
-// only registers its secret parts for redaction, not the public certificates.
-func TestEncryptedBundleRedaction(t *testing.T) {
-	out, err := exec.Command("age-keygen").CombinedOutput()
+// ageKey creates an age key for sops and returns its public key.
+func ageKey(t *testing.T) string {
+	t.Helper()
+
+	out, err := exec.Command("age-keygen").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	var publicKey string
+	t.Setenv("SOPS_AGE_KEY", string(out))
 
-	for line := range strings.SplitSeq(string(out), "\n") {
-		if after, ok := strings.CutPrefix(line, "# public key: "); ok {
-			publicKey = after
-		}
+	_, after, _ := strings.Cut(string(out), "# public key: ")
+	publicKey, _, _ := strings.Cut(after, "\n")
 
-		if strings.HasPrefix(line, "AGE-SECRET-KEY-") {
-			t.Setenv("SOPS_AGE_KEY", strings.TrimSpace(line))
-		}
+	return publicKey
+}
+
+// sopsEncrypt encrypts a file in place, with the .sops.yaml next to it.
+func sopsEncrypt(t *testing.T, path string) {
+	t.Helper()
+
+	cmd := exec.Command("sops", "encrypt", "-i", filepath.Base(path))
+	cmd.Dir = filepath.Dir(path)
+
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("sops encrypt: %v: %s", err, out)
 	}
+}
 
+// TestEncryptedBundleRedaction checks that the public certificates of a
+// SOPS-encrypted secrets bundle are not redacted.
+func TestEncryptedBundleRedaction(t *testing.T) {
 	dir := t.TempDir()
 
 	bundle, err := secrets.NewBundle(secrets.NewFixedClock(time.Now()), nil)
@@ -51,7 +63,7 @@ func TestEncryptedBundleRedaction(t *testing.T) {
 	}
 
 	files := map[string]string{
-		".sops.yaml":   "creation_rules:\n  - path_regex: secrets\\.yaml$\n    age: " + publicKey + "\n",
+		".sops.yaml":   "creation_rules:\n  - path_regex: secrets\\.yaml$\n    age: " + ageKey(t) + "\n",
 		"secrets.yaml": string(bundleBytes),
 		"topf.yaml":    "clusterName: test\nclusterEndpoint: https://1.2.3.4:6443\nkubernetesVersion: 1.36.0\nnodes:\n  - host: node1\n    role: worker\n",
 	}
@@ -62,41 +74,76 @@ func TestEncryptedBundleRedaction(t *testing.T) {
 		}
 	}
 
-	cmd := exec.Command("sops", "encrypt", "-i", "secrets.yaml")
-	cmd.Dir = dir
-
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("sops encrypt: %v: %s", err, out)
-	}
+	sopsEncrypt(t, filepath.Join(dir, "secrets.yaml"))
 
 	rt, err := NewTopfRuntime(RuntimeConfig{ConfigPath: filepath.Join(dir, "topf.yaml"), Redact: true})
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	var buf bytes.Buffer
-
-	tp := rt.(*topf)
-	tp.maskedWriter = maskedwriter.New(&buf, nil)
-
-	loaded, err := tp.Secrets()
+	loaded, err := rt.Secrets()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	// as in the YAML of the bundle and in clusterinfo: base64 of the PEM
 	crt := base64.StdEncoding.EncodeToString(loaded.Certs.K8s.Crt)
-	key := base64.StdEncoding.EncodeToString(loaded.Certs.K8s.Key)
+	if got, err := rt.Redactor().MaskYAML(crt); err != nil || got != crt+"\n" {
+		t.Errorf("the CA certificate was redacted: %s, %v", got, err)
+	}
+}
 
-	if _, err := tp.Writer().Write([]byte(crt + "\n" + key)); err != nil {
+// TestSOPSSecretInDiff checks that a multi-line SOPS secret is redacted as is
+// and base64-encoded.
+func TestSOPSSecretInDiff(t *testing.T) {
+	dir := t.TempDir()
+
+	for name, content := range map[string]string{
+		".sops.yaml": "creation_rules:\n  - encrypted_regex: ^key$\n    age: " + ageKey(t) + "\n",
+		"topf.yaml": "clusterName: test\nclusterEndpoint: https://1.2.3.4:6443\nkubernetesVersion: 1.36.0\n" +
+			"data:\n  key: |\n    {\n      \"private_key\": \"dummy\"\n    }\nnodes:\n  - host: node1\n    role: worker\n",
+		"all/ext.yaml.tpl": `apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: ext
+configFiles:
+  - content: {{ .Data.key | quote }}
+    mountPath: /plain
+  - content: {{ .Data.key | base64Encode }}
+    mountPath: /encoded
+`,
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	sopsEncrypt(t, filepath.Join(dir, "topf.yaml"))
+
+	rt, err := NewTopfRuntime(RuntimeConfig{ConfigPath: filepath.Join(dir, "topf.yaml"), Redact: true, Logger: slog.New(slog.DiscardHandler)})
+	if err != nil {
 		t.Fatal(err)
 	}
 
-	if !strings.Contains(buf.String(), crt) {
-		t.Error("the CA certificate was redacted")
+	nodes, err := rt.Render(t.Context(), false)
+	if err != nil || nodes[0].Error != nil {
+		t.Fatal(err, nodes[0].Error)
 	}
 
-	if strings.Contains(buf.String(), key) {
-		t.Error("the CA private key was not redacted")
+	empty, err := container.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	diff, err := rt.Redactor().Diff(empty, nodes[0].ConfigProvider())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Count(diff, "content: <redacted>\n") != 2 {
+		t.Errorf("want both contents redacted, got:\n%s", diff)
 	}
 }

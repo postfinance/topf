@@ -21,10 +21,8 @@ import (
 // newSecretsProvider returns the configured secrets provider binary, or the
 // filesystem provider for cfg.SecretsPath.
 //
-// The filesystem provider gets its own resolver that doesn't register what it
-// decrypts for redaction: SOPS and vals report every value of the bundle,
-// including the public CA certificates. The secret parts of the bundle are
-// registered by collectSecrets once it is loaded.
+// The filesystem provider gets its own resolver without a callback, which would
+// also report the public certificates of the bundle.
 func newSecretsProvider(cfg *config.TopfConfig) providers.SecretsProvider {
 	if cfg.SecretsProvider != "" {
 		return providers.NewBinarySecretsProvider(cfg.SecretsProvider)
