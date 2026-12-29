@@ -1462,7 +1462,7 @@
 <li><strong>Access to the nodes</strong>: the <a href="../configuration/#talos-api-endpoints">Talos API</a> on port <code>50000</code>. <code>topf upgrade</code> also needs the Kubernetes API at <code>clusterEndpoint</code> to drain nodes.</li>
 <li><strong>The secrets</strong>: for <a href="../secrets/">SOPS</a> with age the key in a secret variable, e.g. <code>SOPS_AGE_KEY</code>, or a <a href="../providers/#secrets-provider">secrets provider</a>.</li>
 </ul>
-<p>Secrets are <a href="../secrets/#redaction">redacted</a> in the job log. For <code>talosctl</code> or <code>kubectl</code> in a job, create short-lived configs with <code>topf talosconfig --validity 1h</code> and <code>topf kubeconfig --validity 1h</code>, and don't keep them as artifacts.</p>
+<p>Secrets in the diff are <a href="../secrets/#redaction">redacted</a>. For <code>talosctl</code> or <code>kubectl</code> in a job, create short-lived configs with <code>topf talosconfig --validity 1h</code> and <code>topf kubeconfig --validity 1h</code>, and don't keep them as artifacts.</p>
 <h2 id="tips">Tips</h2>
 <h3 id="keep-generated-files-out-of-git">Keep generated files out of Git</h3>
 <p>Commit <code>secrets.yaml</code> only <a href="../secrets/">encrypted</a>, and never commit generated configs. A <code>.gitignore</code> like the one of the <a href="https://github.com/postfinance/topf/tree/main/example">example cluster</a>:</p>

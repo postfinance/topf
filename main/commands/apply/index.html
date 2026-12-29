@@ -1521,7 +1521,7 @@
 <ol>
 <li><strong>Generate</strong> the configuration of all nodes from <code>topf.yaml</code> and the patches</li>
 <li><strong>Pre-flight checks</strong>: every node must be reachable, ready (no unmet conditions, unless <code>--allow-not-ready</code> is set) and in the stage <code>running</code>, <code>booting</code> or <code>maintenance</code>. If a node fails, <code>apply</code> aborts. With <code>--skip-problematic-nodes</code> it continues with the remaining nodes</li>
-<li><strong>Diff</strong> against the running configuration. Unchanged nodes are skipped. With <code>--dry-run</code>, <code>apply</code> only prints the diff and <strong>exits with code 2</strong> if there are changes</li>
+<li><strong>Diff</strong> against the running configuration. Unchanged nodes are skipped. With <code>--dry-run</code>, <code>apply</code> only prints the diff and <strong>exits with code 2</strong> if there are changes. Secrets in the diff are <a href="../../secrets/#redaction">redacted</a></li>
 <li><strong>Confirm</strong> (unless <code>--confirm=false</code>, see <a href="../global-flags/">global flags</a>) and apply</li>
 <li><strong>Stabilize</strong>: wait until the node is stable, see <a href="#stabilization">below</a>. Only for nodes that changed</li>
 <li><strong>Check health</strong> with the <a href="../../providers/#healthcheck-provider">healthcheck provider</a>, if configured. Only for nodes that changed</li>
