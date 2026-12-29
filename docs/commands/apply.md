@@ -25,7 +25,7 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 
 1. **Generate** the configuration of all nodes from `topf.yaml` and the patches
 1. **Pre-flight checks**: every node must be reachable, ready (no unmet conditions, unless `--allow-not-ready` is set) and in the stage `running`, `booting` or `maintenance`. If a node fails, `apply` aborts. With `--skip-problematic-nodes` it continues with the remaining nodes
-1. **Diff** against the running configuration. Unchanged nodes are skipped. With `--dry-run`, `apply` only prints the diff and **exits with code 2** if there are changes
+1. **Diff** against the running configuration. Unchanged nodes are skipped. With `--dry-run`, `apply` only prints the diff and **exits with code 2** if there are changes. Secrets in the diff are [redacted](../secrets.md#redaction)
 1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md)) and apply
 1. **Stabilize**: wait until the node is stable, see [below](#stabilization). Only for nodes that changed
 1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured. Only for nodes that changed

@@ -7,12 +7,12 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"strings"
 
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/postfinance/topf/internal/topf"
 	"github.com/urfave/cli/v3"
-	"go.yaml.in/yaml/v4"
 )
 
 func newNodesCmd() *cli.Command {
@@ -40,9 +40,16 @@ func newNodesCmd() *cli.Command {
 
 			switch outputFormat {
 			case "table":
-				return renderNodesTable(t.Writer(), nodes)
+				return renderNodesTable(os.Stdout, nodes)
 			case "yaml":
-				return renderNodesYAML(t.Writer(), nodes)
+				out, err := t.Redactor().MaskYAML(nodes)
+				if err != nil {
+					return fmt.Errorf("failed to marshal nodes to YAML: %w", err)
+				}
+
+				fmt.Println(out)
+
+				return nil
 			default:
 				return fmt.Errorf("unsupported output format: %s (supported: table, yaml)", outputFormat)
 			}
@@ -105,17 +112,6 @@ func renderNodesTable(w io.Writer, nodes []*topf.Node) error {
 	}
 
 	tw.Render()
-
-	return nil
-}
-
-func renderNodesYAML(w io.Writer, nodes []*topf.Node) error {
-	yamlBytes, err := yaml.Marshal(nodes)
-	if err != nil {
-		return fmt.Errorf("failed to marshal nodes to YAML: %w", err)
-	}
-
-	fmt.Fprintln(w, string(yamlBytes))
 
 	return nil
 }

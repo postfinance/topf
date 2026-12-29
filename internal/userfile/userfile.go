@@ -34,7 +34,7 @@ func Read(path string, data *tmpl.Context, resolver secrets.Resolver) ([]byte, e
 
 	content, err := resolver.Eval(rendered)
 	if err != nil {
-		return nil, fmt.Errorf("resolve vals references in %s: %w", path, err)
+		return nil, fmt.Errorf("resolve secrets in %s: %w", path, err)
 	}
 
 	return content, nil

@@ -68,6 +68,8 @@ func (e *Env) Ensure(t *testing.T, want State) {
 
 	ctx := t.Context()
 
+	t.Logf("setup: ensure %s", want)
+
 	for range 5 {
 		rt := e.Runtime(t, want.Version)
 
@@ -90,6 +92,8 @@ func (e *Env) Ensure(t *testing.T, want State) {
 			if want.Stage == Running {
 				require.NoErrorf(t, e.reconcile(ctx, t, want.Version), "setup: ensure %s", want)
 			}
+
+			t.Logf("setup: reached %s", want)
 
 			return
 		}
@@ -125,7 +129,7 @@ func (e *Env) step(ctx context.Context, t *testing.T, cur, want State) error {
 func (e *Env) observe(ctx context.Context, rt topf.Topf) (State, error) {
 	var nodes []*topf.Node
 
-	err := retry.Constant(settleTimeout, retry.WithUnits(10*time.Second)).RetryWithContext(ctx, func(ctx context.Context) error {
+	err := retry.Constant(settleTimeout, retry.WithUnits(10*time.Second), retry.WithErrorLogging(true)).RetryWithContext(ctx, func(ctx context.Context) error {
 		var err error
 
 		nodes, err = rt.FilteredNodes(ctx)
@@ -313,7 +317,7 @@ func WaitForReady(ctx context.Context, rt topf.Topf) error {
 
 	var nodes []*topf.Node
 
-	err := retry.Constant(readyTimeout, retry.WithUnits(10*time.Second)).RetryWithContext(ctx, func(ctx context.Context) error {
+	err := retry.Constant(readyTimeout, retry.WithUnits(10*time.Second), retry.WithErrorLogging(true)).RetryWithContext(ctx, func(ctx context.Context) error {
 		var err error
 
 		nodes, err = rt.FilteredNodes(ctx)

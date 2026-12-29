@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package secrets provides a Resolver that decrypts and resolves secrets from SOPS and vals,
-// caches the results, and reports discovered plaintext secrets back via callback
+// caches the results, and reports discovered secrets back via callback
 package secrets
 
 import (
@@ -11,12 +11,13 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/postfinance/topf/internal/redact"
 	"github.com/postfinance/topf/internal/sops"
 	"github.com/postfinance/topf/internal/vals"
 )
 
 // Resolver returns plaintext content with SOPS and vals secrets resolved.
-// Discovered secret values are reported back via a callback.
+// Discovered secrets are reported back via a callback.
 // Returned content is shared between callers and must not be modified.
 type Resolver interface {
 	// ReadFile reads a file, decrypting it with SOPS if encrypted and resolving vals references.
@@ -27,15 +28,16 @@ type Resolver interface {
 	Eval(content []byte) ([]byte, error)
 }
 
-// ResolverCallback is the callback called for plaintext secrets read during ReadFile or Eval.
+// ResolverCallback is called with the plaintext values and the paths of secret fields,
+// as returned by [redact.PathsFromComments], found during ReadFile or Eval.
 // Can be called concurrently.
-type ResolverCallback func([]string)
+type ResolverCallback func(values, paths []string)
 
 // NewResolver returns a Resolver which can decrypt SOPS and resolve vals references
 func NewResolver(callback ResolverCallback) Resolver {
 	// no-op fallback
 	if callback == nil {
-		callback = func([]string) {}
+		callback = func([]string, []string) {}
 	}
 
 	return &resolver{
@@ -74,7 +76,7 @@ func (r *resolver) ReadFile(path string) ([]byte, error) {
 
 	res, err := r.Eval(content)
 	if err != nil {
-		return nil, fmt.Errorf("resolve vals references in %s: %w", path, err)
+		return nil, fmt.Errorf("resolve secrets in %s: %w", path, err)
 	}
 
 	return res, nil
@@ -85,12 +87,18 @@ func (r *resolver) Eval(content []byte) ([]byte, error) {
 	sum := sha256.Sum256(content)
 
 	return r.valsCache.get(string(sum[:]), func() ([]byte, error) {
+		// before vals, which drops all comments
+		paths, err := redact.PathsFromComments(content)
+		if err != nil {
+			return nil, err
+		}
+
 		res, found, err := vals.EvalContent(content)
 		if err != nil {
 			return nil, err
 		}
 
-		r.callback(found)
+		r.callback(found, paths)
 
 		return res, nil
 	})
@@ -117,7 +125,7 @@ func (r *resolver) decrypt(path string) ([]byte, error) {
 		return nil, fmt.Errorf("decrypt %s with sops: %w", path, err)
 	}
 
-	r.callback(found)
+	r.callback(found, nil)
 
 	return content, nil
 }

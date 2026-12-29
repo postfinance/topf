@@ -6,6 +6,7 @@
   },
   // e2e tests drive a real cluster: a full run takes ~15 minutes
   "go.testTimeout": "30m",
-  // stream test output (setup steps, topf logs) instead of printing it at the end
-  "go.testFlags": ["-v"]
+  // stream test output (setup steps, topf logs) instead of printing it at the end,
+  // and never replay a cached result: it says nothing about the cluster
+  "go.testFlags": ["-v", "-count=1"]
 }

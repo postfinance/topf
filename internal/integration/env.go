@@ -17,11 +17,13 @@ import (
 	"errors"
 	"log/slog"
 	"maps"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/postfinance/topf/internal/topf"
 	"github.com/postfinance/topf/pkg/config"
@@ -89,6 +91,8 @@ func newEnv(t *testing.T) *Env {
 	cfg, err := config.Parse(content, filepath.Dir(path))
 	require.NoError(t, err, "failed to parse base config")
 
+	checkReachable(t, cfg.Nodes)
+
 	env := &Env{
 		PreviousVersion:   isoVersion(t),
 		CurrentVersion:    normalizeVersion(version.Tag),
@@ -101,6 +105,19 @@ func newEnv(t *testing.T) *Env {
 	env.checkVersions(t)
 
 	return env
+}
+
+// checkReachable fails unless the Talos API port of every node is open.
+func checkReachable(t *testing.T, nodes []config.Node) {
+	t.Helper()
+
+	dialer := net.Dialer{Timeout: time.Second}
+
+	for _, n := range nodes {
+		conn, err := dialer.DialContext(t.Context(), "tcp", net.JoinHostPort(n.Address(), "50000"))
+		require.NoErrorf(t, err, "node %s not reachable, is the cluster running? (task e2e:cluster)", n.Host)
+		require.NoError(t, conn.Close())
+	}
 }
 
 // checkVersions fails unless the versions are of different minors, so the

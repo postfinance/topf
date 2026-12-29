@@ -55,7 +55,7 @@ func TestSecretsSingleValsReference(t *testing.T) {
 			rt := &topf{
 				TopfConfig:      &config.TopfConfig{ClusterName: "test"},
 				logger:          slog.New(slog.DiscardHandler),
-				secretsProvider: &filesystemSecrets{path: path, resolver: secrets.NewResolver(func([]string) {})},
+				secretsProvider: &filesystemSecrets{path: path, resolver: secrets.NewResolver(nil)},
 			}
 
 			got, err := rt.Secrets()

@@ -9,7 +9,6 @@ import (
 
 	"github.com/postfinance/topf/internal/cmd/clusterinfo"
 	"github.com/urfave/cli/v3"
-	"go.yaml.in/yaml/v4"
 )
 
 func newClusterInfoCmd() *cli.Command {
@@ -25,12 +24,12 @@ func newClusterInfoCmd() *cli.Command {
 				return err
 			}
 
-			yamlBytes, err := yaml.Marshal(clusterInfo)
+			out, err := t.Redactor().MaskYAML(clusterInfo)
 			if err != nil {
 				return err
 			}
 
-			fmt.Fprintln(t.Writer(), string(yamlBytes))
+			fmt.Println(out)
 
 			return nil
 		},

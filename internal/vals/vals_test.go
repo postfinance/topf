@@ -5,97 +5,47 @@ package vals
 
 import (
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
-func TestHasValsRefs(t *testing.T) {
-	tests := []struct {
-		name    string
-		content string
-		want    bool
-	}{
-		{
-			name:    "no refs",
-			content: "foo: bar\nbaz: qux\n",
-			want:    false,
-		},
-		{
-			name:    "has vault ref",
-			content: "foo: ref+vault://secret/data/foo#/bar\n",
-			want:    true,
-		},
-		{
-			name:    "has sops ref",
-			content: "foo: ref+sops://path/to/file#/key\n",
-			want:    true,
-		},
-		{
-			name:    "has awsssm ref",
-			content: "foo: ref+awsssm://my/param\n",
-			want:    true,
-		},
-		{
-			name:    "ref in nested map",
-			content: "nested:\n  deep: ref+vault://secret/data/foo#/bar\n",
-			want:    true,
-		},
-		{
-			name:    "ref in list",
-			content: "items:\n  - ref+vault://secret/data/foo#/bar\n",
-			want:    true,
-		},
-		{
-			name:    "plain string with ref not at start",
-			content: "foo: something ref+vault://secret/data/foo#/bar more\n",
-			want:    false,
-		},
-		{
-			name:    "string starting with ref but no provider",
-			content: "foo: ref+noprovider\n",
-			want:    false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := hasValsRefs([]byte(tt.content))
-			if got != tt.want {
-				t.Errorf("hasValsRefs() = %v, want %v", got, tt.want)
-			}
-		})
-	}
-}
-
-func TestSingleRef(t *testing.T) {
+func TestReferences(t *testing.T) {
 	const ref = "ref+vault://secret/data/foo#/bar"
 
 	tests := []struct {
 		name    string
 		content string
-		want    bool
+		want    []string
 	}{
-		{"only a ref", ref, true},
-		{"quoted with comment", "# comment\n\"" + ref + "\"\n", true},
-		{"ref in map", "foo: " + ref, false},
-		{"ref in list", "- " + ref, false},
-		{"several documents", ref + "\n---\nfoo: bar\n", false},
-		{"plain string", "foo", false},
-		{"empty", "", false},
+		{"no refs", "foo: bar\nbaz: 1\n", nil},
+		{"vault", "foo: " + ref, []string{ref}},
+		{"sops", "foo: ref+sops://path/to/file#/key", []string{"ref+sops://path/to/file#/key"}},
+		{"awsssm", "foo: ref+awsssm://my/param", []string{"ref+awsssm://my/param"}},
+		{"secretref", "foo: secret" + ref, []string{"secret" + ref}},
+		{"no provider", "foo: ref+noprovider", nil},
+		{"in a map and list", "foo:\n  bar:\n    - " + ref, []string{ref}},
+		{"in a map with a number as key", "foo:\n  1: " + ref, []string{ref}},
+		{"as key", ref + ": foo", nil},
+		{"in a later document", "# comment\n---\nfoo: bar\n---\n---\nfoo: " + ref, []string{ref}},
+		{"several in a text", "foo: (" + ref + "+:" + ref + "+)", []string{ref + "+", ref + "+"}},
+		{"in a reference", "foo: ref+file://" + ref + "+/x", []string{"ref+file://" + ref + "+/x"}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, ok := singleRef([]byte(tt.content))
-			if ok != tt.want {
-				t.Fatalf("singleRef() ok = %v, want %v", ok, tt.want)
+			docs, err := parseYAML([]byte(tt.content))
+			if err != nil {
+				t.Fatal(err)
 			}
 
-			if ok && got != ref {
-				t.Errorf("singleRef() = %q, want %q", got, ref)
+			if got := references(docs); !slices.Equal(got, tt.want) {
+				t.Errorf("references() = %q, want %q", got, tt.want)
 			}
 		})
 	}
@@ -165,6 +115,70 @@ func TestEvalContent(t *testing.T) {
 		}
 		if secrets[0] != "deep-secret" {
 			t.Errorf("secret = %q, want %q", secrets[0], "deep-secret")
+		}
+	})
+
+	t.Run("ref inside of a text", func(t *testing.T) {
+		dir := t.TempDir()
+		if err := os.WriteFile(filepath.Join(dir, "user"), []byte("a:b"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		if err := os.WriteFile(filepath.Join(dir, "password"), []byte("s3cret"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		content, secrets, err := EvalContent([]byte("url: https://ref+file://" + dir + "/user+:ref+file://" + dir + "/password+@host\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if want := "url: https://a:b:s3cret@host\n"; string(content) != want {
+			t.Errorf("content = %q, want %q", content, want)
+		}
+
+		if want := []string{"a:b", "s3cret"}; !slices.Equal(secrets, want) {
+			t.Errorf("secrets = %q, want %q", secrets, want)
+		}
+	})
+
+	t.Run("ref to a map", func(t *testing.T) {
+		file := filepath.Join(t.TempDir(), "creds.yaml")
+		if err := os.WriteFile(file, []byte("creds:\n  password: s3cret\n  tokens: [t0ken]\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, secrets, err := EvalContent([]byte("a: ref+file://" + file + "#/creds\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if want := []string{"s3cret", "t0ken"}; !slices.Equal(secrets, want) {
+			t.Errorf("secrets = %q, want %q", secrets, want)
+		}
+	})
+
+	t.Run("generated secrets are only read once", func(t *testing.T) {
+		var requests atomic.Int64
+
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			fmt.Fprintf(w, `{"password": "s3cret-%d"}`, requests.Add(1))
+		}))
+		defer server.Close()
+
+		ref := "ref+httpjson://" + server.Listener.Addr().String() + "/creds?insecure=true#/password"
+
+		content, secrets, err := EvalContent([]byte("a: " + ref + "\n---\nb: x " + ref + "\n"))
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if want := "a: s3cret-1\n---\nb: x s3cret-1\n"; string(content) != want {
+			t.Errorf("content = %q, want %q", content, want)
+		}
+
+		if want := []string{"s3cret-1", "s3cret-1"}; !slices.Equal(secrets, want) {
+			t.Errorf("secrets = %q, want %q", secrets, want)
 		}
 	})
 

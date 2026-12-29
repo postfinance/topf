@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -16,8 +15,8 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/postfinance/topf/internal/maskedwriter"
 	"github.com/postfinance/topf/internal/patches"
+	"github.com/postfinance/topf/internal/redact"
 	"github.com/postfinance/topf/internal/schematic"
 	"github.com/postfinance/topf/internal/secrets"
 	"github.com/postfinance/topf/pkg/config"
@@ -52,14 +51,8 @@ type Topf interface {
 	// available on control-plane nodes (e.g. Kubeconfig).
 	ControlPlaneClient(context.Context) (*client.Client, error)
 
-	// Writer returns a writer targeting os.Stdout. When the runtime was
-	// created with Redact=true, secrets and private keys are replaced with
-	// "<redacted>" before being written.
-	Writer() io.Writer
-
-	// AddSecretsToMask registers additional sensitive strings for redaction.
-	// Has no effect when redaction is disabled.
-	AddSecretsToMask(sensitive []string)
+	// Redactor returns the Redactor to use for all output that can contain secrets.
+	Redactor() *redact.Redactor
 
 	// Confirm returns whether confirmation prompts are enabled
 	Confirm() bool
@@ -131,14 +124,12 @@ func NewTopfRuntime(cfg RuntimeConfig) (Topf, error) {
 		version: cfg.TopfVersion,
 	}
 
-	// created before anything is read, so secrets found while loading are masked
+	// before anything is read, so that all secrets are registered
 	if cfg.Redact {
-		t.maskedWriter = maskedwriter.New(os.Stdout, nil)
+		t.redactor = redact.New()
 	}
 
-	secretsResolver := secrets.NewResolver(func(found []string) {
-		t.AddSecretsToMask(withBase64(found))
-	})
+	secretsResolver := secrets.NewResolver(t.redactor.AddSecrets)
 
 	topfConfig, err := loadConfig(cfg.ConfigPath, secretsResolver)
 	if err != nil {
@@ -182,7 +173,7 @@ type topf struct {
 	patches         *patches.Loader
 	secretsBundle   *talossecrets.Bundle
 	logger          *slog.Logger
-	maskedWriter    *maskedwriter.Writer
+	redactor        *redact.Redactor // nil if redaction is disabled
 	confirm         bool
 	version         string
 	resolver        *schematic.Resolver
@@ -203,18 +194,8 @@ func (t *topf) Logger() *slog.Logger {
 	return t.logger
 }
 
-func (t *topf) Writer() io.Writer {
-	if t.maskedWriter != nil {
-		return t.maskedWriter
-	}
-
-	return os.Stdout
-}
-
-func (t *topf) AddSecretsToMask(sensitive []string) {
-	if t.maskedWriter != nil {
-		t.maskedWriter.AddSecrets(sensitive)
-	}
+func (t *topf) Redactor() *redact.Redactor {
+	return t.redactor
 }
 
 func (t *topf) Confirm() bool {
