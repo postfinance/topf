@@ -53,6 +53,7 @@ flowchart TD
 
 - The boxes with double borders are your own [providers](../providers.md)
 - If a step fails, the upgrade stops. A node that is already cordoned stays cordoned, e.g. when the stabilization provider fails
+- Running the upgrade again skips nodes that already run the new version: their checks aren't repeated, and they aren't uncordoned. Check and uncordon such a node yourself first
 - Nodes running Talos older than 1.13 install and reboot in one step, and are not drained
 
 The steps in detail:
