@@ -69,7 +69,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 
 	if !opts.DryRun {
 		// fail early, before a node is changed
-		if err := topf.CheckProviders(t.Config(), opts.SkipStabilization, opts.SkipHealthcheckProvider); err != nil {
+		if err := topf.ValidateProviders(t.Config(), opts.SkipStabilization, opts.SkipHealthcheckProvider); err != nil {
 			return err
 		}
 	}

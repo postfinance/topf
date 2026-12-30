@@ -14,7 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
-func TestAddMarksKeepsExisting(t *testing.T) {
+func TestMergeStageMetadata(t *testing.T) {
 	controlPlane := corev1.Taint{Key: "node-role.kubernetes.io/control-plane", Effect: corev1.TaintEffectNoSchedule}
 	reboot := corev1.Taint{Key: "example.com/reboot-pending", Value: "v1.15.0", Effect: corev1.TaintEffectNoSchedule}
 
@@ -26,7 +26,7 @@ func TestAddMarksKeepsExisting(t *testing.T) {
 		}},
 	}
 
-	addMarks(node, Options{
+	mergeStageMetadata(node, Options{
 		StageLabels:      map[string]string{"reboot": "pending"},
 		StageAnnotations: map[string]string{"staged-by": "topf"},
 		StageTaints:      []corev1.Taint{reboot},

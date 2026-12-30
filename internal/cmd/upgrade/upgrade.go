@@ -82,7 +82,7 @@ type Options struct {
 func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	logger := t.Logger().With("command", "upgrade")
 
-	if opts.marksNode() && !opts.Stage {
+	if opts.hasStageMetadata() && !opts.Stage {
 		return errors.New("--stage-label, --stage-annotation, and --stage-taint require --stage")
 	}
 
@@ -114,7 +114,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 
 	if !opts.Stage {
 		// fail early, before a node is changed
-		if err := topf.CheckProviders(t.Config(), opts.SkipStabilization, opts.SkipHealthcheckProvider); err != nil {
+		if err := topf.ValidateProviders(t.Config(), opts.SkipStabilization, opts.SkipHealthcheckProvider); err != nil {
 			return err
 		}
 	}
@@ -143,8 +143,8 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	return nil
 }
 
-// marksNode reports whether staged nodes get labels, annotations or taints.
-func (o Options) marksNode() bool {
+// hasStageMetadata reports whether staged nodes get labels, annotations or taints.
+func (o Options) hasStageMetadata() bool {
 	return len(o.StageLabels) > 0 || len(o.StageAnnotations) > 0 || len(o.StageTaints) > 0
 }
 
@@ -205,7 +205,7 @@ func plan(ctx context.Context, logger *slog.Logger, nodes []*topf.Node, opts Opt
 		}
 
 		if !needsUpgrade(node.RunningSchematic(), node.RunningVersion(), schematic, talosVersion) {
-			cordoned, err := isCordoned(ctx, node)
+			cordoned, err := cordonedByTopf(ctx, node)
 			if err != nil {
 				return nil, fmt.Errorf("node %s: %w", node.Node.Host, err)
 			}
@@ -278,7 +278,7 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 
 	k8sNodeName := ""
 
-	if opts.Drain || opts.marksNode() {
+	if opts.Drain || opts.hasStageMetadata() {
 		k8sNodeName, err = talosnodedrain.GetKubernetesNodeName(ctx, nodeClient)
 		if err != nil {
 			return fmt.Errorf("resolving kubernetes node name: %w", err)
@@ -294,8 +294,8 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 	}
 
 	if opts.Stage {
-		if opts.marksNode() {
-			if err := markNode(ctx, t, k8sNodeName, opts, p); err != nil {
+		if opts.hasStageMetadata() {
+			if err := setStageMetadata(ctx, t, k8sNodeName, opts, p); err != nil {
 				return err
 			}
 		}
@@ -357,17 +357,17 @@ func install(ctx context.Context, c *client.Client, installerImage string, p pro
 
 	p.Running("beginning to pull the installer image")
 
-	pulledImage, err := pullInstallerImage(ctx, c, containerdInstance, installerImage, p)
+	imageName, err := pullInstallerImage(ctx, c, containerdInstance, installerImage, p)
 	if err != nil {
 		p.Fail("pulling installer image failed")
 
 		return fmt.Errorf("pulling installer image: %w", err)
 	}
 
-	if err := runUpgrade(ctx, c, containerdInstance, pulledImage, p); err != nil {
-		p.Fail("upgrade failed")
+	if err := runInstaller(ctx, c, containerdInstance, imageName, p); err != nil {
+		p.Fail("running installer failed")
 
-		return fmt.Errorf("upgrade: %w", err)
+		return fmt.Errorf("running installer: %w", err)
 	}
 
 	return nil
@@ -417,11 +417,11 @@ func pullInstallerImage(ctx context.Context, c *client.Client, containerdInstanc
 	}
 }
 
-func runUpgrade(ctx context.Context, c *client.Client, containerdInstance *common.ContainerdInstance, imageRef string, p progress.Progress) error {
+func runInstaller(ctx context.Context, c *client.Client, containerdInstance *common.ContainerdInstance, imageName string, p progress.Progress) error {
 	stream, err := c.LifecycleService().Upgrade(ctx, &machine.LifecycleServiceUpgradeRequest{
 		Containerd: containerdInstance,
 		Source: &machine.InstallArtifactsSource{
-			ImageName: imageRef,
+			ImageName: imageName,
 		},
 	})
 	if err != nil {
@@ -438,17 +438,17 @@ func runUpgrade(ctx context.Context, c *client.Client, containerdInstance *commo
 			return err
 		}
 
-		progress := resp.GetProgress()
-		if progress == nil {
+		installProgress := resp.GetProgress()
+		if installProgress == nil {
 			continue
 		}
 
-		switch update := progress.GetResponse().(type) {
+		switch update := installProgress.GetResponse().(type) {
 		case *machine.LifecycleServiceInstallProgress_Message:
 			p.Running(update.Message)
 		case *machine.LifecycleServiceInstallProgress_ExitCode:
 			if update.ExitCode != 0 {
-				return fmt.Errorf("upgrade failed with exit code %d", update.ExitCode)
+				return fmt.Errorf("exit code %d", update.ExitCode)
 			}
 
 			p.Done("upgrade artifacts installed")

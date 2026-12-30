@@ -10,16 +10,16 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestCheckProviders(t *testing.T) {
+func TestValidateProviders(t *testing.T) {
 	const missing = "/missing/provider"
 
-	require.NoError(t, CheckProviders(&config.TopfConfig{}, false, false), "no providers configured")
+	require.NoError(t, ValidateProviders(&config.TopfConfig{}, false, false), "no providers configured")
 
 	stabilization := &config.TopfConfig{StabilizationProvider: missing}
-	require.ErrorContains(t, CheckProviders(stabilization, false, true), "stabilization provider")
-	require.NoError(t, CheckProviders(stabilization, true, false), "skipped")
+	require.ErrorContains(t, ValidateProviders(stabilization, false, true), "stabilization provider")
+	require.NoError(t, ValidateProviders(stabilization, true, false), "skipped")
 
 	healthcheck := &config.TopfConfig{HealthcheckProvider: missing}
-	require.ErrorContains(t, CheckProviders(healthcheck, true, false), "healthcheck provider")
-	require.NoError(t, CheckProviders(healthcheck, false, true), "skipped")
+	require.ErrorContains(t, ValidateProviders(healthcheck, true, false), "healthcheck provider")
+	require.NoError(t, ValidateProviders(healthcheck, false, true), "skipped")
 }

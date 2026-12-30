@@ -60,9 +60,9 @@ func hasKubelet(ctx context.Context, st state.State) (bool, error) {
 	return true, nil
 }
 
-// isCordoned reports whether the node is cordoned by drainNode. Nodes cordoned
-// by someone else lack the annotation.
-func isCordoned(ctx context.Context, node *topf.Node) (bool, error) {
+// cordonedByTopf reports whether the node was cordoned by drainNode, or by
+// talosctl, which sets the same annotation.
+func cordonedByTopf(ctx context.Context, node *topf.Node) (bool, error) {
 	nodeClient, err := node.Client(ctx)
 	if err != nil {
 		return false, err
@@ -138,7 +138,7 @@ func uncordonNode(ctx context.Context, t topf.Topf, k8sNodeName string, p progre
 	return nil
 }
 
-func drainPods(ctx context.Context, clientset kubernetes.Interface, nodeName string, timeout time.Duration, disableEviction bool, p progress.Progress) error {
+func drainPods(ctx context.Context, clientset kubernetes.Interface, k8sNodeName string, timeout time.Duration, disableEviction bool, p progress.Progress) error {
 	drainer := &drain.Helper{
 		Ctx:                  ctx,
 		Client:               clientset,
@@ -156,40 +156,42 @@ func drainPods(ctx context.Context, clientset kubernetes.Interface, nodeName str
 		},
 	}
 
-	if err := drain.RunNodeDrain(drainer, nodeName); err != nil {
-		return fmt.Errorf("draining node %q: %w", nodeName, err)
+	if err := drain.RunNodeDrain(drainer, k8sNodeName); err != nil {
+		return fmt.Errorf("draining node %q: %w", k8sNodeName, err)
 	}
 
 	return nil
 }
 
-// markNode adds the labels, annotations and taints of opts to the node.
-func markNode(ctx context.Context, t topf.Topf, nodeName string, opts Options, p progress.Progress) error {
+// setStageMetadata adds the labels, annotations and taints of opts to the node.
+func setStageMetadata(ctx context.Context, t topf.Topf, k8sNodeName string, opts Options, p progress.Progress) error {
 	clientset, err := newK8sClientset(ctx, t)
 	if err != nil {
 		return fmt.Errorf("creating kubernetes client for staging: %w", err)
 	}
 
-	p.Running("marking node")
+	p.Running("setting labels, annotations and taints")
 
 	// not a patch, as that would replace all taints of the node
 	return retry.RetryOnConflict(retry.DefaultBackoff, func() error {
-		node, err := clientset.CoreV1().Nodes().Get(ctx, nodeName, metav1.GetOptions{})
+		node, err := clientset.CoreV1().Nodes().Get(ctx, k8sNodeName, metav1.GetOptions{})
 		if err != nil {
-			return fmt.Errorf("getting node %q: %w", nodeName, err)
+			return fmt.Errorf("getting node %q: %w", k8sNodeName, err)
 		}
 
-		addMarks(node, opts)
+		mergeStageMetadata(node, opts)
 
 		if _, err := clientset.CoreV1().Nodes().Update(ctx, node, metav1.UpdateOptions{}); err != nil {
-			return fmt.Errorf("updating node %q: %w", nodeName, err)
+			return fmt.Errorf("updating node %q: %w", k8sNodeName, err)
 		}
 
 		return nil
 	})
 }
 
-func addMarks(node *corev1.Node, opts Options) {
+// mergeStageMetadata merges the labels, annotations and taints of opts into
+// node, without saving it.
+func mergeStageMetadata(node *corev1.Node, opts Options) {
 	for k, v := range opts.StageLabels {
 		metav1.SetMetaDataLabel(&node.ObjectMeta, k, v)
 	}

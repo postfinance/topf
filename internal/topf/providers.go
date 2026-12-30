@@ -10,9 +10,9 @@ import (
 	"github.com/postfinance/topf/pkg/config"
 )
 
-// CheckProviders returns an error if the stabilization or healthcheck provider
+// ValidateProviders returns an error if the stabilization or healthcheck provider
 // is configured but can't be run.
-func CheckProviders(cfg *config.TopfConfig, skipStabilization, skipHealthcheck bool) error {
+func ValidateProviders(cfg *config.TopfConfig, skipStabilization, skipHealthcheck bool) error {
 	if cfg.StabilizationProvider != "" && !skipStabilization {
 		if _, err := exec.LookPath(cfg.StabilizationProvider); err != nil {
 			return fmt.Errorf("stabilization provider: %w", err)

@@ -92,9 +92,9 @@ func TestUpgradeIdempotent(t *testing.T) {
 	assertState(t, env, State{Running, env.CurrentVersion}, "upgrade changed the version")
 }
 
-// TestUpgradeResumed runs an upgrade again after a failed one left an upgraded
+// TestUpgradeRerun runs an upgrade again after a failed one left an upgraded
 // node cordoned: it must repeat the checks of that node and only then uncordon it.
-func TestUpgradeResumed(t *testing.T) {
+func TestUpgradeRerun(t *testing.T) {
 	env := newEnv(t)
 	env.Ensure(t, State{Running, env.CurrentVersion})
 
