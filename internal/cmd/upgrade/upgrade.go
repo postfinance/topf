@@ -333,7 +333,7 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 // finishUpgrade waits until the rebooted node is stable, uncordons it if
 // opts.Drain, and checks the health of the cluster.
 func finishUpgrade(ctx context.Context, t topf.Topf, node *topf.Node, opts Options, k8sNodeName string, p progress.Progress) error {
-	if err := stabilize(ctx, node, opts, p); err != nil {
+	if err := waitUntilStable(ctx, node, opts, p); err != nil {
 		return err
 	}
 
@@ -347,7 +347,7 @@ func finishUpgrade(ctx context.Context, t topf.Topf, node *topf.Node, opts Optio
 		return nil
 	}
 
-	return node.Healthcheck(p)
+	return node.RunHealthcheckProvider(p)
 }
 
 // install pulls the installer image and installs it. The node keeps running the
@@ -479,16 +479,16 @@ func needsUpgrade(runningSchematic, runningVersion, schematic, version string) b
 	return runningVersion != version || (schematic != "" && runningSchematic != schematic)
 }
 
-// stabilize waits until the node is stable after its reboot, unless
+// waitUntilStable waits until the node is stable after its reboot, unless
 // opts.SkipStabilization.
-func stabilize(ctx context.Context, node *topf.Node, opts Options, p progress.Progress) error {
+func waitUntilStable(ctx context.Context, node *topf.Node, opts Options, p progress.Progress) error {
 	if opts.SkipStabilization {
 		p.Warn("not waiting for the node to stabilize")
 
 		return nil
 	}
 
-	if err := node.Stabilize(ctx, p, opts.StabilizationDuration); err != nil {
+	if err := node.WaitUntilStable(ctx, p, opts.StabilizationDuration); err != nil {
 		p.Fail("node didn't stabilize")
 
 		return fmt.Errorf("node didn't stabilize: %w", err)

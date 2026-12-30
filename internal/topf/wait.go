@@ -17,9 +17,9 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 )
 
-// Stabilize waits for the talos machine to be stable (running and ready) for a given duration
-// it also runs the stabilization provider, if configured
-func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilizationDuration time.Duration) error { //nolint:gocognit // TODO: refactor
+// WaitUntilStable waits until the talos machine is stable (running and ready) for a given duration.
+// Then it runs the stabilization provider, if configured.
+func (n *Node) WaitUntilStable(ctx context.Context, p progress.Progress, stabilizationDuration time.Duration) error { //nolint:gocognit // TODO: refactor
 	// machine status covers apid, machined, kubelet, etcd, trustd, time, network, service, staticPods, nodeReady
 	waitForMachineReady := func(ctx context.Context) error {
 		// immediately start watching for machine status events such that we don't miss those between
@@ -125,7 +125,7 @@ func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilization
 		return err
 	}
 
-	return n.StabilizationCheck(p)
+	return n.runProvider("stabilization", n.t.Config().StabilizationProvider, p)
 }
 
 // WaitForMaintenance waits for the talos machine to reach maintenance mode

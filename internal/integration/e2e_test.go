@@ -130,7 +130,7 @@ func TestUpgradeRerun(t *testing.T) {
 	calls := setHealthcheckProvider(t, env, healthcheckPath)
 
 	env.base["stabilizationProvider"] = failing
-	require.ErrorContains(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "stabilization check after changing node "+host)
+	require.ErrorContains(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "stabilization provider failed for node "+host)
 	require.True(t, unschedulable(), "uncordoned despite the failed check")
 
 	stabilizationProvider, err := filepath.Abs(stabilizationPath)
@@ -309,7 +309,7 @@ func TestHealthcheckProviderFailure(t *testing.T) {
 		StabilizationDuration: stabilization,
 		Mode:                  machine.ApplyConfigurationRequest_AUTO,
 	})
-	require.ErrorContains(t, err, "healthcheck after changing node controlplane-1")
+	require.ErrorContains(t, err, "healthcheck provider failed for node controlplane-1")
 	require.Equal(t, []string{"healthcheck topf-e2e controlplane-1"}, calls(), "healthcheck provider calls")
 
 	for host, want := range map[string]string{"controlplane-1": "1000001", "controlplane-2": "", "controlplane-3": ""} {
