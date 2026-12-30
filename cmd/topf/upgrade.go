@@ -20,6 +20,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/reporter"
 	"github.com/urfave/cli/v3"
+	corev1 "k8s.io/api/core/v1"
 )
 
 func newUpgradeCmd() *cli.Command {
@@ -95,15 +96,17 @@ func newUpgradeCmd() *cli.Command {
 				Sources:     cli.EnvVars("TOPF_STAGE"),
 				DefaultText: defaultTextFalse,
 			},
-			&cli.StringSliceFlag{
-				Name:    "stage-label",
-				Usage:   "Kubernetes node label to apply after staging an upgrade (key=value); can be repeated; requires --stage",
-				Sources: cli.EnvVars("TOPF_STAGE_LABEL"),
+			&cli.StringMapFlag{
+				Name:      "stage-label",
+				Usage:     "Kubernetes node label to apply after staging an upgrade (key=value); can be repeated; requires --stage",
+				Sources:   cli.EnvVars("TOPF_STAGE_LABEL"),
+				Validator: rejectEmptyKey,
 			},
-			&cli.StringSliceFlag{
-				Name:    "stage-annotation",
-				Usage:   "Kubernetes node annotation to apply after staging an upgrade (key=value); can be repeated; requires --stage",
-				Sources: cli.EnvVars("TOPF_STAGE_ANNOTATION"),
+			&cli.StringMapFlag{
+				Name:      "stage-annotation",
+				Usage:     "Kubernetes node annotation to apply after staging an upgrade (key=value); can be repeated; requires --stage",
+				Sources:   cli.EnvVars("TOPF_STAGE_ANNOTATION"),
+				Validator: rejectEmptyKey,
 			},
 			&cli.StringSliceFlag{
 				Name:    "stage-taint",
@@ -136,6 +139,11 @@ func newUpgradeCmd() *cli.Command {
 				return err
 			}
 
+			stageTaints, err := parseTaints(c.StringSlice("stage-taint"))
+			if err != nil {
+				return err
+			}
+
 			err = upgrade.Execute(ctx, t, upgrade.Options{
 				DryRun:                  c.Bool("dry-run"),
 				RebootMode:              rebootMode,
@@ -147,9 +155,9 @@ func newUpgradeCmd() *cli.Command {
 				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),
 				DeleteIfEvictionFails:   c.Bool("delete-if-eviction-fails"),
 				Stage:                   c.Bool("stage"),
-				StageLabels:             c.StringSlice("stage-label"),
-				StageAnnotations:        c.StringSlice("stage-annotation"),
-				StageTaints:             c.StringSlice("stage-taint"),
+				StageLabels:             c.StringMap("stage-label"),
+				StageAnnotations:        c.StringMap("stage-annotation"),
+				StageTaints:             stageTaints,
 				MaxParallel:             maxParallel,
 				ReporterMode:            reporterMode,
 			})
@@ -198,4 +206,30 @@ func parseProgressMode(mode string) (reporter.OutputMode, error) {
 	default:
 		return 0, fmt.Errorf("invalid progress mode %q, valid values: AUTO, PLAIN", mode)
 	}
+}
+
+func rejectEmptyKey(values map[string]string) error {
+	if value, ok := values[""]; ok {
+		return fmt.Errorf("%q has no key, expected key=value", "="+value)
+	}
+
+	return nil
+}
+
+// parseTaints parses taints in the form key[=value]:Effect.
+func parseTaints(values []string) ([]corev1.Taint, error) {
+	taints := make([]corev1.Taint, 0, len(values))
+
+	for _, taint := range values {
+		keyValue, effect, _ := strings.Cut(taint, ":")
+		key, value, _ := strings.Cut(keyValue, "=")
+
+		if key == "" || effect == "" {
+			return nil, fmt.Errorf("invalid taint %q: expected key[=value]:Effect", taint)
+		}
+
+		taints = append(taints, corev1.Taint{Key: key, Value: value, Effect: corev1.TaintEffect(effect)})
+	}
+
+	return taints, nil
 }

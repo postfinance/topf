@@ -51,6 +51,29 @@ func TestCordonUncordon(t *testing.T) {
 	}
 }
 
+func TestAddMarksKeepsExisting(t *testing.T) {
+	controlPlane := corev1.Taint{Key: "node-role.kubernetes.io/control-plane", Effect: corev1.TaintEffectNoSchedule}
+	reboot := corev1.Taint{Key: "example.com/reboot-pending", Value: "v1.15.0", Effect: corev1.TaintEffectNoSchedule}
+
+	node := &corev1.Node{
+		ObjectMeta: metav1.ObjectMeta{Labels: map[string]string{"zone": "a"}},
+		Spec: corev1.NodeSpec{Taints: []corev1.Taint{
+			controlPlane,
+			{Key: reboot.Key, Value: "v1.14.0", Effect: reboot.Effect},
+		}},
+	}
+
+	addMarks(node, Options{
+		StageLabels:      map[string]string{"reboot": "pending"},
+		StageAnnotations: map[string]string{"staged-by": "topf"},
+		StageTaints:      []corev1.Taint{reboot},
+	})
+
+	require.Equal(t, map[string]string{"zone": "a", "reboot": "pending"}, node.Labels)
+	require.Equal(t, map[string]string{"staged-by": "topf"}, node.Annotations)
+	require.Equal(t, []corev1.Taint{controlPlane, reboot}, node.Spec.Taints)
+}
+
 func TestHasKubelet(t *testing.T) {
 	st := state.WrapCore(inmem.NewState())
 

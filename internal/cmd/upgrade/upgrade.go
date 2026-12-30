@@ -6,14 +6,12 @@ package upgrade
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"log/slog"
 	"regexp"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -35,8 +33,8 @@ import (
 	"github.com/siderolabs/talos/pkg/reporter"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/util/retry"
 	"k8s.io/kubectl/pkg/drain"
 )
 
@@ -77,21 +75,11 @@ type Options struct {
 	// controller or human can reboot it later.
 	Stage bool
 
-	// StageLabels are Kubernetes node labels (key=value) applied after
-	// staging. Requires Stage.
-	StageLabels []string
-
-	// StageAnnotations are Kubernetes node annotations (key=value) applied
-	// after staging. Requires Stage.
-	StageAnnotations []string
-
-	// StageTaints are Kubernetes node taints (key=value:Effect) applied
-	// after staging. Requires Stage.
-	StageTaints []string
-
-	// stagePatch is the pre-parsed node patch (labels + annotations + taints), built
-	// once in validateOptions. Zero-valued if no labels/annotations/taints are set.
-	stagePatch corev1.Node
+	// StageLabels, StageAnnotations and StageTaints are added to the
+	// Kubernetes node after staging. They require Stage.
+	StageLabels      map[string]string
+	StageAnnotations map[string]string
+	StageTaints      []corev1.Taint
 
 	// MaxParallel controls how many worker nodes are upgraded concurrently.
 	// Control-plane nodes are always upgraded one at a time.
@@ -105,8 +93,8 @@ type Options struct {
 func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	logger := t.Logger().With("command", "upgrade")
 
-	if err := validateOptions(&opts); err != nil {
-		return err
+	if opts.marksNode() && !opts.Stage {
+		return errors.New("--stage-label, --stage-annotation, and --stage-taint require --stage")
 	}
 
 	nodes, err := t.FilteredNodes(ctx)
@@ -159,69 +147,9 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	return nil
 }
 
-func validateOptions(opts *Options) error {
-	if !opts.Stage {
-		if len(opts.StageLabels) > 0 || len(opts.StageAnnotations) > 0 || len(opts.StageTaints) > 0 {
-			return errors.New("--stage-label, --stage-annotation, and --stage-taint require --stage")
-		}
-
-		return nil
-	}
-
-	if len(opts.StageLabels) == 0 && len(opts.StageAnnotations) == 0 && len(opts.StageTaints) == 0 {
-		return nil
-	}
-
-	stagePatch := corev1.Node{
-		ObjectMeta: metav1.ObjectMeta{
-			Labels:      map[string]string{},
-			Annotations: map[string]string{},
-		},
-	}
-
-	for _, l := range opts.StageLabels {
-		k, v, ok := strings.Cut(l, "=")
-		if !ok || k == "" {
-			return fmt.Errorf("invalid label %q: expected key=value", l)
-		}
-
-		stagePatch.Labels[k] = v
-	}
-
-	for _, a := range opts.StageAnnotations {
-		k, v, ok := strings.Cut(a, "=")
-		if !ok || k == "" {
-			return fmt.Errorf("invalid annotation %q: expected key=value", a)
-		}
-
-		stagePatch.Annotations[k] = v
-	}
-
-	for _, tw := range opts.StageTaints {
-		kv, effect, ok := strings.Cut(tw, ":")
-		if !ok || effect == "" {
-			return fmt.Errorf("invalid taint %q: expected key[=value]:Effect", tw)
-		}
-
-		k, v := kv, ""
-		if before, after, ok := strings.Cut(kv, "="); ok {
-			k, v = before, after
-		}
-
-		if k == "" {
-			return fmt.Errorf("invalid taint %q: expected key[=value]:Effect", tw)
-		}
-
-		stagePatch.Spec.Taints = append(stagePatch.Spec.Taints, corev1.Taint{
-			Key:    k,
-			Value:  v,
-			Effect: corev1.TaintEffect(effect),
-		})
-	}
-
-	opts.stagePatch = stagePatch
-
-	return nil
+// marksNode reports whether staged nodes get labels, annotations or taints.
+func (o Options) marksNode() bool {
+	return len(o.StageLabels) > 0 || len(o.StageAnnotations) > 0 || len(o.StageTaints) > 0
 }
 
 // preChecks verifies that every node is reachable, in a processable stage
@@ -330,7 +258,7 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 
 	k8sNodeName := ""
 
-	if opts.Drain || (opts.Stage && hasStagePatch(opts.stagePatch)) {
+	if opts.Drain || opts.marksNode() {
 		k8sNodeName, err = talosnodedrain.GetKubernetesNodeName(ctx, nodeClient)
 		if err != nil {
 			return fmt.Errorf("resolving kubernetes node name: %w", err)
@@ -354,8 +282,8 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 	}
 
 	if opts.Stage {
-		if hasStagePatch(opts.stagePatch) {
-			if err := applyStagePatch(ctx, t, k8sNodeName, opts.stagePatch, p); err != nil {
+		if opts.marksNode() {
+			if err := markNode(ctx, t, k8sNodeName, opts, p); err != nil {
 				return err
 			}
 		}
@@ -572,28 +500,46 @@ func drainPods(ctx context.Context, clientset kubernetes.Interface, nodeName str
 	return nil
 }
 
-func hasStagePatch(p corev1.Node) bool {
-	return len(p.Labels) > 0 || len(p.Annotations) > 0 || len(p.Spec.Taints) > 0
-}
-
-func applyStagePatch(ctx context.Context, t topf.Topf, nodeName string, patch corev1.Node, p progress.Progress) error {
+// markNode adds the labels, annotations and taints of opts to the node.
+func markNode(ctx context.Context, t topf.Topf, nodeName string, opts Options, p progress.Progress) error {
 	clientset, err := newK8sClientset(ctx, t, p)
 	if err != nil {
 		return fmt.Errorf("creating kubernetes client for staging: %w", err)
 	}
 
-	patchData, err := json.Marshal(patch)
-	if err != nil {
-		return fmt.Errorf("marshaling node patch: %w", err)
+	p.Running("marking node")
+
+	// not a patch, as that would replace all taints of the node
+	return retry.RetryOnConflict(retry.DefaultBackoff, func() error {
+		node, err := clientset.CoreV1().Nodes().Get(ctx, nodeName, metav1.GetOptions{})
+		if err != nil {
+			return fmt.Errorf("getting node %q: %w", nodeName, err)
+		}
+
+		addMarks(node, opts)
+
+		if _, err := clientset.CoreV1().Nodes().Update(ctx, node, metav1.UpdateOptions{}); err != nil {
+			return fmt.Errorf("updating node %q: %w", nodeName, err)
+		}
+
+		return nil
+	})
+}
+
+func addMarks(node *corev1.Node, opts Options) {
+	for k, v := range opts.StageLabels {
+		metav1.SetMetaDataLabel(&node.ObjectMeta, k, v)
 	}
 
-	p.Running("applying node patch")
-
-	if _, err := clientset.CoreV1().Nodes().Patch(ctx, nodeName, types.StrategicMergePatchType, patchData, metav1.PatchOptions{}); err != nil {
-		return fmt.Errorf("patching node %q: %w", nodeName, err)
+	for k, v := range opts.StageAnnotations {
+		metav1.SetMetaDataAnnotation(&node.ObjectMeta, k, v)
 	}
 
-	return nil
+	for _, taint := range opts.StageTaints {
+		// a node can have only one taint per key and effect
+		node.Spec.Taints = slices.DeleteFunc(node.Spec.Taints, func(t corev1.Taint) bool { return t.MatchTaint(&taint) })
+		node.Spec.Taints = append(node.Spec.Taints, taint)
+	}
 }
 
 func systemContainerdInstance() *common.ContainerdInstance {
