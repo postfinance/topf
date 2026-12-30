@@ -45,8 +45,8 @@
       
         
         
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        
+        <link rel="stylesheet" href="../../assets/external/fonts.googleapis.com/css.49ea35f2.css">
         <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
       
     
@@ -1517,10 +1517,16 @@
 <li><strong>Drain</strong> the Kubernetes node, if <code>--drain</code> is set. Skipped for nodes without a kubelet</li>
 <li><strong>Reboot</strong> into the new version</li>
 <li><strong>Stabilize</strong>: wait until the node's static pods run and it stays ready for <code>--stabilization-duration</code></li>
+<li><strong>Check stabilization</strong> with the <a href="../../providers/#stabilization-provider">stabilization provider</a>, if configured</li>
 <li><strong>Uncordon</strong> the Kubernetes node, if it was drained</li>
 <li><strong>Check health</strong> with the <a href="../../providers/#healthcheck-provider">healthcheck provider</a>, if configured</li>
 </ol>
-<p>Steps 3 to 9 are repeated for each node. With <code>--max-parallel</code>, several worker nodes go through them at the same time.</p>
+<p>Steps 3 to 10 are repeated for each node. With <code>--max-parallel</code>, several worker nodes go through them at the same time.</p>
+<ul>
+<li>If a step fails, the upgrade stops. A node that is already cordoned stays cordoned, e.g. when the stabilization provider fails</li>
+<li>Running the upgrade again skips nodes that already run the new version: their checks aren't repeated, and they aren't uncordoned. Check and uncordon such a node yourself first</li>
+<li>Nodes running Talos older than 1.13 install and reboot in one step, and are not drained</li>
+</ul>
 <h2 id="staged-upgrades">Staged Upgrades</h2>
 <p>With <code>--stage</code>, TOPF only installs the new version (step 4) and leaves the node running. The node boots into the new version on its next reboot. Useful when something else should do the reboots, e.g. a reboot controller in the cluster or a maintenance window. With <code>--stage-label</code>, <code>--stage-annotation</code> and <code>--stage-taint</code>, TOPF marks the staged nodes so they can be found.</p>
 <h2 id="example-usage">Example Usage</h2>

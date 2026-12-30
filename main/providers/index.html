@@ -45,8 +45,8 @@
       
         
         
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        
+        <link rel="stylesheet" href="../assets/external/fonts.googleapis.com/css.49ea35f2.css">
         <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
       
     
@@ -648,6 +648,34 @@
     <span class="md-ellipsis">
       
         Example: Prometheus alerts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stabilization-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stabilization Provider
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stabilization Provider">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-daemonset-pods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: DaemonSet pods
       
     </span>
   </a>
@@ -1490,6 +1518,34 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#stabilization-provider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stabilization Provider
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Stabilization Provider">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#example-daemonset-pods" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: DaemonSet pods
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1692,6 +1748,59 @@
 <a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a><span class="k">done</span>
 </code></pre></div>
 <p>Many alerts only fire after some minutes, set with <code>for</code> in the rule. To catch them, wait before the first check, e.g. with a <code>sleep</code> at the start of the script.</p>
+<h2 id="stabilization-provider">Stabilization Provider</h2>
+<p>Extends the built-in stabilization of <code>topf apply</code> and <code>topf upgrade</code> with your own checks of the changed node, e.g. that the Pods of a DaemonSet are ready on it.</p>
+<pre class="mermaid"><code>flowchart LR
+    change["topf apply&lt;br/&gt;topf upgrade"] --&gt; stabilize["Built-in&lt;br/&gt;stabilization"]
+    stabilize --&gt; provider[["Stabilization&lt;br/&gt;provider"]]
+    provider --&gt; uncordon["Uncordon&lt;br/&gt;(upgrade only)"]
+    uncordon --&gt; healthcheck[["Healthcheck&lt;br/&gt;provider"]]</code></pre>
+<p>The stabilization provider decides if the changed node is stable, the <a href="#healthcheck-provider">healthcheck provider</a> if it's safe to continue with the next node.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>&lt;binary&gt;<span class="w"> </span>stabilization<span class="w"> </span>&lt;clusterName&gt;<span class="w"> </span>&lt;nodeName&gt;
+</code></pre></div>
+<ul>
+<li><code>&lt;nodeName&gt;</code> is the <code>host</code> of the node that was just changed</li>
+<li>Exit code <code>0</code> continues. Any other exit code stops, and a node that was drained stays cordoned. Retries and timeouts are up to the binary</li>
+</ul>
+<p>It runs after the built-in stabilization and, for <code>topf upgrade</code>, before the node is uncordoned. It doesn't run for unchanged nodes, with <code>--dry-run</code>, <code>--stage</code> or <code>--skip-stabilization</code>, or when applying to a new cluster (all nodes in maintenance mode).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># topf.yaml</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="nt">stabilizationProvider</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">./daemonsets.sh</span>
+</code></pre></div>
+<h3 id="example-daemonset-pods">Example: DaemonSet pods</h3>
+<p>Waits up to 5 minutes until all DaemonSet pods on the node are ready, e.g. the CNI and CSI plugins that other pods need to start there. Requires <code>kubectl</code> and <code>jq</code>, and a <code>host</code> that matches the Kubernetes node name.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="ch">#!/usr/bin/env bash</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="c1"># called as: daemonsets.sh stabilization &lt;clusterName&gt; &lt;nodeName&gt;</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nb">set</span><span class="w"> </span>-euo<span class="w"> </span>pipefail
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="nv">KUBECONFIG</span><span class="o">=</span><span class="k">$(</span>mktemp<span class="k">)</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="nb">export</span><span class="w"> </span>KUBECONFIG
+<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="nb">trap</span><span class="w"> </span><span class="s1">'rm -f "$KUBECONFIG"'</span><span class="w"> </span>EXIT
+<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="c1"># uses topf.yaml in the current folder, pass --topfconfig if it is elsewhere</span>
+<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>topf<span class="w"> </span>kubeconfig<span class="w"> </span>&gt;<span class="w"> </span><span class="s2">"</span><span class="nv">$KUBECONFIG</span><span class="s2">"</span>
+<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>
+<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>not_ready<span class="o">()</span><span class="w"> </span><span class="o">{</span>
+<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="w">  </span><span class="c1"># ensure the node exists: its Kubernetes name can differ from the host in</span>
+<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="w">  </span><span class="c1"># topf.yaml, and the query below finds no pods for an unknown node</span>
+<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="w">  </span>kubectl<span class="w"> </span>get<span class="w"> </span>node<span class="w"> </span><span class="s2">"</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>--request-timeout<span class="o">=</span>10s<span class="w"> </span>&gt;<span class="w"> </span>/dev/null<span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="k">return</span>
+<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>
+<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="w">  </span>kubectl<span class="w"> </span>get<span class="w"> </span>pods<span class="w"> </span>-A<span class="w"> </span>--field-selector<span class="w"> </span><span class="s2">"spec.nodeName=</span><span class="nv">$1</span><span class="s2">"</span><span class="w"> </span>-o<span class="w"> </span>json<span class="w"> </span>--request-timeout<span class="o">=</span>10s<span class="w"> </span><span class="p">|</span><span class="w"> </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'</span>
+<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a><span class="s1">    .items[]</span>
+<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="s1">    | select(any(.metadata.ownerReferences[]?; .kind == "DaemonSet"))</span>
+<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a><span class="s1">    | select(any(.status.conditions[]?; .type == "Ready" and .status == "True") | not)</span>
+<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a><span class="s1">    | "\(.metadata.namespace)/\(.metadata.name)"'</span>
+<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="o">}</span>
+<a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>
+<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a><span class="c1"># errors when querying Kubernetes count as not ready</span>
+<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a><span class="nv">deadline</span><span class="o">=</span><span class="k">$((</span><span class="nv">SECONDS</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="si">${</span><span class="nv">TIMEOUT</span><span class="k">:-</span><span class="nv">300</span><span class="si">}</span><span class="k">))</span>
+<a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a><span class="k">until</span><span class="w"> </span><span class="nv">pods</span><span class="o">=</span><span class="k">$(</span>not_ready<span class="w"> </span><span class="s2">"</span><span class="nv">$3</span><span class="s2">"</span><span class="k">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">[[</span><span class="w"> </span>-z<span class="w"> </span><span class="nv">$pods</span><span class="w"> </span><span class="o">]]</span><span class="p">;</span><span class="w"> </span><span class="k">do</span>
+<a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="o">((</span>SECONDS<span class="w"> </span>&gt;<span class="o">=</span><span class="w"> </span>deadline<span class="o">))</span><span class="p">;</span><span class="w"> </span><span class="k">then</span>
+<a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a><span class="w">    </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"DaemonSet pods still not ready: </span><span class="si">${</span><span class="nv">pods</span><span class="k">:-</span><span class="nv">unknown</span><span class="p">, see the errors above</span><span class="si">}</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="p">&amp;</span><span class="m">2</span>
+<a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a><span class="w">    </span><span class="nb">exit</span><span class="w"> </span><span class="m">1</span>
+<a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a><span class="w">  </span><span class="k">fi</span>
+<a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a><span class="w">  </span>sleep<span class="w"> </span><span class="s2">"</span><span class="si">${</span><span class="nv">INTERVAL</span><span class="k">:-</span><span class="nv">5</span><span class="si">}</span><span class="s2">"</span>
+<a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a><span class="k">done</span>
+</code></pre></div>
+<p>A single broken DaemonSet pod stops the upgrade. To only wait for the important ones, replace <code>-A</code> with <code>-n &lt;namespace&gt;</code>, or add a label selector with <code>-l</code>.</p>
 
 
 
