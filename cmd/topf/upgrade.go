@@ -84,12 +84,6 @@ func newUpgradeCmd() *cli.Command {
 				DefaultText: defaultTextFalse,
 			},
 			&cli.BoolFlag{
-				Name:        "force",
-				Usage:       "skip the etcd health check before upgrading a control-plane node; has no effect on Talos >= 1.13",
-				Sources:     cli.EnvVars("TOPF_FORCE"),
-				DefaultText: defaultTextFalse,
-			},
-			&cli.BoolFlag{
 				Name:        "allow-not-ready",
 				Usage:       "allow upgrading nodes that are not ready (have unmet conditions)",
 				Sources:     cli.EnvVars("TOPF_ALLOW_NOT_READY"),
@@ -97,7 +91,7 @@ func newUpgradeCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "stage",
-				Usage:       "install upgrade artifacts without rebooting; the node can be rebooted later to complete the upgrade (Talos >= 1.13 only)",
+				Usage:       "install upgrade artifacts without rebooting; the node can be rebooted later to complete the upgrade",
 				Sources:     cli.EnvVars("TOPF_STAGE"),
 				DefaultText: defaultTextFalse,
 			},
@@ -145,7 +139,6 @@ func newUpgradeCmd() *cli.Command {
 			err = upgrade.Execute(ctx, t, upgrade.Options{
 				DryRun:                  c.Bool("dry-run"),
 				RebootMode:              rebootMode,
-				Force:                   c.Bool("force"),
 				AllowNotReady:           c.Bool("allow-not-ready"),
 				Drain:                   c.Bool("drain"),
 				DrainTimeout:            c.Duration("drain-timeout"),

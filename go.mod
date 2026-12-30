@@ -8,7 +8,6 @@ require (
 	github.com/go-sprout/sprout v1.1.2
 	github.com/jedib0t/go-pretty/v6 v6.9.6
 	github.com/mattn/go-isatty v0.0.24
-	github.com/siderolabs/crypto v0.7.1
 	github.com/siderolabs/go-kubernetes v0.2.46
 	github.com/siderolabs/go-retry v0.3.3
 	github.com/siderolabs/image-factory v1.9.0
@@ -113,6 +112,7 @@ require (
 	github.com/russross/blackfriday/v2 v2.1.0 // indirect
 	github.com/ryanuber/go-glob v1.0.0 // indirect
 	github.com/sasha-s/go-deadlock v0.3.9 // indirect
+	github.com/siderolabs/crypto v0.7.1 // indirect
 	github.com/siderolabs/gen v0.8.8 // indirect
 	github.com/siderolabs/go-api-signature v0.4.1 // indirect
 	github.com/siderolabs/go-pointer v1.0.1 // indirect

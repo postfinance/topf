@@ -38,8 +38,6 @@ import (
 	"k8s.io/apimachinery/pkg/types"
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/kubectl/pkg/drain"
-
-	"github.com/blang/semver/v4"
 )
 
 // Options contains the options for the upgrade execution
@@ -49,10 +47,6 @@ type Options struct {
 
 	// RebootMode controls how the node is rebooted after the upgrade.
 	RebootMode machine.RebootRequest_Mode
-
-	// Force skips the etcd health check of the legacy MachineService.Upgrade
-	// RPC (Talos < 1.13). Has no effect on Talos >= 1.13.
-	Force bool
 
 	// AllowNotReady allows upgrading nodes that are not ready (have unmet conditions).
 	AllowNotReady bool
@@ -128,7 +122,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return err
 	}
 
-	worklist, err := plan(logger, nodes, opts)
+	worklist, err := plan(logger, nodes)
 	if err != nil {
 		return err
 	}
@@ -274,7 +268,7 @@ func preChecks(logger *slog.Logger, nodes []*topf.Node, opts Options) error {
 }
 
 // plan determines which nodes require an upgrade
-func plan(logger *slog.Logger, nodes []*topf.Node, opts Options) (worklist []*topf.Node, err error) {
+func plan(logger *slog.Logger, nodes []*topf.Node) (worklist []*topf.Node, err error) {
 	for _, node := range nodes {
 		logger := logger.With(node.Attrs())
 
@@ -297,10 +291,6 @@ func plan(logger *slog.Logger, nodes []*topf.Node, opts Options) (worklist []*to
 			"version_desired", talosVersion,
 			"installer", installerImage)
 
-		if opts.Stage && !supportsLifecycleUpgrade(node.RunningVersion()) {
-			return nil, fmt.Errorf("node %s runs Talos %s: --stage requires Talos >= 1.13", node.Node.Host, node.RunningVersion())
-		}
-
 		worklist = append(worklist, node)
 	}
 
@@ -317,40 +307,6 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 		}
 	}
 
-	if supportsLifecycleUpgrade(node.RunningVersion()) {
-		if err := upgradeNodeLifecycle(ctx, t, node, opts, p); err != nil {
-			return err
-		}
-	} else {
-		p.Info("node running Talos < 1.13, using legacy upgrade RPC", "running_version", node.RunningVersion())
-
-		if err := upgradeNodeLegacy(ctx, node, opts, p); err != nil {
-			return err
-		}
-	}
-
-	// a staged node still runs the old version
-	if opts.Stage || opts.SkipHealthcheckProvider {
-		return nil
-	}
-
-	return node.Healthcheck(p)
-}
-
-func supportsLifecycleUpgrade(runningVersion string) bool {
-	if runningVersion == "" {
-		return true
-	}
-
-	v, err := semver.ParseTolerant(runningVersion)
-	if err != nil {
-		return true
-	}
-
-	return v.GTE(semver.MustParse("1.13.0"))
-}
-
-func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opts Options, p progress.Progress) error {
 	installerImage := node.InstallerImageRef()
 
 	nodeClient, err := node.Client(ctx)
@@ -431,7 +387,13 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 
 	p.Running("reboot initiated")
 
-	if err = stabilize(ctx, node, opts, p); err != nil {
+	return finishUpgrade(ctx, t, node, opts, k8sNodeName, p)
+}
+
+// finishUpgrade waits until the rebooted node is stable, uncordons it if
+// opts.Drain, and checks the health of the cluster.
+func finishUpgrade(ctx context.Context, t topf.Topf, node *topf.Node, opts Options, k8sNodeName string, p progress.Progress) error {
+	if err := stabilize(ctx, node, opts, p); err != nil {
 		return err
 	}
 
@@ -441,49 +403,11 @@ func upgradeNodeLifecycle(ctx context.Context, t topf.Topf, node *topf.Node, opt
 		}
 	}
 
-	return nil
-}
-
-//nolint:staticcheck // the non-deprecated replacement (LifecycleClient.Upgrade) requires Talos >= 1.13
-func upgradeNodeLegacy(ctx context.Context, node *topf.Node, opts Options, p progress.Progress) error {
-	installerImage := node.InstallerImageRef()
-
-	nodeClient, err := node.Client(ctx)
-	if err != nil {
-		return err
-	}
-	defer nodeClient.Close()
-
-	p.Info("issuing legacy upgrade", "installer", installerImage, "force", opts.Force)
-
-	_, err = nodeClient.MachineService().Upgrade(ctx, &machine.UpgradeRequest{
-		Image:      installerImage,
-		Preserve:   true, // talos default since v1.8+
-		Force:      opts.Force,
-		RebootMode: toLegacyRebootMode(opts.RebootMode),
-	})
-	if err != nil {
-		p.Fail("legacy upgrade failed")
-
-		return fmt.Errorf("legacy upgrade: %w", err)
+	if opts.SkipHealthcheckProvider {
+		return nil
 	}
 
-	p.Running("upgrade initiated")
-
-	if err = stabilize(ctx, node, opts, p); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-func toLegacyRebootMode(mode machine.RebootRequest_Mode) machine.UpgradeRequest_RebootMode {
-	switch mode {
-	case machine.RebootRequest_POWERCYCLE:
-		return machine.UpgradeRequest_POWERCYCLE
-	default:
-		return machine.UpgradeRequest_DEFAULT
-	}
+	return node.Healthcheck(p)
 }
 
 func newK8sClientset(ctx context.Context, t topf.Topf, p progress.Progress) (kubernetes.Interface, error) {

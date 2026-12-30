@@ -6,7 +6,7 @@
   <img src="assets/logo.svg" alt="TOPF logo" width="200">
 </p>
 
-TOPF manages [Talos](https://www.talos.dev/) clusters from a folder of small YAML files that you keep in Git. A single binary bootstraps, configures, upgrades and resets all nodes of a cluster. Tested with Talos 1.14 and 1.15. Older versions likely work, but are not tested.
+TOPF manages [Talos](https://www.talos.dev/) clusters from a folder of small YAML files that you keep in Git. A single binary bootstraps, configures, upgrades and resets all nodes of a cluster. Tested with Talos 1.14 and 1.15. Talos 1.13 likely works, but is not tested.
 
 ```text
 mycluster
