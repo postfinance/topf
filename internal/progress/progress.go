@@ -46,7 +46,8 @@ func (p Progress) Done(msg string) {
 	p.report(slog.LevelInfo, reporter.StatusSucceeded, msg)
 }
 
-// Fail shows that something failed. The error still has to be returned.
+// Fail shows that something failed. The error still has to be returned. In the
+// terminal, the next message replaces it, so report a failure only once.
 func (p Progress) Fail(msg string) {
 	p.report(slog.LevelError, reporter.StatusError, msg)
 }

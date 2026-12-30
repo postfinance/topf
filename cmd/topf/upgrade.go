@@ -4,12 +4,9 @@
 package main
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 	"time"
 
@@ -170,31 +167,15 @@ func newUpgradeCmd() *cli.Command {
 	}
 }
 
-// rebootModes maps user-facing mode names to their protobuf values, using the
-// RebootRequest_Mode enum consumed by the Reboot RPC of the
-// LifecycleService-based upgrade flow.
-// https://github.com/siderolabs/talos/blob/main/cmd/talosctl/pkg/talos/helpers/mode.go
-var rebootModes = map[string]machine.RebootRequest_Mode{ //nolint:gochecknoglobals // read-only lookup table
-	"default":    machine.RebootRequest_DEFAULT,
-	"powercycle": machine.RebootRequest_POWERCYCLE,
-}
-
-func validRebootModes() []string {
-	modes := slices.Collect(maps.Keys(rebootModes))
-	slices.SortFunc(modes, func(a, b string) int {
-		return cmp.Compare(int32(rebootModes[a]), int32(rebootModes[b]))
-	})
-
-	return modes
-}
-
 func parseRebootMode(mode string) (machine.RebootRequest_Mode, error) {
-	val, ok := rebootModes[mode]
-	if !ok {
-		return 0, fmt.Errorf("invalid reboot mode %q, valid values: %s", mode, strings.Join(validRebootModes(), ", "))
+	switch mode {
+	case "default":
+		return machine.RebootRequest_DEFAULT, nil
+	case "powercycle":
+		return machine.RebootRequest_POWERCYCLE, nil
+	default:
+		return 0, fmt.Errorf("invalid reboot mode %q, valid values: default, powercycle", mode)
 	}
-
-	return val, nil
 }
 
 func parseProgressMode(mode string) (reporter.OutputMode, error) {

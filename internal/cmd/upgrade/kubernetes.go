@@ -70,14 +70,14 @@ func drainNode(ctx context.Context, clientset kubernetes.Interface, k8sNodeName 
 	}
 
 	if !opts.DeleteIfEvictionFails {
-		return fmt.Errorf("draining node: %w", gracefulErr)
+		return gracefulErr
 	}
 
 	p.Warn(fmt.Sprintf("graceful drain failed, retrying with forced pod deletion: %v", gracefulErr))
 
 	forcedErr := drainPods(ctx, clientset, k8sNodeName, opts.DrainTimeout, true, p)
 	if forcedErr != nil {
-		return fmt.Errorf("draining node: %w", errors.Join(gracefulErr, forcedErr))
+		return errors.Join(gracefulErr, forcedErr)
 	}
 
 	p.Done("kubernetes node drained (forced)")
