@@ -25,6 +25,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/siderolabs/talos/pkg/reporter"
 	corev1 "k8s.io/api/core/v1"
+	"k8s.io/client-go/kubernetes"
 )
 
 // Options contains the options for the upgrade execution
@@ -104,7 +105,21 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return errors.New("aborting due to errors with some nodes")
 	}
 
-	worklist, err := plan(ctx, logger, nodes, opts)
+	if opts.Stage {
+		// a staged node keeps running
+		opts.Drain = false
+	}
+
+	var clientset kubernetes.Interface
+
+	if opts.Drain || opts.hasStageMetadata() {
+		clientset, err = newK8sClientset(ctx, t)
+		if err != nil {
+			return err
+		}
+	}
+
+	worklist, err := plan(ctx, clientset, logger, nodes, opts)
 	if err != nil {
 		return err
 	}
@@ -131,7 +146,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 
 	// control-plane nodes are upgraded one at a time to preserve etcd quorum
 	for _, node := range controlPlane {
-		if err := upgradeNode(ctx, t, node, opts, progress.New(logger.With(node.Attrs()), rep, node.Node.Host)); err != nil {
+		if err := upgradeNode(ctx, t, clientset, node, opts, progress.New(logger.With(node.Attrs()), rep, node.Node.Host)); err != nil {
 			return err
 		}
 	}
@@ -141,7 +156,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 
 		return nodepool.RunConcurrent(ctx, workers, concurrency,
 			func(ctx context.Context, node *topf.Node, logger *slog.Logger) error {
-				return upgradeNode(ctx, t, node, opts, progress.New(logger, rep, node.Node.Host))
+				return upgradeNode(ctx, t, clientset, node, opts, progress.New(logger, rep, node.Node.Host))
 			}, logger)
 	}
 
@@ -153,64 +168,80 @@ func (o Options) hasStageMetadata() bool {
 	return len(o.StageLabels) > 0 || len(o.StageAnnotations) > 0 || len(o.StageTaints) > 0
 }
 
-// plan returns the nodes that require an upgrade, and those that a previous
-// upgrade left cordoned.
-func plan(ctx context.Context, logger *slog.Logger, nodes []*topf.Node, opts Options) (worklist []*topf.Node, err error) {
+// plan returns the nodes that require an upgrade, and those whose last upgrade
+// failed after the reboot.
+func plan(ctx context.Context, clientset kubernetes.Interface, logger *slog.Logger, nodes []*topf.Node, opts Options) (worklist []*topf.Node, err error) {
 	for _, node := range nodes {
 		logger := logger.With(node.Attrs())
 
-		installerImage := node.InstallerImageRef()
-
-		schematic, talosVersion, err := extractSchematicAndVersion(installerImage)
+		outdated, err := needsUpgrade(node.RunningSchematic(), node.RunningVersion(), node.InstallerImageRef())
 		if err != nil {
-			return nil, fmt.Errorf("couldn't extract schematic and version from installer image '%s': %w", installerImage, err)
+			return nil, fmt.Errorf("node %s: %w", node.Node.Host, err)
 		}
 
-		if !needsUpgrade(node.RunningSchematic(), node.RunningVersion(), schematic, talosVersion) {
-			cordoned, err := cordonedByTopf(ctx, node)
-			if err != nil {
-				return nil, fmt.Errorf("node %s: %w", node.Node.Host, err)
-			}
-
-			if !cordoned || !opts.Drain || opts.Stage {
-				logger.Info("no upgrade required")
-				continue
-			}
-
-			logger.Info("already upgraded, but still cordoned")
+		if outdated {
+			logger.Info("upgrade required", "schematic", node.RunningSchematic(), "version", node.RunningVersion(), "installer", node.InstallerImageRef())
 
 			worklist = append(worklist, node)
 
 			continue
 		}
 
-		logger.Info("upgrade required",
-			"schematic_actual", node.RunningSchematic(),
-			"schematic_desired", schematic,
-			"version_actual", node.RunningVersion(),
-			"version_desired", talosVersion,
-			"installer", installerImage)
+		unfinished := false
 
-		worklist = append(worklist, node)
+		if opts.Drain {
+			unfinished, err = lastUpgradeUnfinished(ctx, clientset, node)
+			if err != nil {
+				return nil, fmt.Errorf("node %s: %w", node.Node.Host, err)
+			}
+		}
+
+		if unfinished {
+			logger.Info("already upgraded, but the last upgrade didn't finish")
+
+			worklist = append(worklist, node)
+
+			continue
+		}
+
+		logger.Info("no upgrade required")
 	}
 
 	return worklist, nil
 }
 
+// lastUpgradeUnfinished reports whether the node was drained, but never uncordoned.
+func lastUpgradeUnfinished(ctx context.Context, clientset kubernetes.Interface, node *topf.Node) (bool, error) {
+	nodeClient, err := node.Client(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer nodeClient.Close()
+
+	k8sNodeName, err := talosnodedrain.GetKubernetesNodeName(ctx, nodeClient)
+	if err != nil {
+		return false, fmt.Errorf("resolving kubernetes node name: %w", err)
+	}
+
+	if k8sNodeName == "" {
+		return false, nil
+	}
+
+	return uncordonPending(ctx, clientset, k8sNodeName)
+}
+
 // upgradeNode upgrades the node. If it already runs the new version, only the
 // steps after the reboot are done.
-func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options, p progress.Progress) error {
-	schematic, talosVersion, err := extractSchematicAndVersion(node.InstallerImageRef())
+func upgradeNode(ctx context.Context, t topf.Topf, clientset kubernetes.Interface, node *topf.Node, opts Options, p progress.Progress) error {
+	outdated, err := needsUpgrade(node.RunningSchematic(), node.RunningVersion(), node.InstallerImageRef())
 	if err != nil {
 		return err
 	}
 
-	upgraded := !needsUpgrade(node.RunningSchematic(), node.RunningVersion(), schematic, talosVersion)
-
 	if t.Confirm() {
 		prompt := fmt.Sprintf("Do you want to upgrade node %s with installer %s?", node.Node.Host, node.InstallerImageRef())
-		if upgraded {
-			prompt = fmt.Sprintf("Node %s is already upgraded, but still cordoned. Do you want to check and uncordon it?", node.Node.Host)
+		if !outdated {
+			prompt = fmt.Sprintf("The last upgrade of node %s didn't finish. Do you want to check and uncordon it?", node.Node.Host)
 		}
 
 		if interactive.ConfirmPrompt(prompt) == 'n' {
@@ -225,19 +256,6 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 	}
 	defer nodeClient.Close()
 
-	if opts.Drain {
-		kubelet, err := hasKubelet(ctx, nodeClient.State())
-		if err != nil {
-			return err
-		}
-
-		if !kubelet {
-			p.Info("node has no kubelet, skipping drain")
-
-			opts.Drain = false
-		}
-	}
-
 	k8sNodeName := ""
 
 	if opts.Drain || opts.hasStageMetadata() {
@@ -245,10 +263,14 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 		if err != nil {
 			return fmt.Errorf("resolving kubernetes node name: %w", err)
 		}
+
+		if k8sNodeName == "" {
+			p.Info("not a Kubernetes node, not draining or labeling it")
+		}
 	}
 
-	if upgraded {
-		return finishUpgrade(ctx, t, node, opts, k8sNodeName, p)
+	if !outdated {
+		return finishUpgrade(ctx, clientset, node, opts, k8sNodeName, p)
 	}
 
 	if err := install(ctx, nodeClient, node.InstallerImageRef(), p); err != nil {
@@ -256,8 +278,8 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 	}
 
 	if opts.Stage {
-		if opts.hasStageMetadata() {
-			if err := setStageMetadata(ctx, t, k8sNodeName, opts, p); err != nil {
+		if opts.hasStageMetadata() && k8sNodeName != "" {
+			if err := setStageMetadata(ctx, clientset, k8sNodeName, opts, p); err != nil {
 				return err
 			}
 		}
@@ -267,8 +289,8 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 		return nil
 	}
 
-	if opts.Drain {
-		if err := drainNode(ctx, t, opts, k8sNodeName, p); err != nil {
+	if opts.Drain && k8sNodeName != "" {
+		if err := drainNode(ctx, clientset, k8sNodeName, opts, p); err != nil {
 			p.Fail("draining node failed")
 
 			return err
@@ -289,18 +311,18 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 
 	p.Running("reboot initiated")
 
-	return finishUpgrade(ctx, t, node, opts, k8sNodeName, p)
+	return finishUpgrade(ctx, clientset, node, opts, k8sNodeName, p)
 }
 
 // finishUpgrade waits until the rebooted node is stable, uncordons it if
 // opts.Drain, and checks the health of the cluster.
-func finishUpgrade(ctx context.Context, t topf.Topf, node *topf.Node, opts Options, k8sNodeName string, p progress.Progress) error {
+func finishUpgrade(ctx context.Context, clientset kubernetes.Interface, node *topf.Node, opts Options, k8sNodeName string, p progress.Progress) error {
 	if err := waitUntilStable(ctx, node, opts, p); err != nil {
 		return err
 	}
 
-	if opts.Drain {
-		if err := uncordonNode(ctx, t, k8sNodeName, p); err != nil {
+	if opts.Drain && k8sNodeName != "" {
+		if err := uncordonNode(ctx, clientset, k8sNodeName, p); err != nil {
 			return err
 		}
 	}
@@ -429,16 +451,21 @@ var installerImagePattern = regexp.MustCompile(`^(?:.+/)?(?:([0-9a-f]{64})|[^/:@
 func extractSchematicAndVersion(image string) (schematic, version string, err error) {
 	matches := installerImagePattern.FindStringSubmatch(image)
 	if matches == nil {
-		return "", "", errors.New("invalid format: expected <repository>:v<version>")
+		return "", "", fmt.Errorf("invalid installer image %q: expected <repository>:v<version>", image)
 	}
 
 	return matches[1], matches[2], nil
 }
 
 // needsUpgrade compares what a node runs with its installer image. For a custom
-// image, whose schematic is unknown (empty), only the version is compared.
-func needsUpgrade(runningSchematic, runningVersion, schematic, version string) bool {
-	return runningVersion != version || (schematic != "" && runningSchematic != schematic)
+// image, whose schematic is unknown, only the version is compared.
+func needsUpgrade(runningSchematic, runningVersion, installerImage string) (bool, error) {
+	schematic, version, err := extractSchematicAndVersion(installerImage)
+	if err != nil {
+		return false, err
+	}
+
+	return runningVersion != version || (schematic != "" && runningSchematic != schematic), nil
 }
 
 // waitUntilStable waits until the node is stable after its reboot, unless

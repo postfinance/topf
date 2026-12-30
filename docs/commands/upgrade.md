@@ -33,7 +33,7 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 1. **Compare** the configured installer image with the running version and schematic, and only upgrade nodes where one of them differs (see [custom images](../talos-image.md#custom-images))
 1. **Confirm** (unless `--confirm=false`, see [global flags](global-flags.md))
 1. **Install**: pull the installer image and install the new version
-1. **Drain** the Kubernetes node, if `--drain` is set. Skipped for nodes without a kubelet
+1. **Drain** the Kubernetes node, if `--drain` is set. Skipped for [nodes without Kubernetes](../nodes-without-kubernetes.md)
 1. **Reboot** into the new version
 1. **Stabilize**: wait until the node's static pods run and it stays ready for `--stabilization-duration`
 1. **Check stabilization** with the [stabilization provider](../providers.md#stabilization-provider), if configured
@@ -43,7 +43,9 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 Steps 3 to 10 are repeated for each node. With `--max-parallel`, several worker nodes go through them at the same time.
 
 - If a step fails, the upgrade stops. A node that is already cordoned stays cordoned, e.g. when the stabilization provider fails
-- Running the upgrade again continues with a node that already runs the new version but is still cordoned: it isn't rebooted again, only steps 7 to 10 are repeated. A node that you cordoned yourself, e.g. with `kubectl cordon`, stays cordoned
+- Running the upgrade again continues with a node that already runs the new version but that TOPF hasn't uncordoned yet: it isn't rebooted again, only steps 7 to 10 are repeated
+- Other nodes that already run the new version are skipped without any checks, e.g. if only the healthcheck provider failed. Check the cluster yourself before you run the upgrade again
+- A node that you cordoned yourself stays cordoned. TOPF recognizes its own cordon by the annotation `talos.dev/client-cordoned`, which `kubectl uncordon` doesn't remove. If you uncordon a node yourself after a failed upgrade, also run `kubectl annotate node <node> talos.dev/client-cordoned-`
 
 ## Staged Upgrades
 

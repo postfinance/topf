@@ -11,14 +11,11 @@ import (
 	"slices"
 	"time"
 
-	"github.com/cosi-project/runtime/pkg/safe"
-	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/postfinance/topf/internal/progress"
 	"github.com/postfinance/topf/internal/topf"
 	"github.com/siderolabs/go-kubernetes/kubernetes/nodedrain"
 	taloskubeclient "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/kubeclient"
 	"github.com/siderolabs/talos/pkg/machinery/constants"
-	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
@@ -45,52 +42,18 @@ func newK8sClientset(ctx context.Context, t topf.Topf) (kubernetes.Interface, er
 	return clientset, nil
 }
 
-// hasKubelet reports whether the node runs a kubelet. Talos creates the
-// KubeletConfig resource only if Kubernetes is configured on the node.
-func hasKubelet(ctx context.Context, st state.State) (bool, error) {
-	_, err := safe.StateGetByID[*k8s.KubeletConfig](ctx, st, k8s.KubeletID)
-	if state.IsNotFoundError(err) {
-		return false, nil
-	}
-
+// uncordonPending reports whether the node has the annotation that drainNode sets
+// and uncordonNode removes. talosctl sets the same one.
+func uncordonPending(ctx context.Context, clientset kubernetes.Interface, k8sNodeName string) (bool, error) {
+	node, err := clientset.CoreV1().Nodes().Get(ctx, k8sNodeName, metav1.GetOptions{})
 	if err != nil {
-		return false, fmt.Errorf("getting kubelet config: %w", err)
+		return false, fmt.Errorf("getting node %q: %w", k8sNodeName, err)
 	}
 
-	return true, nil
+	return metav1.HasAnnotation(node.ObjectMeta, constants.AnnotationClientCordonedKey), nil
 }
 
-// cordonedByTopf reports whether the node was cordoned by drainNode, or by
-// talosctl, which sets the same annotation.
-func cordonedByTopf(ctx context.Context, node *topf.Node) (bool, error) {
-	nodeClient, err := node.Client(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer nodeClient.Close()
-
-	statuses, err := safe.StateListAll[*k8s.NodeStatus](ctx, nodeClient.State())
-	if err != nil {
-		return false, fmt.Errorf("getting kubernetes node status: %w", err)
-	}
-
-	// Talos only has the status of its own node, and none without a kubelet
-	if statuses.Len() == 0 {
-		return false, nil
-	}
-
-	status := statuses.Get(0).TypedSpec()
-	_, annotated := status.Annotations[constants.AnnotationClientCordonedKey]
-
-	return annotated && status.Unschedulable, nil
-}
-
-func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName string, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t)
-	if err != nil {
-		return fmt.Errorf("creating kubernetes client for drain: %w", err)
-	}
-
+func drainNode(ctx context.Context, clientset kubernetes.Interface, k8sNodeName string, opts Options, p progress.Progress) error {
 	p.Running("draining kubernetes node")
 
 	// the annotation keeps uncordonNode from uncordoning a node cordoned by someone else
@@ -121,10 +84,19 @@ func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName strin
 	return nil
 }
 
-func uncordonNode(ctx context.Context, t topf.Topf, k8sNodeName string, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t)
+func uncordonNode(ctx context.Context, clientset kubernetes.Interface, k8sNodeName string, p progress.Progress) error {
+	pending, err := uncordonPending(ctx, clientset, k8sNodeName)
 	if err != nil {
-		return fmt.Errorf("creating kubernetes client for uncordon: %w", err)
+		p.Fail("uncordoning node failed")
+
+		return err
+	}
+
+	// drainNode doesn't set the annotation if the node is already cordoned
+	if !pending {
+		p.Info("kubernetes node was already cordoned before the upgrade, leaving it cordoned")
+
+		return nil
 	}
 
 	if err := nodedrain.Uncordon(ctx, clientset, k8sNodeName, constants.AnnotationClientCordonedKey); err != nil {
@@ -164,12 +136,7 @@ func drainPods(ctx context.Context, clientset kubernetes.Interface, k8sNodeName 
 }
 
 // setStageMetadata adds the labels, annotations and taints of opts to the node.
-func setStageMetadata(ctx context.Context, t topf.Topf, k8sNodeName string, opts Options, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t)
-	if err != nil {
-		return fmt.Errorf("creating kubernetes client for staging: %w", err)
-	}
-
+func setStageMetadata(ctx context.Context, clientset kubernetes.Interface, k8sNodeName string, opts Options, p progress.Progress) error {
 	p.Running("setting labels, annotations and taints")
 
 	// not a patch, as that would replace all taints of the node

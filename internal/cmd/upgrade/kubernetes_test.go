@@ -4,14 +4,15 @@
 package upgrade
 
 import (
+	"log/slog"
 	"testing"
 
-	"github.com/cosi-project/runtime/pkg/state"
-	"github.com/cosi-project/runtime/pkg/state/impl/inmem"
-	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
+	"github.com/postfinance/topf/internal/progress"
+	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/stretchr/testify/require"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+	"k8s.io/client-go/kubernetes/fake"
 )
 
 func TestMergeStageMetadata(t *testing.T) {
@@ -37,21 +38,38 @@ func TestMergeStageMetadata(t *testing.T) {
 	require.Equal(t, []corev1.Taint{controlPlane, reboot}, node.Spec.Taints)
 }
 
-func TestHasKubelet(t *testing.T) {
-	st := state.WrapCore(inmem.NewState())
+func TestUncordonNode(t *testing.T) {
+	const name = "worker-1"
 
-	// Talos can set the node name without a kubelet
-	nodename := k8s.NewNodename(k8s.NamespaceName, k8s.NodenameID)
-	nodename.TypedSpec().Nodename = "node1"
-	require.NoError(t, st.Create(t.Context(), nodename))
+	p := progress.New(slog.New(slog.DiscardHandler), nil, name)
 
-	kubelet, err := hasKubelet(t.Context(), st)
-	require.NoError(t, err)
-	require.False(t, kubelet)
+	for _, tc := range []struct {
+		name                     string
+		annotated, unschedulable bool
+		wantUnschedulable        bool
+	}{
+		{name: "cordoned by topf", annotated: true, unschedulable: true},
+		{name: "cordoned by hand", unschedulable: true, wantUnschedulable: true},
+		{name: "cordoned by topf, uncordoned by hand", annotated: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			node := &corev1.Node{ObjectMeta: metav1.ObjectMeta{Name: name}, Spec: corev1.NodeSpec{Unschedulable: tc.unschedulable}}
+			if tc.annotated {
+				metav1.SetMetaDataAnnotation(&node.ObjectMeta, constants.AnnotationClientCordonedKey, "true")
+			}
 
-	require.NoError(t, st.Create(t.Context(), k8s.NewKubeletConfig(k8s.NamespaceName, k8s.KubeletID)))
+			clientset := fake.NewClientset(node)
 
-	kubelet, err = hasKubelet(t.Context(), st)
-	require.NoError(t, err)
-	require.True(t, kubelet)
+			pending, err := uncordonPending(t.Context(), clientset, name)
+			require.NoError(t, err)
+			require.Equal(t, tc.annotated, pending)
+
+			require.NoError(t, uncordonNode(t.Context(), clientset, name, p))
+
+			node, err = clientset.CoreV1().Nodes().Get(t.Context(), name, metav1.GetOptions{})
+			require.NoError(t, err)
+			require.Equal(t, tc.wantUnschedulable, node.Spec.Unschedulable)
+			require.NotContains(t, node.Annotations, constants.AnnotationClientCordonedKey)
+		})
+	}
 }

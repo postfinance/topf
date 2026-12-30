@@ -38,18 +38,24 @@ func TestExtractSchematicAndVersion(t *testing.T) {
 }
 
 func TestNeedsUpgrade(t *testing.T) {
+	const repo = "factory.talos.dev/metal-installer/"
+
+	running := strings.Repeat("a", 64)
+
 	for _, tt := range []struct {
-		name, schematic, version string
-		want                     bool
+		name, image string
+		want        bool
 	}{
-		{name: "up to date", schematic: "abc", version: "1.14.1"},
-		{name: "other version", schematic: "abc", version: "1.14.2", want: true},
-		{name: "other schematic", schematic: "def", version: "1.14.1", want: true},
-		{name: "custom image, same version", version: "1.14.1"},
-		{name: "custom image, other version", version: "1.14.2", want: true},
+		{name: "up to date", image: repo + running + ":v1.14.1"},
+		{name: "other version", image: repo + running + ":v1.14.2", want: true},
+		{name: "other schematic", image: repo + strings.Repeat("b", 64) + ":v1.14.1", want: true},
+		{name: "custom image, same version", image: "ghcr.io/acme/installer:v1.14.1"},
+		{name: "custom image, other version", image: "ghcr.io/acme/installer:v1.14.2", want: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, needsUpgrade("abc", "1.14.1", tt.schematic, tt.version))
+			got, err := needsUpgrade(running, "1.14.1", tt.image)
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
 		})
 	}
 }

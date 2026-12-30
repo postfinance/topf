@@ -15,13 +15,11 @@ package integration
 // Never use t.Parallel: all tests share one cluster.
 
 import (
-	"errors"
 	"fmt"
 	"net"
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
 
 	"github.com/blang/semver/v4"
 	"github.com/cosi-project/runtime/pkg/safe"
@@ -117,12 +115,8 @@ func TestUpgradeRerun(t *testing.T) {
 		return node.Spec.Unschedulable
 	}
 
-	// Talos reports the cordon with a delay
-	require.Eventually(t, func() bool {
-		err := upgrade.Execute(t.Context(), rt, upgrade.Options{DryRun: true, Drain: true})
-
-		return errors.Is(err, topf.ErrDryRunChangesDetected)
-	}, 30*time.Second, time.Second, "dry-run must detect the cordoned node")
+	err = upgrade.Execute(t.Context(), rt, upgrade.Options{DryRun: true, Drain: true})
+	require.ErrorIs(t, err, topf.ErrDryRunChangesDetected, "dry-run must detect the cordoned node")
 
 	failing := filepath.Join(t.TempDir(), "fail.sh")
 	require.NoError(t, os.WriteFile(failing, []byte("#!/bin/sh\nexit 1\n"), 0o700))
