@@ -104,12 +104,19 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return err
 	}
 
-	if opts.DryRun {
-		if len(worklist) > 0 {
-			return topf.ErrDryRunChangesDetected
-		}
-
+	if len(worklist) == 0 {
 		return nil
+	}
+
+	if opts.DryRun {
+		return topf.ErrDryRunChangesDetected
+	}
+
+	if !opts.Stage {
+		// fail early, before a node is changed
+		if err := topf.CheckProviders(t.Config(), opts.SkipStabilization, opts.SkipHealthcheckProvider); err != nil {
+			return err
+		}
 	}
 
 	controlPlane, workers := nodepool.PartitionByRole(worklist)

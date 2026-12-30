@@ -67,6 +67,13 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return err
 	}
 
+	if !opts.DryRun {
+		// fail early, before a node is changed
+		if err := topf.CheckProviders(t.Config(), opts.SkipStabilization, opts.SkipHealthcheckProvider); err != nil {
+			return err
+		}
+	}
+
 	// Apply configs
 	if err := applyConfigs(ctx, logger, filteredNodes, opts); err != nil {
 		return err
