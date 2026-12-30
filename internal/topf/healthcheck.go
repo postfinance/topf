@@ -18,7 +18,7 @@ func (n *Node) Healthcheck(p progress.Progress) error {
 		return nil
 	}
 
-	p.Running("waiting for healthcheck provider")
+	p.Info("waiting for healthcheck provider")
 
 	if err := providers.NewBinaryHealthcheckProvider(cfg.HealthcheckProvider).Check(cfg.ClusterName, n.Node.Host); err != nil {
 		p.Fail("healthcheck failed")

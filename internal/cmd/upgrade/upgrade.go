@@ -122,7 +122,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	controlPlane, workers := nodepool.PartitionByRole(worklist)
 
 	concurrency := opts.MaxParallel.Workers(nodes)
-	rep := progress.NewReporter(opts.ReporterMode, concurrency)
+	rep := progress.NewReporter(logger, opts.ReporterMode, concurrency)
 
 	// control-plane nodes are upgraded one at a time to preserve etcd quorum
 	for _, node := range controlPlane {
@@ -305,7 +305,7 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 	}
 
 	if cerr := nodeClient.Close(); cerr != nil {
-		p.Debug("closing per-node client after reboot", "error", cerr)
+		t.Logger().Debug("closing per-node client after reboot", "error", cerr)
 	}
 
 	p.Running("reboot initiated")

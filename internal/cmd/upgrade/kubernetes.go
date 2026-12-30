@@ -26,7 +26,7 @@ import (
 	"k8s.io/kubectl/pkg/drain"
 )
 
-func newK8sClientset(ctx context.Context, t topf.Topf, p progress.Progress) (kubernetes.Interface, error) {
+func newK8sClientset(ctx context.Context, t topf.Topf) (kubernetes.Interface, error) {
 	cpClient, err := t.ControlPlaneClient(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating control-plane client: %w", err)
@@ -35,7 +35,7 @@ func newK8sClientset(ctx context.Context, t topf.Topf, p progress.Progress) (kub
 	clientset, err := taloskubeclient.FromTalosClient(ctx, cpClient)
 
 	if cerr := cpClient.Close(); cerr != nil {
-		p.Debug("closing control-plane client", "error", cerr)
+		t.Logger().Debug("closing control-plane client", "error", cerr)
 	}
 
 	if err != nil {
@@ -61,7 +61,7 @@ func hasKubelet(ctx context.Context, st state.State) (bool, error) {
 }
 
 func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName string, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t, p)
+	clientset, err := newK8sClientset(ctx, t)
 	if err != nil {
 		return fmt.Errorf("creating kubernetes client for drain: %w", err)
 	}
@@ -84,7 +84,7 @@ func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName strin
 		return fmt.Errorf("draining node: %w", gracefulErr)
 	}
 
-	p.Warn("graceful drain failed, retrying with forced pod deletion", "k8s_node", k8sNodeName, "error", gracefulErr)
+	p.Warn(fmt.Sprintf("graceful drain failed, retrying with forced pod deletion: %v", gracefulErr))
 
 	forcedErr := drainPods(ctx, clientset, k8sNodeName, opts.DrainTimeout, true, p)
 	if forcedErr != nil {
@@ -97,7 +97,7 @@ func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName strin
 }
 
 func uncordonNode(ctx context.Context, t topf.Topf, k8sNodeName string, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t, p)
+	clientset, err := newK8sClientset(ctx, t)
 	if err != nil {
 		return fmt.Errorf("creating kubernetes client for uncordon: %w", err)
 	}
@@ -140,7 +140,7 @@ func drainPods(ctx context.Context, clientset kubernetes.Interface, nodeName str
 
 // markNode adds the labels, annotations and taints of opts to the node.
 func markNode(ctx context.Context, t topf.Topf, nodeName string, opts Options, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t, p)
+	clientset, err := newK8sClientset(ctx, t)
 	if err != nil {
 		return fmt.Errorf("creating kubernetes client for staging: %w", err)
 	}

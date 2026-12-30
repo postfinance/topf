@@ -1,83 +1,80 @@
 // Copyright 2026 PostFinance AG
 // SPDX-License-Identifier: MIT
 
-// Package progress combines structural slog logging with transient per-node
-// progress reporting, backed by talos' console reporter when colorized.
+// Package progress shows the progress of a node, either in the terminal with
+// talos' console reporter or as log messages.
 package progress
 
 import (
-	"fmt"
+	"context"
 	"log/slog"
 
 	"github.com/siderolabs/talos/cmd/talosctl/pkg/talos/safeout"
 	"github.com/siderolabs/talos/pkg/reporter"
 )
 
-// Progress routes structural events to the embedded logger and transient
-// progress to the reporter. Without a colorized reporter, Running forwards
-// to debug, Done to info and Fail to error.
+// Progress shows the progress of one node.
 type Progress struct {
-	*slog.Logger
-
+	logger   *slog.Logger
 	reporter *reporter.Reporter
 	host     string
 }
 
-// New builds a Progress for one node. rep may be nil.
+// New builds a Progress for one node. It logs if rep is nil.
 func New(logger *slog.Logger, rep *reporter.Reporter, host string) Progress {
-	return Progress{Logger: logger, reporter: rep, host: host}
+	return Progress{logger: logger, reporter: rep, host: host}
 }
 
-// Running reports transient progress.
+// Running shows what is being done. In the terminal, the next message replaces
+// it, so nothing else may write to the terminal until then.
 func (p Progress) Running(msg string) {
-	if p.reporter == nil || !p.reporter.IsColorized() {
-		p.Debug("progress", "message", msg)
-
-		return
-	}
-
-	p.reporter.Report(reporter.Update{Message: prefix(p.host, msg), Status: reporter.StatusRunning})
+	p.report(slog.LevelDebug, reporter.StatusRunning, msg)
 }
 
-// Done reports a completed phase.
+// Info shows a message that stays visible.
+func (p Progress) Info(msg string) {
+	p.report(slog.LevelInfo, reporter.StatusSkip, msg)
+}
+
+// Warn shows a warning.
+func (p Progress) Warn(msg string) {
+	p.report(slog.LevelWarn, reporter.StatusSkip, msg)
+}
+
+// Done shows that something was completed.
 func (p Progress) Done(msg string) {
-	if p.reporter == nil || !p.reporter.IsColorized() {
-		p.Info("progress", "message", msg)
-
-		return
-	}
-
-	p.reporter.Report(reporter.Update{Message: prefix(p.host, msg), Status: reporter.StatusSucceeded})
+	p.report(slog.LevelInfo, reporter.StatusSucceeded, msg)
 }
 
-// Fail reports a failed phase. The error still propagates to the caller.
+// Fail shows that something failed. The error still has to be returned.
 func (p Progress) Fail(msg string) {
-	if p.reporter == nil || !p.reporter.IsColorized() {
-		p.Error("progress", "message", msg)
+	p.report(slog.LevelError, reporter.StatusError, msg)
+}
+
+func (p Progress) report(level slog.Level, status reporter.Status, msg string) {
+	if p.reporter == nil {
+		p.logger.Log(context.Background(), level, "progress", "message", msg)
 
 		return
 	}
 
-	p.reporter.Report(reporter.Update{Message: prefix(p.host, msg), Status: reporter.StatusError})
-}
-
-func prefix(host, msg string) string {
-	if host == "" {
-		return msg
+	if level == slog.LevelWarn {
+		msg = "warning: " + msg
 	}
 
-	return fmt.Sprintf("%s: %s", host, msg)
+	p.reporter.Report(reporter.Update{Message: p.host + ": " + msg, Status: status})
 }
 
 // NewReporter returns nil when plain output was requested or upgrades run in
-// parallel, since the reporter renders a single status line.
-func NewReporter(mode reporter.OutputMode, concurrency int) *reporter.Reporter {
+// parallel, since the reporter renders a single status line. Debug messages
+// would garble that line, so it also returns nil if logger logs them.
+func NewReporter(logger *slog.Logger, mode reporter.OutputMode, concurrency int) *reporter.Reporter {
 	rep := reporter.New(
 		reporter.WithOutputMode(mode),
 		reporter.WithLineFilter(safeout.String),
 	)
 
-	if !rep.IsColorized() || concurrency > 1 {
+	if !rep.IsColorized() || concurrency > 1 || logger.Enabled(context.Background(), slog.LevelDebug) {
 		return nil
 	}
 

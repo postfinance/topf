@@ -115,13 +115,13 @@ func (n *Node) Stabilize(ctx context.Context, p progress.Progress, stabilization
 					}
 				default:
 					// just for debugging we show unrelated events
-					p.Debug("event", "type", e.Event.TypeURL, "payload", e.Event.Payload)
+					n.t.Logger().With(n.Attrs()).Debug("event", "type", e.Event.TypeURL, "payload", e.Event.Payload)
 				}
 			}
 		}
 	}
 
-	if err := retry.Constant(time.Minute*15, retry.WithErrorLogging(p.Enabled(ctx, slog.LevelDebug))).RetryWithContext(ctx, waitForMachineReady); err != nil {
+	if err := retry.Constant(time.Minute*15, retry.WithErrorLogging(n.t.Logger().Enabled(ctx, slog.LevelDebug))).RetryWithContext(ctx, waitForMachineReady); err != nil {
 		return err
 	}
 

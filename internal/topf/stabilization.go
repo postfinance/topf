@@ -18,7 +18,7 @@ func (n *Node) StabilizationCheck(p progress.Progress) error {
 		return nil
 	}
 
-	p.Running("waiting for stabilization provider")
+	p.Info("waiting for stabilization provider")
 
 	if err := providers.NewBinaryStabilizationProvider(cfg.StabilizationProvider).Stabilize(cfg.ClusterName, n.Node.Host); err != nil {
 		p.Fail("stabilization check failed")
