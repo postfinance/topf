@@ -99,7 +99,7 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return err
 	}
 
-	worklist, err := plan(logger, nodes)
+	worklist, err := plan(ctx, logger, nodes, opts)
 	if err != nil {
 		return err
 	}
@@ -191,8 +191,9 @@ func preChecks(logger *slog.Logger, nodes []*topf.Node, opts Options) error {
 	return nil
 }
 
-// plan determines which nodes require an upgrade
-func plan(logger *slog.Logger, nodes []*topf.Node) (worklist []*topf.Node, err error) {
+// plan returns the nodes that require an upgrade, and those that a previous
+// upgrade left cordoned.
+func plan(ctx context.Context, logger *slog.Logger, nodes []*topf.Node, opts Options) (worklist []*topf.Node, err error) {
 	for _, node := range nodes {
 		logger := logger.With(node.Attrs())
 
@@ -204,7 +205,20 @@ func plan(logger *slog.Logger, nodes []*topf.Node) (worklist []*topf.Node, err e
 		}
 
 		if !needsUpgrade(node.RunningSchematic(), node.RunningVersion(), schematic, talosVersion) {
-			logger.Info("no upgrade required")
+			cordoned, err := isCordoned(ctx, node)
+			if err != nil {
+				return nil, fmt.Errorf("node %s: %w", node.Node.Host, err)
+			}
+
+			if !cordoned || !opts.Drain || opts.Stage {
+				logger.Info("no upgrade required")
+				continue
+			}
+
+			logger.Info("already upgraded, but still cordoned")
+
+			worklist = append(worklist, node)
+
 			continue
 		}
 
@@ -221,9 +235,21 @@ func plan(logger *slog.Logger, nodes []*topf.Node) (worklist []*topf.Node, err e
 	return worklist, nil
 }
 
+// upgradeNode upgrades the node. If it already runs the new version, only the
+// steps after the reboot are done.
 func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options, p progress.Progress) error {
+	schematic, talosVersion, err := extractSchematicAndVersion(node.InstallerImageRef())
+	if err != nil {
+		return err
+	}
+
+	upgraded := !needsUpgrade(node.RunningSchematic(), node.RunningVersion(), schematic, talosVersion)
+
 	if t.Confirm() {
 		prompt := fmt.Sprintf("Do you want to upgrade node %s with installer %s?", node.Node.Host, node.InstallerImageRef())
+		if upgraded {
+			prompt = fmt.Sprintf("Node %s is already upgraded, but still cordoned. Do you want to check and uncordon it?", node.Node.Host)
+		}
 
 		if interactive.ConfirmPrompt(prompt) == 'n' {
 			p.Info("skipping upgrade")
@@ -259,21 +285,12 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 		}
 	}
 
-	containerdInstance := systemContainerdInstance()
-
-	p.Running("beginning to pull the installer image")
-
-	pulledImage, err := pullInstallerImage(ctx, nodeClient, containerdInstance, node.InstallerImageRef(), p)
-	if err != nil {
-		p.Fail("pulling installer image failed")
-
-		return fmt.Errorf("pulling installer image: %w", err)
+	if upgraded {
+		return finishUpgrade(ctx, t, node, opts, k8sNodeName, p)
 	}
 
-	if err := runUpgrade(ctx, nodeClient, containerdInstance, pulledImage, p); err != nil {
-		p.Fail("upgrade failed")
-
-		return fmt.Errorf("upgrade: %w", err)
+	if err := install(ctx, nodeClient, node.InstallerImageRef(), p); err != nil {
+		return err
 	}
 
 	if opts.Stage {
@@ -331,6 +348,29 @@ func finishUpgrade(ctx context.Context, t topf.Topf, node *topf.Node, opts Optio
 	}
 
 	return node.Healthcheck(p)
+}
+
+// install pulls the installer image and installs it. The node keeps running the
+// old version until it is rebooted.
+func install(ctx context.Context, c *client.Client, installerImage string, p progress.Progress) error {
+	containerdInstance := systemContainerdInstance()
+
+	p.Running("beginning to pull the installer image")
+
+	pulledImage, err := pullInstallerImage(ctx, c, containerdInstance, installerImage, p)
+	if err != nil {
+		p.Fail("pulling installer image failed")
+
+		return fmt.Errorf("pulling installer image: %w", err)
+	}
+
+	if err := runUpgrade(ctx, c, containerdInstance, pulledImage, p); err != nil {
+		p.Fail("upgrade failed")
+
+		return fmt.Errorf("upgrade: %w", err)
+	}
+
+	return nil
 }
 
 func systemContainerdInstance() *common.ContainerdInstance {

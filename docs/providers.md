@@ -221,7 +221,7 @@ The stabilization provider decides if the changed node is stable, the [healthche
 ```
 
 - `<nodeName>` is the `host` of the node that was just changed
-- Exit code `0` continues. Any other exit code stops, and a node that was drained stays cordoned. Retries and timeouts are up to the binary
+- Exit code `0` continues. Any other exit code stops, and a node that was drained stays cordoned until you run `topf upgrade` again and the check passes. Retries and timeouts are up to the binary
 
 It runs after the built-in stabilization and, for `topf upgrade`, before the node is uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-stabilization`, or when applying to a new cluster (all nodes in maintenance mode).
 

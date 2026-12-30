@@ -60,6 +60,31 @@ func hasKubelet(ctx context.Context, st state.State) (bool, error) {
 	return true, nil
 }
 
+// isCordoned reports whether the node is cordoned by drainNode. Nodes cordoned
+// by someone else lack the annotation.
+func isCordoned(ctx context.Context, node *topf.Node) (bool, error) {
+	nodeClient, err := node.Client(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer nodeClient.Close()
+
+	statuses, err := safe.StateListAll[*k8s.NodeStatus](ctx, nodeClient.State())
+	if err != nil {
+		return false, fmt.Errorf("getting kubernetes node status: %w", err)
+	}
+
+	// Talos only has the status of its own node, and none without a kubelet
+	if statuses.Len() == 0 {
+		return false, nil
+	}
+
+	status := statuses.Get(0).TypedSpec()
+	_, annotated := status.Annotations[constants.AnnotationClientCordonedKey]
+
+	return annotated && status.Unschedulable, nil
+}
+
 func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName string, p progress.Progress) error {
 	clientset, err := newK8sClientset(ctx, t)
 	if err != nil {

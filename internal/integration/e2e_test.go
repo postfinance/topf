@@ -15,11 +15,13 @@ package integration
 // Never use t.Parallel: all tests share one cluster.
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/blang/semver/v4"
 	"github.com/cosi-project/runtime/pkg/safe"
@@ -27,10 +29,13 @@ import (
 	"github.com/postfinance/topf/internal/cmd/reset"
 	"github.com/postfinance/topf/internal/cmd/upgrade"
 	"github.com/postfinance/topf/internal/topf"
+	"github.com/siderolabs/go-kubernetes/kubernetes/nodedrain"
+	talosnodedrain "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/nodedrain"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/stretchr/testify/require"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // TestBootstrapPrevious installs the previous minor on fresh ISO-booted nodes.
@@ -85,6 +90,59 @@ func TestUpgradeIdempotent(t *testing.T) {
 
 	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
 	assertState(t, env, State{Running, env.CurrentVersion}, "upgrade changed the version")
+}
+
+// TestUpgradeResumed runs an upgrade again after a failed one left an upgraded
+// node cordoned: it must repeat the checks of that node and only then uncordon it.
+func TestUpgradeResumed(t *testing.T) {
+	env := newEnv(t)
+	env.Ensure(t, State{Running, env.CurrentVersion})
+
+	const host = "controlplane-2"
+
+	rt := env.Runtime(t, env.CurrentVersion)
+	setKubeconfig(t, rt)
+
+	nodeName, err := talosnodedrain.GetKubernetesNodeName(t.Context(), nodeClient(t, rt, host))
+	require.NoError(t, err)
+
+	clientset, err := kubeClient(t.Context(), rt)
+	require.NoError(t, err)
+	require.NoError(t, nodedrain.Cordon(t.Context(), clientset, nodeName, constants.AnnotationClientCordonedKey))
+
+	unschedulable := func() bool {
+		node, err := clientset.CoreV1().Nodes().Get(t.Context(), nodeName, metav1.GetOptions{})
+		require.NoError(t, err)
+
+		return node.Spec.Unschedulable
+	}
+
+	// Talos reports the cordon with a delay
+	require.Eventually(t, func() bool {
+		err := upgrade.Execute(t.Context(), rt, upgrade.Options{DryRun: true, Drain: true})
+
+		return errors.Is(err, topf.ErrDryRunChangesDetected)
+	}, 30*time.Second, time.Second, "dry-run must detect the cordoned node")
+
+	failing := filepath.Join(t.TempDir(), "fail.sh")
+	require.NoError(t, os.WriteFile(failing, []byte("#!/bin/sh\nexit 1\n"), 0o700))
+
+	calls := setHealthcheckProvider(t, env, healthcheckPath)
+
+	env.base["stabilizationProvider"] = failing
+	require.ErrorContains(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "stabilization check after changing node "+host)
+	require.True(t, unschedulable(), "uncordoned despite the failed check")
+
+	stabilizationProvider, err := filepath.Abs(stabilizationPath)
+	require.NoError(t, err)
+	env.base["stabilizationProvider"] = stabilizationProvider
+
+	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
+	require.Equal(t, []string{
+		"stabilization topf-e2e controlplane-2 cordoned=1",
+		"healthcheck topf-e2e controlplane-2",
+	}, calls(), "provider calls")
+	require.False(t, unschedulable(), "still cordoned")
 }
 
 // TestDryRunClean asserts a dry-run after an apply reports no changes.
