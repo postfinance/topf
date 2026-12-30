@@ -95,8 +95,13 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return errors.New("--max-parallel > 1 requires --confirm=false: interactive prompts cannot be answered during concurrent upgrades")
 	}
 
-	if err := preChecks(logger, nodes, opts); err != nil {
-		return err
+	healthy := topf.HealthyNodes(logger, nodes, opts.AllowNotReady, runtime.MachineStageRunning, runtime.MachineStageBooting)
+	if len(healthy) != len(nodes) {
+		if slices.ContainsFunc(nodes, func(node *topf.Node) bool { return node.MachineStatus.Stage == runtime.MachineStageMaintenance }) {
+			logger.Error("nodes in maintenance mode need their configuration first (topf apply)")
+		}
+
+		return errors.New("aborting due to errors with some nodes")
 	}
 
 	worklist, err := plan(ctx, logger, nodes, opts)
@@ -146,49 +151,6 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 // hasStageMetadata reports whether staged nodes get labels, annotations or taints.
 func (o Options) hasStageMetadata() bool {
 	return len(o.StageLabels) > 0 || len(o.StageAnnotations) > 0 || len(o.StageTaints) > 0
-}
-
-// preChecks verifies that every node is reachable, in a processable stage
-// (maintenance is not processable for upgrades), and ready, reporting all
-// problems at once. The readiness check is skipped when opts.AllowNotReady.
-func preChecks(logger *slog.Logger, nodes []*topf.Node, opts Options) error {
-	abort := false
-
-	for _, node := range nodes {
-		logger := logger.With(node.Attrs())
-
-		if node.Error != nil {
-			logger.Error("node pre-checks", "error", node.Error)
-
-			abort = true
-
-			continue
-		}
-
-		if !opts.AllowNotReady && !node.MachineStatus.Status.Ready {
-			logger.Error("node not ready", "unmet conditions", node.MachineStatus.Status.UnmetConditions)
-
-			abort = true
-		}
-
-		st := node.MachineStatus.Stage
-		switch {
-		case st == runtime.MachineStageMaintenance:
-			logger.Error("node is in maintenance mode; apply its configuration first (topf apply), then upgrade")
-
-			abort = true
-		case !slices.Contains([]runtime.MachineStage{runtime.MachineStageRunning, runtime.MachineStageBooting}, st):
-			logger.Error("node in unprocessable stage", "stage", st.String())
-
-			abort = true
-		}
-	}
-
-	if abort {
-		return errors.New("aborting due to errors with some nodes")
-	}
-
-	return nil
 }
 
 // plan returns the nodes that require an upgrade, and those that a previous

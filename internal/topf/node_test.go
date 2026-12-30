@@ -5,6 +5,7 @@ package topf
 
 import (
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/postfinance/topf/pkg/config"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/siderolabs/talos/pkg/machinery/version"
+	"github.com/stretchr/testify/require"
 	"go.yaml.in/yaml/v4"
 )
 
@@ -102,4 +104,35 @@ func TestNodeMarshalYAML(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, got)
 		}
 	}
+}
+
+func TestHealthyNodes(t *testing.T) {
+	node := func(host string, stage runtime.MachineStage, ready bool, err error) *Node {
+		return &Node{
+			Node:          &config.Node{Host: host},
+			MachineStatus: runtime.MachineStatusSpec{Stage: stage, Status: runtime.MachineStatusStatus{Ready: ready}},
+			Error:         err,
+		}
+	}
+
+	nodes := []*Node{
+		node("healthy", runtime.MachineStageRunning, true, nil),
+		node("not-ready", runtime.MachineStageRunning, false, nil),
+		node("maintenance", runtime.MachineStageMaintenance, true, nil),
+		node("unreachable", runtime.MachineStageRunning, true, errors.New("timeout")),
+	}
+
+	hosts := func(nodes []*Node) (hosts []string) {
+		for _, n := range nodes {
+			hosts = append(hosts, n.Node.Host)
+		}
+
+		return hosts
+	}
+
+	logger := slog.New(slog.DiscardHandler)
+
+	require.Equal(t, []string{"healthy"}, hosts(HealthyNodes(logger, nodes, false, runtime.MachineStageRunning)))
+	require.Equal(t, []string{"healthy", "not-ready"}, hosts(HealthyNodes(logger, nodes, true, runtime.MachineStageRunning)))
+	require.Equal(t, []string{"healthy", "maintenance"}, hosts(HealthyNodes(logger, nodes, false, runtime.MachineStageRunning, runtime.MachineStageMaintenance)))
 }

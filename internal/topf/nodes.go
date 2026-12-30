@@ -7,6 +7,8 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 
@@ -223,6 +225,39 @@ func (t *topf) FilteredNodes(ctx context.Context) ([]*Node, error) {
 	wg.Wait()
 
 	return nodes, nil
+}
+
+// HealthyNodes returns the nodes without an error that are ready and in one of
+// the given stages. It logs what is wrong with the other nodes.
+func HealthyNodes(logger *slog.Logger, nodes []*Node, allowNotReady bool, stages ...runtime.MachineStage) []*Node {
+	var healthy []*Node
+
+	for _, node := range nodes {
+		logger := logger.With(node.Attrs())
+
+		if node.Error != nil {
+			logger.Error("node failed the pre-flight checks", "error", node.Error)
+			continue
+		}
+
+		status := node.MachineStatus.Status
+
+		readyOK := status.Ready || allowNotReady
+		if !readyOK {
+			logger.Error("node not ready", "unmet conditions", status.UnmetConditions)
+		}
+
+		stageOK := slices.Contains(stages, node.MachineStatus.Stage)
+		if !stageOK {
+			logger.Error("node in unprocessable stage", "stage", node.MachineStatus.Stage.String())
+		}
+
+		if readyOK && stageOK {
+			healthy = append(healthy, node)
+		}
+	}
+
+	return healthy
 }
 
 // templateContext returns the template data for node from its current state.

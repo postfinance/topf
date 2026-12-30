@@ -61,10 +61,24 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 		return errors.New("--max-parallel > 1 requires --confirm=false: interactive prompts cannot be answered during concurrent applies")
 	}
 
-	// Pre-flight checks
-	filteredNodes, err := runPreflightChecks(logger, nodes, &opts)
-	if err != nil {
-		return err
+	healthy := topf.HealthyNodes(logger, nodes, opts.AllowNotReady, runtime.MachineStageRunning, runtime.MachineStageMaintenance, runtime.MachineStageBooting)
+	if len(healthy) == 0 {
+		return errors.New("no healthy nodes available to process")
+	}
+
+	if len(healthy) != len(nodes) {
+		if !opts.SkipProblematicNodes {
+			return errors.New("aborting due to errors with some nodes")
+		}
+
+		logger.Warn("pre-flight checks failed for some nodes. continuing with healthy nodes only", "healthy_nodes", len(healthy), "total_nodes", len(nodes))
+	}
+
+	if allInMaintenance(healthy) {
+		logger.Info("all nodes are in maintenance stage. ignoring the post-apply checks")
+
+		opts.SkipStabilization = true
+		opts.SkipHealthcheckProvider = true
 	}
 
 	if !opts.DryRun {
@@ -75,69 +89,22 @@ func Execute(ctx context.Context, t topf.Topf, opts Options) error {
 	}
 
 	// Apply configs
-	if err := applyConfigs(ctx, logger, filteredNodes, opts); err != nil {
+	if err := applyConfigs(ctx, logger, healthy, opts); err != nil {
 		return err
 	}
 
 	// Bootstrap if requested (skip in dry-run mode)
 	if opts.AutoBootstrap && !opts.DryRun {
-		return bootstrap(ctx, logger, filteredNodes)
+		return bootstrap(ctx, logger, healthy)
 	}
 
 	return nil
 }
 
-// runPreflightChecks filters nodes based on pre-flight checks and returns healthy nodes
-func runPreflightChecks(logger *slog.Logger, nodes []*topf.Node, opts *Options) ([]*topf.Node, error) {
-	maintenanceNodesCnt := 0
-
-	filteredNodes := slices.DeleteFunc(nodes, func(node *topf.Node) bool {
-		logger := logger.With(node.Attrs())
-
-		if node.Error != nil {
-			logger.Error("node pre-checks", "error", node.Error)
-			return true
-		}
-
-		// when AllowNotReady is true, we skip the readiness check
-		if !opts.AllowNotReady && !node.MachineStatus.Status.Ready {
-			logger.Error("node not ready", "unmet conditions", node.MachineStatus.Status.UnmetConditions)
-			return true
-		}
-
-		st := node.MachineStatus.Stage
-		if !slices.Contains([]runtime.MachineStage{runtime.MachineStageRunning, runtime.MachineStageMaintenance, runtime.MachineStageBooting}, st) {
-			logger.Error("node in unprocessable stage", "stage", st.String())
-			return true
-		}
-
-		if st == runtime.MachineStageMaintenance {
-			maintenanceNodesCnt++
-		}
-
-		return false
+func allInMaintenance(nodes []*topf.Node) bool {
+	return !slices.ContainsFunc(nodes, func(node *topf.Node) bool {
+		return node.MachineStatus.Stage != runtime.MachineStageMaintenance
 	})
-
-	if len(filteredNodes) == 0 {
-		return nil, errors.New("no healthy nodes available to process")
-	}
-
-	if len(filteredNodes) != len(nodes) {
-		if opts.SkipProblematicNodes {
-			logger.Warn("pre-flight checks failed for some nodes. continuing with healthy nodes only", "healthy_nodes", len(filteredNodes), "total_nodes", len(nodes))
-		} else {
-			return nil, errors.New("aborting due to errors with some nodes")
-		}
-	}
-
-	if maintenanceNodesCnt == len(filteredNodes) {
-		logger.Info("all nodes are in maintenance stage. ignoring the post-apply checks")
-
-		opts.SkipStabilization = true
-		opts.SkipHealthcheckProvider = true
-	}
-
-	return filteredNodes, nil
 }
 
 // applyConfigs applies configuration to all filtered nodes. In dry-run mode all
