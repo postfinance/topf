@@ -12,30 +12,19 @@ import (
 	"log/slog"
 	"regexp"
 	"slices"
-	"sync"
 	"time"
 
-	"github.com/cosi-project/runtime/pkg/safe"
-	"github.com/cosi-project/runtime/pkg/state"
 	"github.com/postfinance/topf/internal/interactive"
 	"github.com/postfinance/topf/internal/nodepool"
 	"github.com/postfinance/topf/internal/progress"
 	"github.com/postfinance/topf/internal/topf"
-	"github.com/siderolabs/go-kubernetes/kubernetes/nodedrain"
-	taloskubeclient "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/kubeclient"
 	talosnodedrain "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/nodedrain"
 	"github.com/siderolabs/talos/pkg/machinery/api/common"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/client"
-	"github.com/siderolabs/talos/pkg/machinery/constants"
-	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/siderolabs/talos/pkg/reporter"
 	corev1 "k8s.io/api/core/v1"
-	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/client-go/kubernetes"
-	"k8s.io/client-go/util/retry"
-	"k8s.io/kubectl/pkg/drain"
 )
 
 // Options contains the options for the upgrade execution
@@ -335,211 +324,6 @@ func finishUpgrade(ctx context.Context, t topf.Topf, node *topf.Node, opts Optio
 	}
 
 	return node.Healthcheck(p)
-}
-
-func newK8sClientset(ctx context.Context, t topf.Topf, p progress.Progress) (kubernetes.Interface, error) {
-	cpClient, err := t.ControlPlaneClient(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating control-plane client: %w", err)
-	}
-
-	clientset, err := taloskubeclient.FromTalosClient(ctx, cpClient)
-
-	if cerr := cpClient.Close(); cerr != nil {
-		p.Debug("closing control-plane client", "error", cerr)
-	}
-
-	if err != nil {
-		return nil, fmt.Errorf("creating kubernetes client: %w", err)
-	}
-
-	return clientset, nil
-}
-
-// hasKubelet reports whether the node runs a kubelet. Talos creates the
-// KubeletConfig resource only if Kubernetes is configured on the node.
-func hasKubelet(ctx context.Context, st state.State) (bool, error) {
-	_, err := safe.StateGetByID[*k8s.KubeletConfig](ctx, st, k8s.KubeletID)
-	if state.IsNotFoundError(err) {
-		return false, nil
-	}
-
-	if err != nil {
-		return false, fmt.Errorf("getting kubelet config: %w", err)
-	}
-
-	return true, nil
-}
-
-func drainNode(ctx context.Context, t topf.Topf, opts Options, k8sNodeName string, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t, p)
-	if err != nil {
-		return fmt.Errorf("creating kubernetes client for drain: %w", err)
-	}
-
-	p.Running("draining kubernetes node")
-
-	drainCtx, cancel := context.WithTimeout(ctx, opts.DrainTimeout)
-	defer cancel()
-
-	if err := cordonNode(drainCtx, clientset, k8sNodeName, p); err != nil {
-		return err
-	}
-
-	gracefulErr := drainPods(drainCtx, clientset, k8sNodeName, opts.DrainTimeout, false, p)
-	if gracefulErr == nil {
-		p.Done("kubernetes node drained")
-
-		return nil
-	}
-
-	if !opts.DeleteIfEvictionFails {
-		return fmt.Errorf("draining node: %w", gracefulErr)
-	}
-
-	p.Warn("graceful drain failed, retrying with forced pod deletion", "k8s_node", k8sNodeName, "error", gracefulErr)
-
-	forcedErr := drainPods(ctx, clientset, k8sNodeName, opts.DrainTimeout, true, p)
-	if forcedErr != nil {
-		return fmt.Errorf("draining node: %w", errors.Join(gracefulErr, forcedErr))
-	}
-
-	p.Done("kubernetes node drained (forced)")
-
-	return nil
-}
-
-func uncordonNode(ctx context.Context, t topf.Topf, k8sNodeName string, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t, p)
-	if err != nil {
-		return fmt.Errorf("creating kubernetes client for uncordon: %w", err)
-	}
-
-	report := func(u reporter.Update) {
-		p.Running("uncordon: " + u.Message)
-	}
-
-	if err := talosnodedrain.Uncordon(ctx, clientset, k8sNodeName, report); err != nil {
-		p.Fail("uncordoning node failed")
-
-		return fmt.Errorf("uncordoning node: %w", err)
-	}
-
-	p.Done("kubernetes node uncordoned")
-
-	return nil
-}
-
-// cordonNode sets the annotation that talosnodedrain.Uncordon requires, so that
-// a node cordoned by someone else stays cordoned.
-func cordonNode(ctx context.Context, clientset kubernetes.Interface, nodeName string, p progress.Progress) error {
-	p.Running("cordoning kubernetes node")
-
-	if err := nodedrain.Cordon(ctx, clientset, nodeName, constants.AnnotationClientCordonedKey); err != nil {
-		return fmt.Errorf("cordoning node %q: %w", nodeName, err)
-	}
-
-	p.Running("kubernetes node cordoned")
-
-	return nil
-}
-
-func drainPods(ctx context.Context, clientset kubernetes.Interface, nodeName string, timeout time.Duration, deleteIfEvictionFails bool, p progress.Progress) error {
-	drainCtx, cancel := context.WithTimeout(ctx, timeout)
-	defer cancel()
-
-	action := "evicting"
-	if deleteIfEvictionFails {
-		action = "deleting"
-	}
-
-	var announced sync.Map
-
-	drainer := &drain.Helper{
-		Ctx:                  drainCtx,
-		Client:               clientset,
-		Force:                true,
-		GracePeriodSeconds:   -1,
-		IgnoreAllDaemonSets:  true,
-		DeleteEmptyDirData:   true,
-		DisableEviction:      deleteIfEvictionFails,
-		EvictErrorRetryDelay: 5 * time.Second,
-		Timeout:              timeout,
-		Out:                  io.Discard,
-		ErrOut:               io.Discard,
-		OnPodDeletionOrEvictionStarted: func(pod *corev1.Pod, usingEviction bool) {
-			key := pod.Namespace + "/" + pod.Name
-			if _, dup := announced.LoadOrStore(key, struct{}{}); dup {
-				return
-			}
-
-			verb := "deleting"
-			if usingEviction {
-				verb = "evicting"
-			}
-
-			p.Running(fmt.Sprintf("%s pod %s/%s", verb, pod.Namespace, pod.Name))
-		},
-		OnPodDeletionOrEvictionFinished: func(pod *corev1.Pod, _ bool, err error) {
-			announced.Delete(pod.Namespace + "/" + pod.Name)
-
-			if err != nil {
-				p.Warn("drain", "k8s_node", nodeName, "message", fmt.Sprintf("failed to %s pod %s/%s: %v", action, pod.Namespace, pod.Name, err))
-
-				return
-			}
-
-			p.Running(fmt.Sprintf("%s pod %s/%s", action, pod.Namespace, pod.Name))
-		},
-	}
-
-	if err := drain.RunNodeDrain(drainer, nodeName); err != nil {
-		return fmt.Errorf("draining node %q: %w", nodeName, err)
-	}
-
-	return nil
-}
-
-// markNode adds the labels, annotations and taints of opts to the node.
-func markNode(ctx context.Context, t topf.Topf, nodeName string, opts Options, p progress.Progress) error {
-	clientset, err := newK8sClientset(ctx, t, p)
-	if err != nil {
-		return fmt.Errorf("creating kubernetes client for staging: %w", err)
-	}
-
-	p.Running("marking node")
-
-	// not a patch, as that would replace all taints of the node
-	return retry.RetryOnConflict(retry.DefaultBackoff, func() error {
-		node, err := clientset.CoreV1().Nodes().Get(ctx, nodeName, metav1.GetOptions{})
-		if err != nil {
-			return fmt.Errorf("getting node %q: %w", nodeName, err)
-		}
-
-		addMarks(node, opts)
-
-		if _, err := clientset.CoreV1().Nodes().Update(ctx, node, metav1.UpdateOptions{}); err != nil {
-			return fmt.Errorf("updating node %q: %w", nodeName, err)
-		}
-
-		return nil
-	})
-}
-
-func addMarks(node *corev1.Node, opts Options) {
-	for k, v := range opts.StageLabels {
-		metav1.SetMetaDataLabel(&node.ObjectMeta, k, v)
-	}
-
-	for k, v := range opts.StageAnnotations {
-		metav1.SetMetaDataAnnotation(&node.ObjectMeta, k, v)
-	}
-
-	for _, taint := range opts.StageTaints {
-		// a node can have only one taint per key and effect
-		node.Spec.Taints = slices.DeleteFunc(node.Spec.Taints, func(t corev1.Taint) bool { return t.MatchTaint(&taint) })
-		node.Spec.Taints = append(node.Spec.Taints, taint)
-	}
 }
 
 func systemContainerdInstance() *common.ContainerdInstance {
