@@ -235,8 +235,6 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 		}
 	}
 
-	installerImage := node.InstallerImageRef()
-
 	nodeClient, err := node.Client(ctx)
 	if err != nil {
 		return err
@@ -269,13 +267,14 @@ func upgradeNode(ctx context.Context, t topf.Topf, node *topf.Node, opts Options
 
 	p.Running("beginning to pull the installer image")
 
-	if err := pullInstallerImage(ctx, nodeClient, containerdInstance, installerImage, p); err != nil {
+	pulledImage, err := pullInstallerImage(ctx, nodeClient, containerdInstance, node.InstallerImageRef(), p)
+	if err != nil {
 		p.Fail("pulling installer image failed")
 
 		return fmt.Errorf("pulling installer image: %w", err)
 	}
 
-	if err := runUpgrade(ctx, nodeClient, containerdInstance, installerImage, p); err != nil {
+	if err := runUpgrade(ctx, nodeClient, containerdInstance, pulledImage, p); err != nil {
 		p.Fail("upgrade failed")
 
 		return fmt.Errorf("upgrade: %w", err)
@@ -549,23 +548,25 @@ func systemContainerdInstance() *common.ContainerdInstance {
 	}
 }
 
-func pullInstallerImage(ctx context.Context, c *client.Client, containerdInstance *common.ContainerdInstance, imageRef string, p progress.Progress) error {
+// pullInstallerImage returns the name under which the node stores the image,
+// e.g. repo@digest for repo:tag@digest.
+func pullInstallerImage(ctx context.Context, c *client.Client, containerdInstance *common.ContainerdInstance, imageRef string, p progress.Progress) (string, error) {
 	stream, err := c.ImageService().Pull(ctx, &machine.ImageServicePullRequest{
 		Containerd: containerdInstance,
 		ImageRef:   imageRef,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	for {
 		resp, err := stream.Recv()
 		if errors.Is(err, io.EOF) {
-			return errors.New("image pull stream ended without confirmation")
+			return "", errors.New("image pull stream ended without confirmation")
 		}
 
 		if err != nil {
-			return err
+			return "", err
 		}
 
 		switch payload := resp.GetResponse().(type) {
@@ -579,7 +580,7 @@ func pullInstallerImage(ctx context.Context, c *client.Client, containerdInstanc
 		case *machine.ImageServicePullResponse_Name:
 			p.Done("pulled installer image " + payload.Name)
 
-			return nil
+			return payload.Name, nil
 		}
 	}
 }
