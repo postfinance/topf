@@ -3,10 +3,8 @@
 
 package providers
 
-// StabilizationProvider is an interface for checking that a node is stable after it was changed
-//
-//nolint:iface // independent changes from HealthCheckProvider possible.
+// StabilizationProvider is an interface for waiting until a node is stable after it was changed
 type StabilizationProvider interface {
-	// Check returns nil if it is safe to uncordon the node
-	Check(clusterName, nodeName string) error
+	// Stabilize blocks until the given node is stable, or returns an error
+	Stabilize(clusterName, nodeName string) error
 }

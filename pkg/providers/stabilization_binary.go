@@ -20,8 +20,8 @@ type binaryStabilization struct {
 	binaryPath string
 }
 
-// Check blocks until the binary exits: retries and timeouts are up to the binary.
-func (h *binaryStabilization) Check(clusterName, nodeName string) error {
+// Stabilize blocks until the binary exits: retries and timeouts are up to the binary.
+func (h *binaryStabilization) Stabilize(clusterName, nodeName string) error {
 	//nolint:gosec // launching arbitrary binary is part of the design
 	cmd := exec.Command(h.binaryPath, "stabilization", clusterName, nodeName)
 	cmd.Stderr = os.Stderr

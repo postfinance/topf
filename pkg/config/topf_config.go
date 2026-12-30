@@ -47,7 +47,7 @@ type TopfConfig struct {
 	HealthcheckProvider string `yaml:"healthcheckProvider,omitempty"`
 
 	// StabilizationProvider can be optionally set to the path of a binary which is run
-	// after each changed node but before uncordoning. The node is only uncordoned if it exits with 0.
+	// after each changed node, once it is ready. The node counts as stable if it exits with 0.
 	StabilizationProvider string `yaml:"stabilizationProvider,omitempty"`
 
 	// PatchesDir is the directory containing patches and node-specific configurations.

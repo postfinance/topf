@@ -204,16 +204,16 @@ Many alerts only fire after some minutes, set with `for` in the rule. To catch t
 
 ## Stabilization Provider
 
-Checks the readiness of the node as an extension to the stabilization checks before the node gets uncordoned. This can be used to check for the readiness of various DaemonSet Pods etc.
+Extends the built-in stabilization of `topf apply` and `topf upgrade` with your own checks of the changed node, e.g. that the Pods of a DaemonSet are ready on it.
 
 ```bash
 <binary> stabilization <clusterName> <nodeName>
 ```
 
 - `<nodeName>` is the `host` of the node that was just changed
-- Exit code `0` continues and the node will be uncordoned
+- Exit code `0` continues. Any other exit code stops, and a node that was drained stays cordoned. Retries and timeouts are up to the binary
 
-It runs once the node is stable and before the node gets uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-stabilization`, or when applying to a new cluster (all nodes in maintenance mode).
+It runs after the built-in stabilization and, for `topf upgrade`, before the node is uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-stabilization`, or when applying to a new cluster (all nodes in maintenance mode).
 
 ```yaml
 # topf.yaml
