@@ -317,7 +317,9 @@ func upgradeNode(ctx context.Context, t topf.Topf, clientset kubernetes.Interfac
 // finishUpgrade waits until the rebooted node is stable, uncordons it if
 // opts.Drain, and checks the health of the cluster.
 func finishUpgrade(ctx context.Context, clientset kubernetes.Interface, node *topf.Node, opts Options, k8sNodeName string, p progress.Progress) error {
-	if err := waitUntilStable(ctx, node, opts, p); err != nil {
+	if opts.SkipStabilization {
+		p.Warn("not waiting for the node to stabilize")
+	} else if err := node.WaitUntilStable(ctx, p, opts.StabilizationDuration); err != nil {
 		return err
 	}
 
@@ -466,24 +468,4 @@ func needsUpgrade(runningSchematic, runningVersion, installerImage string) (bool
 	}
 
 	return runningVersion != version || (schematic != "" && runningSchematic != schematic), nil
-}
-
-// waitUntilStable waits until the node is stable after its reboot, unless
-// opts.SkipStabilization.
-func waitUntilStable(ctx context.Context, node *topf.Node, opts Options, p progress.Progress) error {
-	if opts.SkipStabilization {
-		p.Warn("not waiting for the node to stabilize")
-
-		return nil
-	}
-
-	if err := node.WaitUntilStable(ctx, p, opts.StabilizationDuration); err != nil {
-		p.Fail("node didn't stabilize")
-
-		return fmt.Errorf("node didn't stabilize: %w", err)
-	}
-
-	p.Done("node stable")
-
-	return nil
 }

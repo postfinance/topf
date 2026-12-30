@@ -122,8 +122,12 @@ func (n *Node) WaitUntilStable(ctx context.Context, p progress.Progress, stabili
 	}
 
 	if err := retry.Constant(time.Minute*15, retry.WithErrorLogging(n.t.Logger().Enabled(ctx, slog.LevelDebug))).RetryWithContext(ctx, waitForMachineReady); err != nil {
-		return err
+		p.Fail("node didn't stabilize")
+
+		return fmt.Errorf("node %s didn't stabilize: %w", n.Node.Host, err)
 	}
+
+	p.Done("node stable")
 
 	return n.runProvider("stabilization", n.t.Config().StabilizationProvider, p)
 }

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/postfinance/topf/internal/progress"
@@ -111,6 +112,8 @@ func uncordonNode(ctx context.Context, clientset kubernetes.Interface, k8sNodeNa
 }
 
 func drainPods(ctx context.Context, clientset kubernetes.Interface, k8sNodeName string, timeout time.Duration, disableEviction bool, p progress.Progress) error {
+	var mu sync.Mutex
+
 	drainer := &drain.Helper{
 		Ctx:                  ctx,
 		Client:               clientset,
@@ -123,7 +126,11 @@ func drainPods(ctx context.Context, clientset kubernetes.Interface, k8sNodeName 
 		Timeout:              timeout,
 		Out:                  io.Discard,
 		ErrOut:               io.Discard,
+		// called concurrently, once per pod
 		OnPodDeletionOrEvictionStarted: func(pod *corev1.Pod, _ bool) {
+			mu.Lock()
+			defer mu.Unlock()
+
 			p.Running(fmt.Sprintf("removing pod %s/%s", pod.Namespace, pod.Name))
 		},
 	}

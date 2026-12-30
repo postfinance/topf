@@ -185,8 +185,8 @@ func applyNode(ctx context.Context, node *topf.Node, opts Options, logger *slog.
 	p := progress.New(logger, nil, node.Node.Host)
 
 	if !opts.SkipStabilization {
-		if err = node.WaitUntilStable(ctx, p, opts.StabilizationDuration); err != nil {
-			return fmt.Errorf("node didn't stabilize: %w", err)
+		if err := node.WaitUntilStable(ctx, p, opts.StabilizationDuration); err != nil {
+			return err
 		}
 	}
 
