@@ -217,16 +217,16 @@ It runs after the built-in stabilization and, for `topf upgrade`, before the nod
 
 ```yaml
 # topf.yaml
-stabilizationProvider: ./longhorn-csi.sh
+stabilizationProvider: ./daemonsets.sh
 ```
 
-### Example: Longhorn CSI plugin
+### Example: DaemonSet pods
 
-Waits up to 5 minutes until the Longhorn CSI plugin on the node is ready, so that pods with volumes can start there. Requires `kubectl`, and a `host` that matches the Kubernetes node name.
+Waits up to 5 minutes until all DaemonSet pods on the node are ready, e.g. the CNI and CSI plugins that other pods need to start there. Requires `kubectl` and `jq`, and a `host` that matches the Kubernetes node name.
 
 ```bash
 #!/usr/bin/env bash
-# called as: longhorn-csi.sh stabilization <clusterName> <nodeName>
+# called as: daemonsets.sh stabilization <clusterName> <nodeName>
 set -euo pipefail
 
 KUBECONFIG=$(mktemp)
@@ -235,6 +235,27 @@ trap 'rm -f "$KUBECONFIG"' EXIT
 # uses topf.yaml in the current folder, pass --topfconfig if it is elsewhere
 topf kubeconfig > "$KUBECONFIG"
 
-kubectl wait pod -n longhorn-system -l app=longhorn-csi-plugin \
-  --field-selector "spec.nodeName=$3" --for=condition=Ready --timeout=5m
+not_ready() {
+  # ensure the node exists: its Kubernetes name can differ from the host in
+  # topf.yaml, and the query below finds no pods for an unknown node
+  kubectl get node "$1" --request-timeout=10s > /dev/null || return
+
+  kubectl get pods -A --field-selector "spec.nodeName=$1" -o json --request-timeout=10s | jq -r '
+    .items[]
+    | select(any(.metadata.ownerReferences[]?; .kind == "DaemonSet"))
+    | select(any(.status.conditions[]?; .type == "Ready" and .status == "True") | not)
+    | "\(.metadata.namespace)/\(.metadata.name)"'
+}
+
+# errors when querying Kubernetes count as not ready
+deadline=$((SECONDS + ${TIMEOUT:-300}))
+until pods=$(not_ready "$3") && [[ -z $pods ]]; do
+  if ((SECONDS >= deadline)); then
+    echo "DaemonSet pods still not ready: ${pods:-unknown, see the errors above}" >&2
+    exit 1
+  fi
+  sleep "${INTERVAL:-5}"
+done
 ```
+
+A single broken DaemonSet pod stops the upgrade. To only wait for the important ones, replace `-A` with `-n <namespace>`, or add a label selector with `-l`.
