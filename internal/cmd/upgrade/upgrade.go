@@ -456,16 +456,17 @@ func drainPods(ctx context.Context, clientset kubernetes.Interface, nodeName str
 	var announced sync.Map
 
 	drainer := &drain.Helper{
-		Ctx:                 drainCtx,
-		Client:              clientset,
-		Force:               true,
-		GracePeriodSeconds:  -1,
-		IgnoreAllDaemonSets: true,
-		DeleteEmptyDirData:  true,
-		DisableEviction:     deleteIfEvictionFails,
-		Timeout:             timeout,
-		Out:                 io.Discard,
-		ErrOut:              io.Discard,
+		Ctx:                  drainCtx,
+		Client:               clientset,
+		Force:                true,
+		GracePeriodSeconds:   -1,
+		IgnoreAllDaemonSets:  true,
+		DeleteEmptyDirData:   true,
+		DisableEviction:      deleteIfEvictionFails,
+		EvictErrorRetryDelay: 5 * time.Second,
+		Timeout:              timeout,
+		Out:                  io.Discard,
+		ErrOut:               io.Discard,
 		OnPodDeletionOrEvictionStarted: func(pod *corev1.Pod, usingEviction bool) {
 			key := pod.Namespace + "/" + pod.Name
 			if _, dup := announced.LoadOrStore(key, struct{}{}); dup {
