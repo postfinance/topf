@@ -206,6 +206,16 @@ Many alerts only fire after some minutes, set with `for` in the rule. To catch t
 
 Extends the built-in stabilization of `topf apply` and `topf upgrade` with your own checks of the changed node, e.g. that the Pods of a DaemonSet are ready on it.
 
+```mermaid
+flowchart LR
+    change["topf apply<br/>topf upgrade"] --> stabilize["Built-in<br/>stabilization"]
+    stabilize --> provider[["Stabilization<br/>provider"]]
+    provider --> uncordon["Uncordon<br/>(upgrade only)"]
+    uncordon --> healthcheck[["Healthcheck<br/>provider"]]
+```
+
+The stabilization provider decides if the changed node is stable, the [healthcheck provider](#healthcheck-provider) if it's safe to continue with the next node.
+
 ```bash
 <binary> stabilization <clusterName> <nodeName>
 ```
