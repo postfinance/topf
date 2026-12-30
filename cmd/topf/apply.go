@@ -51,7 +51,7 @@ func newApplyCmd() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "skip-stabilization",
-				Usage:       "don't wait for nodes to stabilize after applying",
+				Usage:       "don't wait for nodes to stabilize and don't run the stabilization provider after applying",
 				Sources:     cli.EnvVars("TOPF_SKIP_STABILIZATION"),
 				DefaultText: defaultTextFalse,
 			},

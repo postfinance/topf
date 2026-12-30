@@ -60,14 +60,14 @@ func TestParse(t *testing.T) {
 			"../provider":   "/provider",
 			"/abs/provider": "/abs/provider",
 		} {
-			yaml := "secretsProvider: " + path + "\nnodesProvider: " + path + "\nhealthcheckProvider: " + path + "\n"
+			yaml := "secretsProvider: " + path + "\nnodesProvider: " + path + "\nhealthcheckProvider: " + path + "\nstabilizationProvider: " + path + "\n"
 
 			cfg, err := Parse([]byte(testConfig+yaml), "/base")
 			if err != nil {
 				t.Fatal(err)
 			}
 
-			for _, got := range []string{cfg.SecretsProvider, cfg.NodesProvider, cfg.HealthcheckProvider} {
+			for _, got := range []string{cfg.SecretsProvider, cfg.NodesProvider, cfg.HealthcheckProvider, cfg.StabilizationProvider} {
 				if got != want {
 					t.Errorf("provider %q = %q, want %q", path, got, want)
 				}

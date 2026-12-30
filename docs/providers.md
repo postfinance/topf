@@ -201,3 +201,71 @@ done
 ```
 
 Many alerts only fire after some minutes, set with `for` in the rule. To catch them, wait before the first check, e.g. with a `sleep` at the start of the script.
+
+## Stabilization Provider
+
+Extends the built-in stabilization of `topf apply` and `topf upgrade` with your own checks of the changed node, e.g. that the Pods of a DaemonSet are ready on it.
+
+```mermaid
+flowchart LR
+    change["topf apply<br/>topf upgrade"] --> stabilize["Built-in<br/>stabilization"]
+    stabilize --> provider[["Stabilization<br/>provider"]]
+    provider --> uncordon["Uncordon<br/>(upgrade only)"]
+    uncordon --> healthcheck[["Healthcheck<br/>provider"]]
+```
+
+The stabilization provider decides if the changed node is stable, the [healthcheck provider](#healthcheck-provider) if it's safe to continue with the next node.
+
+```bash
+<binary> stabilization <clusterName> <nodeName>
+```
+
+- `<nodeName>` is the `host` of the node that was just changed
+- Exit code `0` continues. Any other exit code stops, and a node that was drained stays cordoned. Retries and timeouts are up to the binary
+
+It runs after the built-in stabilization and, for `topf upgrade`, before the node is uncordoned. It doesn't run for unchanged nodes, with `--dry-run`, `--stage` or `--skip-stabilization`, or when applying to a new cluster (all nodes in maintenance mode).
+
+```yaml
+# topf.yaml
+stabilizationProvider: ./daemonsets.sh
+```
+
+### Example: DaemonSet pods
+
+Waits up to 5 minutes until all DaemonSet pods on the node are ready, e.g. the CNI and CSI plugins that other pods need to start there. Requires `kubectl` and `jq`, and a `host` that matches the Kubernetes node name.
+
+```bash
+#!/usr/bin/env bash
+# called as: daemonsets.sh stabilization <clusterName> <nodeName>
+set -euo pipefail
+
+KUBECONFIG=$(mktemp)
+export KUBECONFIG
+trap 'rm -f "$KUBECONFIG"' EXIT
+# uses topf.yaml in the current folder, pass --topfconfig if it is elsewhere
+topf kubeconfig > "$KUBECONFIG"
+
+not_ready() {
+  # ensure the node exists: its Kubernetes name can differ from the host in
+  # topf.yaml, and the query below finds no pods for an unknown node
+  kubectl get node "$1" --request-timeout=10s > /dev/null || return
+
+  kubectl get pods -A --field-selector "spec.nodeName=$1" -o json --request-timeout=10s | jq -r '
+    .items[]
+    | select(any(.metadata.ownerReferences[]?; .kind == "DaemonSet"))
+    | select(any(.status.conditions[]?; .type == "Ready" and .status == "True") | not)
+    | "\(.metadata.namespace)/\(.metadata.name)"'
+}
+
+# errors when querying Kubernetes count as not ready
+deadline=$((SECONDS + ${TIMEOUT:-300}))
+until pods=$(not_ready "$3") && [[ -z $pods ]]; do
+  if ((SECONDS >= deadline)); then
+    echo "DaemonSet pods still not ready: ${pods:-unknown, see the errors above}" >&2
+    exit 1
+  fi
+  sleep "${INTERVAL:-5}"
+done
+```
+
+A single broken DaemonSet pod stops the upgrade. To only wait for the important ones, replace `-A` with `-n <namespace>`, or add a label selector with `-l`.
