@@ -1454,7 +1454,7 @@ Settings → Go → Build Tags; elsewhere <code>export GOFLAGS=-tags=integration
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>task<span class="w"> </span>e2e<span class="w"> </span>--<span class="w"> </span>-run<span class="w"> </span><span class="s1">'^TestUpgrade$'</span><span class="w">  </span><span class="c1"># single test</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>task<span class="w"> </span>e2e:destroy<span class="w">                  </span><span class="c1"># uses sudo</span>
 </code></pre></div>
-<p>For another cluster, boot three nodes from the ISO in <code>test/e2e/cluster.yaml</code>
+<p>For another cluster, boot four nodes from the ISO in <code>test/e2e/cluster.yaml</code>
 and put what differs from <code>test/e2e/topf.yaml</code> (IPs, <code>clusterEndpoint</code>,
 <code>platform</code>, …) in the gitignored <code>test/e2e/topf.local.yaml</code>. Top-level keys
 replace the base ones; nodes are merged by <code>host</code>.</p>
