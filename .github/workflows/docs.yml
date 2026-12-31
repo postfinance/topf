@@ -22,7 +22,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
 
-      - run: npm install -g markdownlint-cli@0.49.1 # bump manually
+      - run: npm install -g markdownlint-cli@0.50.1 # bump manually
 
       - name: Lint markdown
         run: markdownlint docs/

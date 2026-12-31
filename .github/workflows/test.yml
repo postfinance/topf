@@ -19,7 +19,7 @@ jobs:
           go-version: stable
       - name: Install sops
         env:
-          SOPS_VERSION: "3.12.2" # bump manually
+          SOPS_VERSION: "3.13.3" # bump manually
         run: |
           curl -fsSLo sops "https://github.com/getsops/sops/releases/download/v${SOPS_VERSION}/sops-v${SOPS_VERSION}.linux.amd64"
           chmod +x sops
@@ -27,14 +27,14 @@ jobs:
           sops --version
       - name: Install age
         env:
-          AGE_VERSION: "1.3.1" # bump manually
+          AGE_VERSION: "1.4.0" # bump manually
         run: |
           curl -fsSL "https://github.com/FiloSottile/age/releases/download/v${AGE_VERSION}/age-v${AGE_VERSION}-linux-amd64.tar.gz" | tar xz
           sudo mv age/age age/age-keygen /usr/local/bin/
           age --version
       - name: Install vals
         env:
-          VALS_VERSION: "0.51.1" # bump manually
+          VALS_VERSION: "0.54.0" # bump manually
         run: |
           curl -fsSL "https://github.com/helmfile/vals/releases/download/v${VALS_VERSION}/vals_${VALS_VERSION}_linux_amd64.tar.gz" | tar xz vals
           sudo mv vals /usr/local/bin/

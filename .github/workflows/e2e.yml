@@ -51,7 +51,7 @@ jobs:
 
       - name: Install vals
         env:
-          VALS_VERSION: "0.51.1" # bump manually
+          VALS_VERSION: "0.54.0" # bump manually
         run: |
           curl -fsSL "https://github.com/helmfile/vals/releases/download/v${VALS_VERSION}/vals_${VALS_VERSION}_linux_amd64.tar.gz" | tar xz vals
           sudo mv vals /usr/local/bin/
