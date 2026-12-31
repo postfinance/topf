@@ -69,9 +69,9 @@ Inline patches from `talconfig.yaml` become separate files.
 ```yaml
 patches:
   - |-
-    cluster:
-      discovery:
-        enabled: true
+    machine:
+      sysctls:
+        vm.max_map_count: "262144"
 controlPlane:
   patches:
     - |-
@@ -81,19 +81,20 @@ controlPlane:
 **After** (separate files):
 
 ```text
-all/01-cluster-config.yaml              # global patches
+all/01-sysctls.yaml                    # global patches
 control-plane/01-vip.yaml              # control-plane patches
 worker/10-kubelet.yaml                 # worker patches
 node/node-01/01-specific.yaml          # node-specific patches
 ```
 
-Each file is a standalone YAML document:
+Talos 1.14 and newer have a separate document for each topic instead of the `machine:` and `cluster:` sections. Convert your patches, e.g. with the [`talos-v114-migration` skill](skills.md), or [keep the old format](upgrading-talos.md#keep-the-old-config-format) for now:
 
 ```yaml
-# all/01-cluster-config.yaml
-cluster:
-  discovery:
-    enabled: true
+# all/01-sysctls.yaml
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  vm.max_map_count: "262144"
 ```
 
 ### Step 3: Replace JSON patches with strategic merge
@@ -111,10 +112,11 @@ talhelper often uses JSON patches (RFC 6902) for removing or adding fields. TOPF
 
 ```yaml
 # control-plane/04-remove-external-lb-exclusion.yaml
-machine:
-  nodeLabels:
-    node.kubernetes.io/exclude-from-external-load-balancers:
-      $patch: delete
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+labels:
+  node.kubernetes.io/exclude-from-external-load-balancers:
+    $patch: delete
 ```
 
 This is cleaner and avoids the need for JSON pointer escaping (`~1` for `/`).
@@ -142,10 +144,10 @@ data:
 
 ```yaml
 # control-plane/01-extra-SANs.yaml.tpl
-cluster:
-  apiServer:
-    certSANs:
-      - {{ .Data.additionalControlPlaneEndpoint }}
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+certExtraSANs:
+  - {{ .Data.additionalControlPlaneEndpoint }}
 ```
 
 No separate secrets file needed — sensitive values can live directly in `topf.yaml` under `data`, encrypted with SOPS, or be referenced via [vals](https://github.com/helmfile/vals) (see [Secret Resolution](secrets.md#secrets-in-your-configuration)).
