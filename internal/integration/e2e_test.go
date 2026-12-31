@@ -33,6 +33,7 @@ import (
 	"github.com/siderolabs/talos/pkg/machinery/constants"
 	"github.com/siderolabs/talos/pkg/machinery/resources/runtime"
 	"github.com/stretchr/testify/require"
+	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
@@ -61,13 +62,13 @@ func TestUpgrade(t *testing.T) {
 
 	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
 	require.Equal(t, []string{
-		"stabilization topf-e2e controlplane-1 cordoned=1",
+		"stabilization topf-e2e controlplane-1 cordoned=1 pending=4",
 		"healthcheck topf-e2e controlplane-1",
-		"stabilization topf-e2e controlplane-2 cordoned=1",
+		"stabilization topf-e2e controlplane-2 cordoned=1 pending=3",
 		"healthcheck topf-e2e controlplane-2",
-		"stabilization topf-e2e controlplane-3 cordoned=1",
+		"stabilization topf-e2e controlplane-3 cordoned=1 pending=2",
 		"healthcheck topf-e2e controlplane-3",
-		"stabilization topf-e2e worker-1 cordoned=1",
+		"stabilization topf-e2e worker-1 cordoned=1 pending=1",
 		"healthcheck topf-e2e worker-1",
 	}, calls(), "provider calls")
 	assertState(t, env, State{Running, env.CurrentVersion}, "not on the current version")
@@ -85,7 +86,7 @@ func TestUpgradeIdempotent(t *testing.T) {
 	env.Ensure(t, State{Running, env.CurrentVersion})
 
 	rt := env.Runtime(t, env.CurrentVersion)
-	err := upgrade.Execute(t.Context(), rt, upgrade.Options{DryRun: true})
+	err := upgrade.Execute(t.Context(), rt, upgrade.Options{DryRun: true, Drain: true})
 	require.NoError(t, err, "dry-run must plan no upgrade")
 
 	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
@@ -110,11 +111,11 @@ func TestUpgradeRerun(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, nodedrain.Cordon(t.Context(), clientset, nodeName, constants.AnnotationClientCordonedKey))
 
-	unschedulable := func() bool {
+	nodeSpec := func() corev1.NodeSpec {
 		node, err := clientset.CoreV1().Nodes().Get(t.Context(), nodeName, metav1.GetOptions{})
 		require.NoError(t, err)
 
-		return node.Spec.Unschedulable
+		return node.Spec
 	}
 
 	err = upgrade.Execute(t.Context(), rt, upgrade.Options{DryRun: true, Drain: true})
@@ -127,7 +128,8 @@ func TestUpgradeRerun(t *testing.T) {
 
 	env.base["stabilizationProvider"] = failing
 	require.ErrorContains(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "stabilization provider failed for node "+host)
-	require.True(t, unschedulable(), "uncordoned despite the failed check")
+	require.True(t, nodeSpec().Unschedulable, "uncordoned despite the failed check")
+	require.NotContains(t, fmt.Sprint(nodeSpec().Taints), "topf/upgrade-pending", "still tainted after the failed upgrade")
 
 	stabilizationProvider, err := filepath.Abs(stabilizationPath)
 	require.NoError(t, err)
@@ -135,10 +137,10 @@ func TestUpgradeRerun(t *testing.T) {
 
 	require.NoError(t, env.Upgrade(t.Context(), t, env.CurrentVersion), "upgrade failed")
 	require.Equal(t, []string{
-		"stabilization topf-e2e controlplane-2 cordoned=1",
+		"stabilization topf-e2e controlplane-2 cordoned=1 pending=1",
 		"healthcheck topf-e2e controlplane-2",
 	}, calls(), "provider calls")
-	require.False(t, unschedulable(), "still cordoned")
+	require.False(t, nodeSpec().Unschedulable, "still cordoned")
 }
 
 // TestDryRunClean asserts a dry-run after an apply reports no changes.

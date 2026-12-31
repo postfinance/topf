@@ -13,6 +13,7 @@ The nodes must run Talos 1.13 or newer. Upgrade older nodes to 1.13 with TOPF 0.
 | `--drain` | `true` | Cordon and drain the Kubernetes node before rebooting, and uncordon it afterwards |
 | `--drain-timeout` | `5m` | How long draining may take. If it isn't done in time, the upgrade stops: the node stays cordoned, with the new version installed but not booted, so uncordon or reboot it yourself |
 | `--delete-if-eviction-fails` | `false` | If draining fails, retry by deleting the pods instead of evicting them, which ignores PodDisruptionBudgets. This gets another `--drain-timeout`. Useful when a PodDisruptionBudget would block the upgrade forever, e.g. for a single-replica deployment |
+| `--taint-pending` | `false` | Let drained pods prefer nodes that are already upgraded, see [Fewer pod evictions](#fewer-pod-evictions). Requires `--drain` |
 | `--reboot-mode` | `default` | `default` reboots with kexec, `powercycle` does a full reboot. Useful when kexec causes problems on your hardware |
 | `--stabilization-duration` | `30s` | How long a node must stay ready after rebooting before it is considered stable |
 | `--skip-stabilization` | `false` | Don't wait for the node to stabilize after rebooting, and go on with the next node right away |
@@ -46,6 +47,15 @@ Steps 3 to 10 are repeated for each node. With `--max-parallel`, several worker 
 - Running the upgrade again continues with a node that already runs the new version but that TOPF hasn't uncordoned yet: it isn't rebooted again, only steps 7 to 10 are repeated
 - Other nodes that already run the new version are skipped without any checks, e.g. if only the healthcheck provider failed. Check the cluster yourself before you run the upgrade again
 - A node that you cordoned yourself stays cordoned. TOPF recognizes its own cordon by the annotation `talos.dev/client-cordoned`, which `kubectl uncordon` doesn't remove. If you uncordon a node yourself after a failed upgrade, also run `kubectl annotate node <node> talos.dev/client-cordoned-`
+
+## Fewer Pod Evictions
+
+A drained pod can end up on a node that is upgraded later, where it is evicted again. With `--taint-pending`, TOPF first taints all nodes to upgrade with `topf/upgrade-pending:PreferNoSchedule`, and removes the taint when it uncordons a node. The scheduler then prefers the upgraded nodes.
+
+- TOPF asks before it taints the nodes, unless `--confirm=false` is set. If you answer no, it upgrades them without the taint
+- Pods of the first node are usually still evicted twice, as there is no upgraded node yet. With `--max-parallel`, this applies to the first group of nodes
+- Pods are spread less evenly, as the taint has more weight for the scheduler. Replicas of the same app can end up on the same node, unless a required anti-affinity or a topology spread constraint with `DoNotSchedule` prevents it
+- TOPF also removes the taint if the upgrade fails or you skip a node. If you interrupt it with Ctrl+C, the taint stays until the next `topf upgrade`, or until you run `kubectl taint nodes --all topf/upgrade-pending-`
 
 ## Staged Upgrades
 
