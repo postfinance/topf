@@ -2,3 +2,21 @@
 .md-typeset td:not(:last-child) code {
   white-space: nowrap;
 }
+
+/* the theme has no brown accent and falls back to blue */
+[data-md-color-accent="brown"] {
+  --md-accent-fg-color: var(--md-typeset-a-color);
+  --md-accent-fg-color--transparent: color-mix(in srgb, var(--md-typeset-a-color) 10%, transparent);
+}
+
+/* brown header */
+.md-header {
+  color: var(--md-primary-bg-color);
+  background-color: var(--md-primary-fg-color);
+}
+.md-search__button {
+  --md-default-fg-color: var(--md-primary-bg-color);
+  --md-default-fg-color--lightest: #00000042;
+  --md-default-fg-color--lighter: #00000060;
+  --md-default-bg-color--light: #00000042;
+}
