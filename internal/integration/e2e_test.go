@@ -67,6 +67,8 @@ func TestUpgrade(t *testing.T) {
 		"healthcheck topf-e2e controlplane-2",
 		"stabilization topf-e2e controlplane-3 cordoned=1",
 		"healthcheck topf-e2e controlplane-3",
+		"stabilization topf-e2e worker-1 cordoned=1",
+		"healthcheck topf-e2e worker-1",
 	}, calls(), "provider calls")
 	assertState(t, env, State{Running, env.CurrentVersion}, "not on the current version")
 
@@ -155,14 +157,14 @@ func TestPatchLayers(t *testing.T) {
 
 	rt := env.Runtime(t, env.CurrentVersion)
 
-	for _, tc := range []struct{ key, cp1, cp2, cp3 string }{
-		{"fs.inotify.max_user_watches", "100001", "100001", "100001"},  // all
-		{"fs.inotify.max_queued_events", "100002", "100002", "100002"}, // control-plane
-		{"kernel.keys.maxbytes", "200003", "", ""},                     // class special
-		{"kernel.keys.maxkeys", "2004", "2001", "2001"},                // node overrides all
-		{"net.core.netdev_max_backlog", "", "1005", ""},                // template, node data
+	for _, tc := range []struct{ key, cp1, cp2, cp3, worker string }{
+		{"fs.inotify.max_user_watches", "100001", "100001", "100001", "100001"}, // all
+		{"fs.inotify.max_queued_events", "100002", "100002", "100002", ""},      // control-plane
+		{"kernel.keys.maxbytes", "200003", "", "", ""},                          // class special
+		{"kernel.keys.maxkeys", "2004", "2001", "2001", "2001"},                 // node overrides all
+		{"net.core.netdev_max_backlog", "", "1005", "", ""},                     // template, node data
 	} {
-		for host, want := range map[string]string{"controlplane-1": tc.cp1, "controlplane-2": tc.cp2, "controlplane-3": tc.cp3} {
+		for host, want := range map[string]string{"controlplane-1": tc.cp1, "controlplane-2": tc.cp2, "controlplane-3": tc.cp3, "worker-1": tc.worker} {
 			require.Equalf(t, want, sysctl(t, rt, host, tc.key), "%s on %s", tc.key, host)
 		}
 	}
@@ -271,7 +273,7 @@ func TestNodesFilter(t *testing.T) {
 
 	applyClean(t, env.FilteredRuntime(t, env.CurrentVersion, "^controlplane-2$", patch))
 
-	for _, host := range []string{"controlplane-1", "controlplane-3"} {
+	for _, host := range []string{"controlplane-1", "controlplane-3", "worker-1"} {
 		rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+host+"$", patch)
 		err := apply.Execute(t.Context(), rt, apply.Options{DryRun: true, Mode: machine.ApplyConfigurationRequest_AUTO})
 		require.ErrorIsf(t, err, topf.ErrDryRunChangesDetected, "%s must not have been patched", host)
@@ -306,7 +308,7 @@ func TestHealthcheckProviderFailure(t *testing.T) {
 	require.ErrorContains(t, err, "healthcheck provider failed for node controlplane-1")
 	require.Equal(t, []string{"healthcheck topf-e2e controlplane-1"}, calls(), "healthcheck provider calls")
 
-	for host, want := range map[string]string{"controlplane-1": "1000001", "controlplane-2": "", "controlplane-3": ""} {
+	for host, want := range map[string]string{"controlplane-1": "1000001", "controlplane-2": "", "controlplane-3": "", "worker-1": ""} {
 		require.Equalf(t, want, sysctl(t, rt, host, key), "%s on %s", key, host)
 	}
 }
@@ -356,6 +358,7 @@ func TestTalosEndpoints(t *testing.T) {
 		{"controlplane-1", "", false},
 		{"controlplane-2", "25000001", false},
 		{"controlplane-3", "", true},
+		{"worker-1", "", false},
 	} {
 		viaTalos, viaOwn := viaTalosEndpoint.Load(), viaOwnEndpoint.Load()
 
@@ -457,6 +460,8 @@ func TestNodeRejoin(t *testing.T) {
 
 	const host = "controlplane-3"
 
+	members := etcdMembers(t, env.Runtime(t, env.CurrentVersion))
+
 	rt := env.FilteredRuntime(t, env.CurrentVersion, "^"+host+"$")
 	err := reset.Execute(t.Context(), rt, reset.Options{
 		WipeMode:           machine.ResetRequest_ALL,
@@ -471,10 +476,10 @@ func TestNodeRejoin(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, nodes, 1)
 	require.Equal(t, State{Maintenance, env.CurrentVersion}, stateOf(nodes[0]), "did not boot the installed version from disk")
-	require.Equal(t, env.Nodes-1, etcdMembers(t, env.Runtime(t, env.CurrentVersion)), "%s did not leave etcd", host)
+	require.Equal(t, members-1, etcdMembers(t, env.Runtime(t, env.CurrentVersion)), "%s did not leave etcd", host)
 
 	require.NoError(t, env.Install(t.Context(), t, env.CurrentVersion), "rejoin failed")
-	require.Equal(t, env.Nodes, etcdMembers(t, env.Runtime(t, env.CurrentVersion)), "%s did not rejoin etcd", host)
+	require.Equal(t, members, etcdMembers(t, env.Runtime(t, env.CurrentVersion)), "%s did not rejoin etcd", host)
 }
 
 // TestKubernetesUpgrade upgrades Kubernetes as docs/kubernetes-upgrade.md

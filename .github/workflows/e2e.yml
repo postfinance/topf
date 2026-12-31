@@ -79,8 +79,9 @@ jobs:
           path: .cache/e2e
           key: e2e-iso-${{ hashFiles('test/e2e/cluster.yaml') }}
 
-      # Boots 3 control-plane VMs from the ISO of the previous Talos minor in
-      # maintenance mode, the same way as locally; topf drives the install.
+      # Boots 3 control-plane VMs and a worker VM from the ISO of the previous
+      # Talos minor in maintenance mode, the same way as locally; topf drives
+      # the install.
       - name: Create cluster
         run: |
           go install github.com/go-task/task/v3/cmd/task@v3.55.0 # bump manually

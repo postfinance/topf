@@ -32,7 +32,7 @@ task e2e -- -run '^TestUpgrade$'  # single test
 task e2e:destroy                  # uses sudo
 ```
 
-For another cluster, boot three nodes from the ISO in `test/e2e/cluster.yaml`
+For another cluster, boot four nodes from the ISO in `test/e2e/cluster.yaml`
 and put what differs from `test/e2e/topf.yaml` (IPs, `clusterEndpoint`,
 `platform`, …) in the gitignored `test/e2e/topf.local.yaml`. Top-level keys
 replace the base ones; nodes are merged by `host`.

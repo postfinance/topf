@@ -20,3 +20,6 @@ nodes:
   - host: controlplane-3
     ip: 10.5.0.4
     role: control-plane
+  - host: worker-1
+    ip: 10.5.0.5
+    role: worker

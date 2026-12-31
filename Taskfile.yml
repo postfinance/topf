@@ -63,17 +63,17 @@ tasks:
       QEMU: qemu-system-{{if eq ARCH "arm64"}}aarch64{{else}}x86_64{{end}}
       # macOS: talosctl's vmnet keepalive requests the whole subnet while the
       # node VMs request only up to the last node; vmnet rejects the mismatch
-      # ("cannot create vmnet interface: general failure"). A /29 with one
-      # filler worker (not in topf.yaml) makes both ranges end at .6.
+      # ("cannot create vmnet interface: general failure"). With four nodes, a
+      # /29 makes both ranges end at .6.
       CIDR: '10.5.0.0/{{if eq OS "darwin"}}29{{else}}24{{end}}'
-      WORKERS: '{{if eq OS "darwin"}}1{{else}}0{{end}}'
       # sudo's secure_path may not include talosctl (e.g. mise shims)
       TALOSCTL:
         sh: command -v talosctl
-      # talosctl assigns .2-.4 of CIDR; must match the node IPs in test/e2e/topf.yaml
+      # talosctl assigns .2-.5 of CIDR; must match the node IPs in test/e2e/topf.yaml
       CP1_IP: 10.5.0.2
       CP2_IP: 10.5.0.3
       CP3_IP: 10.5.0.4
+      WORKER1_IP: 10.5.0.5
     cmds:
       # a leftover cluster on the same CIDR would corrupt the new one
       - sudo -E {{.TALOSCTL}} cluster destroy --name {{.NAME}} 2>/dev/null || true
@@ -87,9 +87,9 @@ tasks:
           --name {{.NAME}} \
           --arch {{ARCH}} \
           --controlplanes 3 \
-          --workers {{.WORKERS}} \
+          --workers 1 \
           --cpus-workers 1 \
-          --memory-workers 1GiB \
+          --memory-workers 2GiB \
           --cidr {{.CIDR}} \
           --talos-version {{.E2E_BOOT_VERSION}} \
           --iso-path {{.E2E_ISO}} \
@@ -100,7 +100,7 @@ tasks:
           --with-cluster-discovery=false
       # wait until all nodes answer on the maintenance API port
       - |
-        for ip in {{.CP1_IP}} {{.CP2_IP}} {{.CP3_IP}}; do
+        for ip in {{.CP1_IP}} {{.CP2_IP}} {{.CP3_IP}} {{.WORKER1_IP}}; do
           for i in $(seq 1 60); do
             if nc -z {{if eq OS "darwin"}}-G{{else}}-w{{end}} 3 "$ip" 50000 2>/dev/null; then
               echo "node $ip is up"
