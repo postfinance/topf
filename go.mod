@@ -6,7 +6,7 @@ require (
 	github.com/blang/semver/v4 v4.0.0
 	github.com/cosi-project/runtime v1.17.1
 	github.com/go-sprout/sprout v1.1.2
-	github.com/jedib0t/go-pretty/v6 v6.9.6
+	github.com/jedib0t/go-pretty/v6 v6.10.0
 	github.com/mattn/go-isatty v0.0.24
 	github.com/siderolabs/go-kubernetes v0.2.46
 	github.com/siderolabs/go-retry v0.3.3
@@ -14,7 +14,7 @@ require (
 	github.com/siderolabs/talos v1.15.0
 	github.com/siderolabs/talos/pkg/machinery v1.15.0
 	github.com/stretchr/testify v1.12.1
-	github.com/urfave/cli/v3 v3.16.1
+	github.com/urfave/cli/v3 v3.16.2
 	go.yaml.in/yaml/v4 v4.0.0
 	golang.org/x/sync v0.25.0
 	google.golang.org/grpc v1.86.0
