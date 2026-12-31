@@ -18,7 +18,6 @@ import (
 	"github.com/postfinance/topf/internal/nodepool"
 	"github.com/postfinance/topf/internal/progress"
 	"github.com/postfinance/topf/internal/topf"
-	talosnodedrain "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/nodedrain"
 	"github.com/siderolabs/talos/pkg/machinery/api/common"
 	"github.com/siderolabs/talos/pkg/machinery/api/machine"
 	"github.com/siderolabs/talos/pkg/machinery/client"
@@ -189,8 +188,8 @@ func plan(ctx context.Context, clientset kubernetes.Interface, logger *slog.Logg
 
 		unfinished := false
 
-		if opts.Drain {
-			unfinished, err = lastUpgradeUnfinished(ctx, clientset, node)
+		if opts.Drain && node.KubernetesName() != "" {
+			unfinished, err = uncordonPending(ctx, clientset, node.KubernetesName())
 			if err != nil {
 				return nil, fmt.Errorf("node %s: %w", node.Node.Host, err)
 			}
@@ -208,26 +207,6 @@ func plan(ctx context.Context, clientset kubernetes.Interface, logger *slog.Logg
 	}
 
 	return worklist, nil
-}
-
-// lastUpgradeUnfinished reports whether the node was drained, but never uncordoned.
-func lastUpgradeUnfinished(ctx context.Context, clientset kubernetes.Interface, node *topf.Node) (bool, error) {
-	nodeClient, err := node.Client(ctx)
-	if err != nil {
-		return false, err
-	}
-	defer nodeClient.Close()
-
-	k8sNodeName, err := talosnodedrain.GetKubernetesNodeName(ctx, nodeClient)
-	if err != nil {
-		return false, fmt.Errorf("resolving kubernetes node name: %w", err)
-	}
-
-	if k8sNodeName == "" {
-		return false, nil
-	}
-
-	return uncordonPending(ctx, clientset, k8sNodeName)
 }
 
 // upgradeNode upgrades the node. If it already runs the new version, only the
@@ -256,21 +235,12 @@ func upgradeNode(ctx context.Context, t topf.Topf, clientset kubernetes.Interfac
 	}
 	defer nodeClient.Close()
 
-	k8sNodeName := ""
-
-	if opts.Drain || opts.hasStageMetadata() {
-		k8sNodeName, err = talosnodedrain.GetKubernetesNodeName(ctx, nodeClient)
-		if err != nil {
-			return fmt.Errorf("resolving kubernetes node name: %w", err)
-		}
-
-		if k8sNodeName == "" {
-			p.Info("not a Kubernetes node, not draining or labeling it")
-		}
+	if node.KubernetesName() == "" && (opts.Drain || opts.hasStageMetadata()) {
+		p.Info("not a Kubernetes node, not draining or labeling it")
 	}
 
 	if !outdated {
-		return finishUpgrade(ctx, clientset, node, opts, k8sNodeName, p)
+		return finishUpgrade(ctx, clientset, node, opts, p)
 	}
 
 	if err := install(ctx, nodeClient, node.InstallerImageRef(), p); err != nil {
@@ -278,8 +248,8 @@ func upgradeNode(ctx context.Context, t topf.Topf, clientset kubernetes.Interfac
 	}
 
 	if opts.Stage {
-		if opts.hasStageMetadata() && k8sNodeName != "" {
-			if err := setStageMetadata(ctx, clientset, k8sNodeName, opts, p); err != nil {
+		if opts.hasStageMetadata() && node.KubernetesName() != "" {
+			if err := setStageMetadata(ctx, clientset, node.KubernetesName(), opts, p); err != nil {
 				return err
 			}
 		}
@@ -289,8 +259,8 @@ func upgradeNode(ctx context.Context, t topf.Topf, clientset kubernetes.Interfac
 		return nil
 	}
 
-	if opts.Drain && k8sNodeName != "" {
-		if err := drainNode(ctx, clientset, k8sNodeName, opts, p); err != nil {
+	if opts.Drain && node.KubernetesName() != "" {
+		if err := drainNode(ctx, clientset, node.KubernetesName(), opts, p); err != nil {
 			p.Fail("draining node failed")
 
 			return err
@@ -311,20 +281,20 @@ func upgradeNode(ctx context.Context, t topf.Topf, clientset kubernetes.Interfac
 
 	p.Running("reboot initiated")
 
-	return finishUpgrade(ctx, clientset, node, opts, k8sNodeName, p)
+	return finishUpgrade(ctx, clientset, node, opts, p)
 }
 
 // finishUpgrade waits until the rebooted node is stable, uncordons it if
 // opts.Drain, and checks the health of the cluster.
-func finishUpgrade(ctx context.Context, clientset kubernetes.Interface, node *topf.Node, opts Options, k8sNodeName string, p progress.Progress) error {
+func finishUpgrade(ctx context.Context, clientset kubernetes.Interface, node *topf.Node, opts Options, p progress.Progress) error {
 	if opts.SkipStabilization {
 		p.Warn("not waiting for the node to stabilize")
 	} else if err := node.WaitUntilStable(ctx, p, opts.StabilizationDuration); err != nil {
 		return err
 	}
 
-	if opts.Drain && k8sNodeName != "" {
-		if err := uncordonNode(ctx, clientset, k8sNodeName, p); err != nil {
+	if opts.Drain && node.KubernetesName() != "" {
+		if err := uncordonNode(ctx, clientset, node.KubernetesName(), p); err != nil {
 			return err
 		}
 	}

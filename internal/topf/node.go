@@ -38,6 +38,7 @@ type Node struct {
 	MachineStatus     runtime.MachineStatusSpec
 	runtimeData       tmpl.RuntimeData
 	resolvedSchematic string
+	kubernetesName    string
 	ConfigBundle      *bundle.Bundle `yaml:"-"`
 	Error             error          `yaml:",omitempty"`
 }
@@ -65,6 +66,12 @@ func (n *Node) RunningVersion() string {
 // Empty if collectNodeInfo has not been called.
 func (n *Node) RunningSchematic() string {
 	return n.runtimeData.SchematicID
+}
+
+// KubernetesName returns the name of the node in Kubernetes. Empty for a node
+// without Kubernetes, or if collectNodeInfo has not been called.
+func (n *Node) KubernetesName() string {
+	return n.kubernetesName
 }
 
 // ResolvedSchematic returns the schematic ID after @-prefixed references
