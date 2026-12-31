@@ -122,6 +122,11 @@ func newUpgradeCmd() *cli.Command {
 				Usage:   "render per-node progress with the talos console reporter: \"AUTO\" enables it when stderr is a terminal and upgrades run sequentially, \"PLAIN\" always uses slog",
 				Sources: cli.EnvVars("TOPF_PROGRESS"),
 			},
+			&cli.StringSliceFlag{
+				Name:    "pending-taint",
+				Usage:   "Kubernetes node taint to apply to all pending nodes before the upgrade (key[=value]:Effect); can be repeated",
+				Sources: cli.EnvVars("TOPF_PENDING_TAINT"),
+			},
 		},
 		Before: noPositionalArgs,
 		Action: func(ctx context.Context, c *cli.Command) error {
@@ -159,6 +164,7 @@ func newUpgradeCmd() *cli.Command {
 				StageTaints:             c.StringSlice("stage-taint"),
 				MaxParallel:             maxParallel,
 				ReporterMode:            reporterMode,
+				PendingTaints:           c.StringSlice("pending-taint"),
 			})
 			if errors.Is(err, topf.ErrDryRunChangesDetected) {
 				return cli.Exit(err.Error(), 2)
