@@ -35,7 +35,7 @@ Each flag can also be set as an environment variable: `TOPF_` and the name in up
 1. **Install**: pull the installer image and install the new version
 1. **Drain** the Kubernetes node, if `--drain` is set. Skipped for [nodes without Kubernetes](../nodes-without-kubernetes.md)
 1. **Reboot** into the new version
-1. **Stabilize**: wait until the node's static pods run and it stays ready for `--stabilization-duration`
+1. **Stabilize**: wait until the static pods run (only checked on control-plane nodes) and the node stays ready for `--stabilization-duration`
 1. **Check stabilization** with the [stabilization provider](../providers.md#stabilization-provider), if configured
 1. **Uncordon** the Kubernetes node, if it was drained
 1. **Check health** with the [healthcheck provider](../providers.md#healthcheck-provider), if configured

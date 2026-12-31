@@ -11,6 +11,7 @@ import (
 
 	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/cosi-project/runtime/pkg/state"
+	"github.com/postfinance/topf/pkg/config"
 	"github.com/siderolabs/talos/pkg/machinery/resources/k8s"
 	corev1 "k8s.io/api/core/v1"
 	k8sruntime "k8s.io/apimachinery/pkg/runtime"
@@ -24,7 +25,13 @@ import (
 // Talos' static pod server and restarts the pod then: tens of seconds later,
 // while the node still reports ready. A pod runs its current manifest once
 // all its containers started after the manifest's last update.
-func staticPodsPending(ctx context.Context, st state.State) (string, error) {
+func (n *Node) staticPodsPending(ctx context.Context, st state.State) (string, error) {
+	// Talos can't query kubelet on worker nodes and never reports the status
+	// of their static pods
+	if n.Node.Role != config.RoleControlPlane {
+		return "", nil
+	}
+
 	pods, err := safe.StateListAll[*k8s.StaticPod](ctx, st)
 	if err != nil {
 		return "", fmt.Errorf("couldn't list static pods: %w", err)

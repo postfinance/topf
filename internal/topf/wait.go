@@ -58,7 +58,7 @@ func (n *Node) WaitUntilStable(ctx context.Context, p progress.Progress, stabili
 		// ready doesn't cover static pods that kubelet hasn't restarted with
 		// their updated manifests yet: checked until the end of the window
 		staticPodsRolledOut := func() error {
-			pending, err := staticPodsPending(ctx, nodeClient.State())
+			pending, err := n.staticPodsPending(ctx, nodeClient.State())
 			if err != nil {
 				return retry.ExpectedError(err)
 			}

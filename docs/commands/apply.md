@@ -36,7 +36,7 @@ Steps 3 to 7 are repeated for each node, starting with the control-plane nodes. 
 
 ### Stabilization
 
-After applying configuration to a node, the command waits until its static pods (e.g. the control-plane components) run their updated manifests: kubelet restarts a changed static pod only on its next poll, tens of seconds after the apply, while the node still reports ready. Then the node must stay ready, without unmet conditions, for `--stabilization-duration`.
+After applying configuration to a control-plane node, the command waits until its static pods (e.g. the control-plane components) run their updated manifests: kubelet restarts a changed static pod only on its next poll, tens of seconds after the apply, while the node still reports ready. The static pods of worker nodes are not checked, as Talos doesn't report their status. Then every node must stay ready, without unmet conditions, for `--stabilization-duration`.
 
 Stabilization and the healthcheck provider are skipped if all nodes are in maintenance mode (fresh install). `--skip-stabilization` skips only the stabilization and the stabilization provider, `--skip-healthcheck-provider` only the healthcheck provider.
 
