@@ -83,7 +83,7 @@ jobs:
       - name: Deploy versioned docs
         if: "!contains(github.ref_name, '-')"
         run: |
-          pip install mkdocs-material mdx-truly-sane-lists mike
+          pip install -r docs/requirements.txt
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
           mike deploy --push --update-aliases ${{ github.ref_name }} latest

@@ -1,3 +1,4 @@
-mkdocs-material
+zensical~=0.1.8
 mdx-truly-sane-lists
-mike
+# fork of mike with Zensical support, tag 2.2.0+zensical-0.1.2
+mike @ git+https://github.com/squidfunk/mike.git@c6935e99fd13a3a4e752393febf08f69940e337c

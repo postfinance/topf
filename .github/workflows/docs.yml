@@ -40,7 +40,7 @@ jobs:
       - run: pip install -r docs/requirements.txt
 
       - name: Build docs (validation)
-        run: mkdocs build --strict
+        run: zensical build --strict
 
       - name: Configure git
         if: github.ref == 'refs/heads/main'

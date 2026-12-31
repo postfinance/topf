@@ -146,4 +146,4 @@ tasks:
   docs:
     desc: Serve documentation locally
     cmds:
-      - mkdocs serve
+      - zensical serve
