@@ -141,7 +141,7 @@ tasks:
   docs:install:
     desc: Install documentation dependencies
     cmds:
-      - pip install -r docs/requirements.txt
+      - pip install -r docs/requirements.txt --build-constraint docs/requirements.txt
 
   docs:
     desc: Serve documentation locally

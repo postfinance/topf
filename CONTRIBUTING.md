@@ -48,6 +48,19 @@ read-only tests first, then config changes, then lifecycle steps.
 CI creates the cluster with the same `task e2e:cluster`
 (`.github/workflows/e2e.yml`) and caches the ISO.
 
+## Dependencies
+
+Dependabot updates the Go modules, the GitHub Actions and the docs packages.
+Other pinned versions are marked with `bump manually`. Check them before a release:
+
+```sh
+git grep 'bump manually' .github docs
+```
+
+To add or remove a docs package, edit `docs/requirements.in` and run
+`pip-compile --strip-extras docs/requirements.in` (from
+[pip-tools](https://pip-tools.readthedocs.io/)).
+
 ## Pull requests
 
 Pull requests against this repo must allow maintainers to push to your branch.

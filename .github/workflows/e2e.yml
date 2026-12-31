@@ -51,7 +51,7 @@ jobs:
 
       - name: Install vals
         env:
-          VALS_VERSION: "0.51.1"
+          VALS_VERSION: "0.51.1" # bump manually
         run: |
           curl -fsSL "https://github.com/helmfile/vals/releases/download/v${VALS_VERSION}/vals_${VALS_VERSION}_linux_amd64.tar.gz" | tar xz vals
           sudo mv vals /usr/local/bin/
@@ -83,7 +83,7 @@ jobs:
       # maintenance mode, the same way as locally; topf drives the install.
       - name: Create cluster
         run: |
-          go install github.com/go-task/task/v3/cmd/task@v3.55.0
+          go install github.com/go-task/task/v3/cmd/task@v3.55.0 # bump manually
           task e2e:cluster
 
       - name: Build topf

@@ -74,7 +74,7 @@ jobs:
       - name: Run GoReleaser
         uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
         with:
-          version: latest
+          version: v2.20.7 # bump manually
           args: release --clean --release-notes=CHANGES.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -83,7 +83,7 @@ jobs:
       - name: Deploy versioned docs
         if: "!contains(github.ref_name, '-')"
         run: |
-          pip install -r docs/requirements.txt
+          pip install -r docs/requirements.txt --build-constraint docs/requirements.txt
           git config user.name 'github-actions[bot]'
           git config user.email 'github-actions[bot]@users.noreply.github.com'
           mike deploy --push --update-aliases ${{ github.ref_name }} latest

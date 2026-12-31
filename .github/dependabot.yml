@@ -44,3 +44,20 @@ updates:
       actions:
         patterns:
           - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/docs"
+    target-branch: main
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    labels:
+      - "documentation"
+      - "dependencies"
+    commit-message:
+      prefix: "docs(deps)"
+    groups:
+      docs:
+        patterns:
+          - "*"
