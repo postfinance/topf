@@ -1481,7 +1481,7 @@
 <li><strong>Install</strong>: pull the installer image and install the new version</li>
 <li><strong>Drain</strong> the Kubernetes node, if <code>--drain</code> is set. Skipped for <a href="../../nodes-without-kubernetes/">nodes without Kubernetes</a></li>
 <li><strong>Reboot</strong> into the new version</li>
-<li><strong>Stabilize</strong>: wait until the node's static pods run and it stays ready for <code>--stabilization-duration</code></li>
+<li><strong>Stabilize</strong>: wait until the static pods run (only checked on control-plane nodes) and the node stays ready for <code>--stabilization-duration</code></li>
 <li><strong>Check stabilization</strong> with the <a href="../../providers/#stabilization-provider">stabilization provider</a>, if configured</li>
 <li><strong>Uncordon</strong> the Kubernetes node, if it was drained</li>
 <li><strong>Check health</strong> with the <a href="../../providers/#healthcheck-provider">healthcheck provider</a>, if configured</li>

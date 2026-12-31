@@ -1499,7 +1499,7 @@
 </ol>
 <p>Steps 3 to 7 are repeated for each node, starting with the control-plane nodes. With <code>--max-parallel</code>, several worker nodes go through them at the same time.</p>
 <h3 id="stabilization">Stabilization</h3>
-<p>After applying configuration to a node, the command waits until its static pods (e.g. the control-plane components) run their updated manifests: kubelet restarts a changed static pod only on its next poll, tens of seconds after the apply, while the node still reports ready. Then the node must stay ready, without unmet conditions, for <code>--stabilization-duration</code>.</p>
+<p>After applying configuration to a control-plane node, the command waits until its static pods (e.g. the control-plane components) run their updated manifests: kubelet restarts a changed static pod only on its next poll, tens of seconds after the apply, while the node still reports ready. The static pods of worker nodes are not checked, as Talos doesn't report their status. Then every node must stay ready, without unmet conditions, for <code>--stabilization-duration</code>.</p>
 <p>Stabilization and the healthcheck provider are skipped if all nodes are in maintenance mode (fresh install). <code>--skip-stabilization</code> skips only the stabilization and the stabilization provider, <code>--skip-healthcheck-provider</code> only the healthcheck provider.</p>
 <h2 id="modes">Modes</h2>
 <p>The modes are those of Talos, see <a href="https://docs.siderolabs.com/talos/v1.15/configure-your-talos-cluster/system-configuration/editing-machine-configuration">Edit Machine Configuration</a>:</p>
