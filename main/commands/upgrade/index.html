@@ -1410,6 +1410,7 @@
 
 <h1 id="upgrade-command">Upgrade Command</h1>
 <p>The <code>upgrade</code> command upgrades Talos on each node to its configured <a href="../../talos-image/">version and image</a>: the control-plane nodes one after the other, then the worker nodes. For a step-by-step guide, see <a href="../../upgrading-talos/">Upgrade Talos</a>.</p>
+<p>The nodes must run Talos 1.13 or newer. Upgrade older nodes to 1.13 with TOPF 0.7.0 first.</p>
 <h2 id="flags">Flags</h2>
 <table>
 <thead>
@@ -1433,17 +1434,17 @@
 <tr>
 <td><code>--drain</code></td>
 <td><code>true</code></td>
-<td>Cordon and drain the Kubernetes node before rebooting, and uncordon it afterwards. Only for Talos 1.13 and newer</td>
+<td>Cordon and drain the Kubernetes node before rebooting, and uncordon it afterwards</td>
 </tr>
 <tr>
 <td><code>--drain-timeout</code></td>
 <td><code>5m</code></td>
-<td>How long draining may take, including cordoning and evicting the pods. If it isn't done in time, the upgrade stops: the node stays cordoned, with the new version installed but not booted, so uncordon or reboot it yourself. Only for Talos 1.13 and newer</td>
+<td>How long draining may take. If it isn't done in time, the upgrade stops: the node stays cordoned, with the new version installed but not booted, so uncordon or reboot it yourself</td>
 </tr>
 <tr>
 <td><code>--delete-if-eviction-fails</code></td>
 <td><code>false</code></td>
-<td>If draining fails, retry by deleting the pods instead of evicting them, which ignores PodDisruptionBudgets. This gets another <code>--drain-timeout</code>. Useful when a PodDisruptionBudget would block the upgrade forever, e.g. for a single-replica deployment. Only for Talos 1.13 and newer</td>
+<td>If draining fails, retry by deleting the pods instead of evicting them, which ignores PodDisruptionBudgets. This gets another <code>--drain-timeout</code>. Useful when a PodDisruptionBudget would block the upgrade forever, e.g. for a single-replica deployment</td>
 </tr>
 <tr>
 <td><code>--reboot-mode</code></td>
@@ -1473,7 +1474,7 @@
 <tr>
 <td><code>--stage</code></td>
 <td><code>false</code></td>
-<td>Install the new version without rebooting, see <a href="#staged-upgrades">Staged upgrades</a>. Needs Talos 1.13 or newer</td>
+<td>Install the new version without rebooting, see <a href="#staged-upgrades">Staged upgrades</a></td>
 </tr>
 <tr>
 <td><code>--stage-label</code></td>
@@ -1489,11 +1490,6 @@
 <td><code>--stage-taint</code></td>
 <td>-</td>
 <td>Kubernetes node taint to set after staging (<code>key[=value]:Effect</code>). Can be repeated</td>
-</tr>
-<tr>
-<td><code>--force</code></td>
-<td><code>false</code></td>
-<td>Skip the etcd health check before upgrading a control-plane node. It has no effect on Talos 1.13 and newer</td>
 </tr>
 <tr>
 <td><code>--progress</code></td>
@@ -1514,7 +1510,7 @@
 <li><strong>Compare</strong> the configured installer image with the running version and schematic, and only upgrade nodes where one of them differs (see <a href="../../talos-image/#custom-images">custom images</a>)</li>
 <li><strong>Confirm</strong> (unless <code>--confirm=false</code>, see <a href="../global-flags/">global flags</a>)</li>
 <li><strong>Install</strong>: pull the installer image and install the new version</li>
-<li><strong>Drain</strong> the Kubernetes node, if <code>--drain</code> is set. Skipped for nodes without a kubelet</li>
+<li><strong>Drain</strong> the Kubernetes node, if <code>--drain</code> is set. Skipped for <a href="../../nodes-without-kubernetes/">nodes without Kubernetes</a></li>
 <li><strong>Reboot</strong> into the new version</li>
 <li><strong>Stabilize</strong>: wait until the node's static pods run and it stays ready for <code>--stabilization-duration</code></li>
 <li><strong>Check stabilization</strong> with the <a href="../../providers/#stabilization-provider">stabilization provider</a>, if configured</li>
@@ -1524,8 +1520,9 @@
 <p>Steps 3 to 10 are repeated for each node. With <code>--max-parallel</code>, several worker nodes go through them at the same time.</p>
 <ul>
 <li>If a step fails, the upgrade stops. A node that is already cordoned stays cordoned, e.g. when the stabilization provider fails</li>
-<li>Running the upgrade again skips nodes that already run the new version: their checks aren't repeated, and they aren't uncordoned. Check and uncordon such a node yourself first</li>
-<li>Nodes running Talos older than 1.13 install and reboot in one step, and are not drained</li>
+<li>Running the upgrade again continues with a node that already runs the new version but that TOPF hasn't uncordoned yet: it isn't rebooted again, only steps 7 to 10 are repeated</li>
+<li>Other nodes that already run the new version are skipped without any checks, e.g. if only the healthcheck provider failed. Check the cluster yourself before you run the upgrade again</li>
+<li>A node that you cordoned yourself stays cordoned. TOPF recognizes its own cordon by the annotation <code>talos.dev/client-cordoned</code>, which <code>kubectl uncordon</code> doesn't remove. If you uncordon a node yourself after a failed upgrade, also run <code>kubectl annotate node &lt;node&gt; talos.dev/client-cordoned-</code></li>
 </ul>
 <h2 id="staged-upgrades">Staged Upgrades</h2>
 <p>With <code>--stage</code>, TOPF only installs the new version (step 4) and leaves the node running. The node boots into the new version on its next reboot. Useful when something else should do the reboots, e.g. a reboot controller in the cluster or a maintenance window. With <code>--stage-label</code>, <code>--stage-annotation</code> and <code>--stage-taint</code>, TOPF marks the staged nodes so they can be found.</p>

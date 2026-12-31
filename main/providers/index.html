@@ -1760,7 +1760,7 @@
 </code></pre></div>
 <ul>
 <li><code>&lt;nodeName&gt;</code> is the <code>host</code> of the node that was just changed</li>
-<li>Exit code <code>0</code> continues. Any other exit code stops, and a node that was drained stays cordoned. Retries and timeouts are up to the binary</li>
+<li>Exit code <code>0</code> continues. Any other exit code stops, and a node that was drained stays cordoned until you run <code>topf upgrade</code> again and the check passes. Retries and timeouts are up to the binary</li>
 </ul>
 <p>It runs after the built-in stabilization and, for <code>topf upgrade</code>, before the node is uncordoned. It doesn't run for unchanged nodes, with <code>--dry-run</code>, <code>--stage</code> or <code>--skip-stabilization</code>, or when applying to a new cluster (all nodes in maintenance mode).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># topf.yaml</span>
