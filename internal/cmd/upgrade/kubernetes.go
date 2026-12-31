@@ -15,11 +15,12 @@ import (
 	"github.com/postfinance/topf/internal/progress"
 	"github.com/postfinance/topf/internal/topf"
 	"github.com/siderolabs/go-kubernetes/kubernetes/nodedrain"
-	taloskubeclient "github.com/siderolabs/talos/cmd/talosctl/pkg/talos/kubeclient"
+	taloskubeconfig "github.com/siderolabs/talos/pkg/kubeconfig"
 	"github.com/siderolabs/talos/pkg/machinery/constants"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/tools/clientcmd"
 	"k8s.io/client-go/util/retry"
 	"k8s.io/kubectl/pkg/drain"
 )
@@ -29,18 +30,28 @@ func newK8sClientset(ctx context.Context, t topf.Topf) (kubernetes.Interface, er
 	if err != nil {
 		return nil, fmt.Errorf("creating control-plane client: %w", err)
 	}
+	defer cpClient.Close()
 
-	clientset, err := taloskubeclient.FromTalosClient(ctx, cpClient)
-
-	if cerr := cpClient.Close(); cerr != nil {
-		t.Logger().Debug("closing control-plane client", "error", cerr)
-	}
-
+	kubeconfig, err := cpClient.Kubeconfig(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("creating kubernetes client: %w", err)
+		return nil, fmt.Errorf("fetching kubeconfig: %w", err)
 	}
 
-	return clientset, nil
+	// it comes from a node, so it is untrusted
+	config, err := taloskubeconfig.LoadAndValidate(kubeconfig)
+	if err != nil {
+		return nil, err
+	}
+
+	restConfig, err := clientcmd.NewDefaultClientConfig(*config, &clientcmd.ConfigOverrides{}).ClientConfig()
+	if err != nil {
+		return nil, fmt.Errorf("loading kubeconfig: %w", err)
+	}
+
+	// the default of 5 requests per second is too low to drain several nodes at once
+	restConfig.QPS, restConfig.Burst = 50, 100
+
+	return kubernetes.NewForConfig(restConfig)
 }
 
 // uncordonPending reports whether the node has the annotation that drainNode sets
