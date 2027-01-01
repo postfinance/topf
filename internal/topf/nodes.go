@@ -15,6 +15,7 @@ import (
 	"github.com/cosi-project/runtime/pkg/safe"
 	"github.com/postfinance/topf/internal/tmpl"
 	"github.com/postfinance/topf/pkg/config"
+	"github.com/siderolabs/talos/cmd/talosctl/pkg/talos/nodedrain"
 	"github.com/siderolabs/talos/pkg/machinery/cel"
 	"github.com/siderolabs/talos/pkg/machinery/cel/celenv"
 	talosconfig "github.com/siderolabs/talos/pkg/machinery/config"
@@ -63,7 +64,8 @@ func installerImagePatch(image string, versionContract *talosconfig.VersionContr
 	return configpatcher.LoadPatch(patchBytes)
 }
 
-// collectNodeInfo queries a live node via COSI to populate MachineStatus, Schematic, and TalosVersion.
+// collectNodeInfo queries a live node via COSI to populate MachineStatus,
+// Schematic, TalosVersion and the Kubernetes name.
 func (n *Node) collectNodeInfo(ctx context.Context) error {
 	nodeClient, err := n.Client(ctx)
 	if err != nil {
@@ -102,6 +104,11 @@ func (n *Node) collectNodeInfo(ctx context.Context) error {
 		if v.Metadata().Type() == runtime.VersionType {
 			n.runtimeData.TalosVersion = strings.TrimPrefix(v.TypedSpec().Version, "v")
 		}
+	}
+
+	n.kubernetesName, err = nodedrain.GetKubernetesNodeName(ctx, nodeClient)
+	if err != nil {
+		return fmt.Errorf("unable to get the Kubernetes node name: %w", err)
 	}
 
 	return nil

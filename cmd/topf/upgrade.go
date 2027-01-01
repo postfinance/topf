@@ -63,6 +63,12 @@ func newUpgradeCmd() *cli.Command {
 				Sources:     cli.EnvVars("TOPF_DELETE_IF_EVICTION_FAILS"),
 				DefaultText: defaultTextFalse,
 			},
+			&cli.BoolFlag{
+				Name:        "taint-pending",
+				Usage:       "taint all nodes to upgrade with topf/upgrade-pending:PreferNoSchedule until they are upgraded, so that drained pods prefer upgraded nodes; requires --drain",
+				Sources:     cli.EnvVars("TOPF_TAINT_PENDING"),
+				DefaultText: defaultTextFalse,
+			},
 			&cli.DurationFlag{
 				Name:    "stabilization-duration",
 				Usage:   "how long a node must stay ready after rebooting before it is considered stable",
@@ -147,6 +153,7 @@ func newUpgradeCmd() *cli.Command {
 				AllowNotReady:           c.Bool("allow-not-ready"),
 				Drain:                   c.Bool("drain"),
 				DrainTimeout:            c.Duration("drain-timeout"),
+				TaintPending:            c.Bool("taint-pending"),
 				StabilizationDuration:   c.Duration("stabilization-duration"),
 				SkipStabilization:       c.Bool("skip-stabilization"),
 				SkipHealthcheckProvider: c.Bool("skip-healthcheck-provider"),

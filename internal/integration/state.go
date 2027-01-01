@@ -283,6 +283,7 @@ func (e *Env) Upgrade(ctx context.Context, t *testing.T, version string) error {
 		RebootMode:            machine.RebootRequest_DEFAULT,
 		Drain:                 true,
 		DrainTimeout:          nodedrain.DefaultDrainTimeout,
+		TaintPending:          true,
 		StabilizationDuration: stabilization,
 		ReporterMode:          reporter.OutputModePlain,
 	})
